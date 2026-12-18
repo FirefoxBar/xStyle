@@ -1,38 +1,38 @@
-import { getGlobal } from '@/share/core/utils';
+import { readStyle } from '../../../share/core/styles';
+import type { SavedStyle } from '../../../share/core/types';
 
-export function getDatabase(): Promise<IDBDatabase> {
-  return new Promise((resolve, reject) => {
-    const dbOpenRequest = getGlobal().indexedDB.open('xstyle', 4);
-    dbOpenRequest.onsuccess = (e) => {
-      // @ts-ignore
-      resolve(e.target.result);
-    };
-    dbOpenRequest.onerror = (e) => {
-      console.error(e);
-      reject(e);
-    };
-    dbOpenRequest.onupgradeneeded = (event) => {
-      const db: IDBDatabase = (event.target as any).result;
-      if (event.oldVersion == 0) {
-        // Installed
-        db.createObjectStore('styles', {
-          keyPath: 'id',
-          autoIncrement: true,
-        });
-      } else {
-        const tx: IDBTransaction = (event.target as any).transaction;
-        const os = tx.objectStore('styles');
-        os.openCursor().onsuccess = function (e) {
-          const cursor: IDBCursorWithValue = (e.target as any).result;
-          if (cursor) {
-            const s = cursor.value;
-            s.id = cursor.key;
-            // upgrade rule format
-            // os.put(utils.updateStyleFormat(s));
-            cursor.continue();
-          }
-        };
+function open() {
+  return new Promise<IDBDatabase>((resolve, reject) => {
+    const request = indexedDB.open('xstyle', 4);
+    request.onupgradeneeded = () => {
+      if (!request.result.objectStoreNames.contains('styles')) {
+        request.result.createObjectStore('styles', { keyPath: 'id', autoIncrement: true });
       }
     };
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+    request.onblocked = () => reject(new Error('xStyle：請先關閉其他占用舊版資料庫的頁面'));
+  });
+}
+
+export async function stylesTransaction(change?: (store: IDBObjectStore, styles: SavedStyle[]) => void) {
+  const db = await open();
+  return new Promise<SavedStyle[]>((resolve, reject) => {
+    const transaction = db.transaction('styles', change ? 'readwrite' : 'readonly');
+    db.close();
+    const store = transaction.objectStore('styles');
+    const request = store.getAll();
+    let styles: SavedStyle[];
+    request.onsuccess = () => {
+      try {
+        styles = request.result.map(readStyle);
+        change?.(store, styles);
+      } catch (error) {
+        transaction.abort();
+        reject(error);
+      }
+    };
+    transaction.oncomplete = () => resolve(styles);
+    transaction.onabort = () => reject(transaction.error ?? new Error('xStyle：資料庫交易中斷'));
   });
 }
