@@ -3,6 +3,8 @@ import { preferences } from '../../../share/core/prefs';
 import type { BasicStyle } from '../../../share/core/types';
 import type { Management } from '../../../share/pages/api';
 import { stylesTransaction } from './db';
+import { download } from './remote';
+import { load, update } from './update';
 
 export async function parseFile(text: string, filename: string) {
   if (/\.json$/i.test(filename) || (/^\s*[[{]/.test(text) && !/\.(css|less|s[ac]ss)$/i.test(filename))) {
@@ -17,6 +19,10 @@ export async function parseFile(text: string, filename: string) {
 
 export async function manage(message: Management, changed: () => void) {
   switch (message.action) {
+    case 'download':
+      return download(message.source, load);
+    case 'update':
+      return update(message.id, changed);
     case 'list':
       return { styles: await stylesTransaction(), settings: await preferences() };
     case 'settings':
