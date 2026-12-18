@@ -46,7 +46,24 @@ for (const platform of ['chrome', 'firefox']) {
       onStartup: event,
       onInstalled: event,
     };
-    const storage = { sync: { get: async () => ({ settings: {} }) }, onChanged: event };
+    let pending: number[] | undefined = [];
+    let alarm!: (value: { name: string }) => Promise<void>;
+    let cleared = '';
+    const alarms = {
+      onAlarm: { addListener: (listener: typeof alarm) => (alarm = listener) },
+      clear: (name: string) => (cleared = name),
+    };
+    const storage = {
+      sync: { get: async () => ({ settings: { 'auto-update': true } }) },
+      local: {
+        get: async () => ({ pendingUpdates: pending }),
+        remove: async (key: string) => {
+          assert.equal(key, 'pendingUpdates');
+          pending = undefined;
+        },
+      },
+      onChanged: event,
+    };
     let opened = '';
     const tabs = { query: async () => [], create: ({ url }: { url: string }) => (opened = url) };
     const injected: string[] = [];
@@ -60,7 +77,7 @@ for (const platform of ['chrome', 'firefox']) {
       removeCSS: ({ css }: Applied) => assert.equal(injected.pop(), css),
     };
     const api = new Proxy(
-      { runtime, storage, tabs, scripting },
+      { runtime, storage, tabs, scripting, alarms },
       { get: (obj, key) => Reflect.get(obj, key) ?? events },
     );
     const scope = {
@@ -88,6 +105,9 @@ for (const platform of ['chrome', 'firefox']) {
       return result.value;
     }
     assert.equal((await handle({ action: 'list' }, frame)).ok, false);
+    await alarm({ name: 'resumeUpdates' });
+    assert.equal(pending, undefined);
+    assert.equal(cleared, 'resumeUpdates');
     const top = { ...frame, frameId: 0 };
     assert.equal((await handle({ action: 'freestyler' }, top)).ok, false);
     assert.equal(opened, '');
@@ -113,5 +133,18 @@ for (const platform of ['chrome', 'firefox']) {
     for (const { id } of styles) await send({ action: 'remove', id });
     await send({ action: 'apply', html: true, applied: result.applied });
     assert.equal(injected.length, 0);
+    const backup = styles.slice(0, 2).map((style, i) => ({ ...style, url: 'https://example.org/', enabled: i === 0 }));
+    await send({ action: 'import', styles: backup });
+    const first = ((await send({ action: 'list' })) as Snapshot).styles;
+    assert.equal(first.length, 2);
+    await send({ action: 'import', styles: [{ ...backup[1]!, name: '改版' }, backup[0]!] });
+    const restored = ((await send({ action: 'list' })) as Snapshot).styles;
+    assert.equal(restored.length, 2);
+    assert.equal(restored[0]!.id, first[0]!.id);
+    assert.equal(restored[0]!.code, backup[0]!.code);
+    assert.equal(restored[0]!.enabled, true);
+    assert.equal(restored[1]!.id, first[1]!.id);
+    assert.equal(restored[1]!.name, '改版');
+    assert.equal(restored[1]!.enabled, false);
   });
 }

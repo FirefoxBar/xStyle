@@ -1,6 +1,6 @@
 import { compile, parseStyleJSON } from '../../../share/core/compiler';
 import { preferences } from '../../../share/core/prefs';
-import { identity } from '../../../share/core/styles';
+import { matchImports } from '../../../share/core/styles';
 import type { Management } from '../../../share/pages/api';
 import { stylesTransaction } from './db';
 import { download } from './remote';
@@ -33,12 +33,9 @@ export async function manage(message: Management, changed: () => void) {
     case 'import': {
       const batch = await Promise.all(message.styles.map((s) => parseStyleJSON(s)));
       await stylesTransaction((store, styles) => {
-        const seen = new Set<string>();
-        for (const style of batch) {
-          const key = identity(style);
-          if (seen.has(key)) throw new Error(`匯入檔有重複的樣式：${style.name}`);
-          seen.add(key);
-          const existing = styles.find((s) => identity(s) === key);
+        const matches = matchImports(batch, styles);
+        for (const [index, style] of batch.entries()) {
+          const existing = matches[index];
           if (existing) store.put({ ...style, id: existing.id });
           else store.add(style);
         }

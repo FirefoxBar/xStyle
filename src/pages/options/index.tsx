@@ -8,7 +8,7 @@ import { css } from '@emotion/css';
 import { useResponsive } from 'ahooks';
 import browser from 'webextension-polyfill';
 import SemiLocale, { report } from '@/share/components/semi-locale';
-import { identity } from '@/share/core/styles';
+import { matchImports } from '@/share/core/styles';
 import type { BasicStyle, Settings } from '@/share/core/types';
 import { request, t, type InstallSource, type Snapshot } from '@/share/pages/api';
 import Styles from './sections/styles';
@@ -92,7 +92,7 @@ function Manage({ data }: { data: Snapshot }) {
   const input = useRef<HTMLInputElement>(null);
   const responsive = useResponsive();
   const chooseFile = () => input.current?.click();
-  const existing = new Map(data.styles.map((s) => [identity(s), s.name]));
+  const existing = matchImports(batch, data.styles);
   function navigate(next: string) {
     if (next === 'help') return void browser.tabs.create({ url: 'https://github.com/FirefoxBar/xStyle/wiki' });
     if (action === 'install') history.replaceState(null, '', 'options.html');
@@ -189,9 +189,9 @@ function Manage({ data }: { data: Snapshot }) {
             {batch.map((s, i) => (
               <div key={i}>
                 <strong>{s.name}</strong>{' '}
-                {existing.has(identity(s)) && (
+                {existing[i] && (
                   <mark>
-                    {t('replace')}：{existing.get(identity(s))}
+                    {t('replace')}：{existing[i].name}
                   </mark>
                 )}
                 <div>{s.url}</div>
