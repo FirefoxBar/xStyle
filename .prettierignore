@@ -1,5 +1,6 @@
 build/
-tests/
+.output/
+.wxt/
 demo/
 .ice/
 coverage/

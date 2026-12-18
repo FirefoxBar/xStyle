@@ -1,91 +1,58 @@
 {
-	"name": "xStyle",
-	"version": "4.1.0",
-	"description": "xStyle",
-	"author": "ShuangYa",
-	"license": "GPL-3.0",
-	"repository": {
-		"type": "git",
-		"url": "https://github.com/FirefoxBar/xStyle.git"
-	},
-	"scripts": {
-		"start": "icejs start --disable-open --config build.config.js",
-		"build": "icejs build --config build.config.js",
-		"lint": "npm run eslint && npm run stylelint",
-		"eslint": "eslint --cache --ext .js,.jsx,.ts,.tsx ./",
-		"eslint:fix": "npm run eslint -- --fix",
-		"stylelint": "stylelint \"**/*.{css,scss,less}\"",
-		"release": "node ./scripts/release.mjs",
-		"pack": "node ./scripts/pack.mjs",
-		"precommit": "lint-staged"
-	},
-	"dependencies": {
-		"@codemirror/lang-javascript": "^6.1.4",
-		"@douyinfe/semi-icons": "^2.30.1",
-		"@douyinfe/semi-ui": "^2.30.1",
-		"@emotion/css": "^11.10.6",
-		"@ice/runtime": "^0.1.2",
-		"@uiw/codemirror-theme-github": "^4.19.9",
-		"@uiw/react-codemirror": "^4.19.9",
-		"ahooks": "^3.7.5",
-		"create-app-shared": "^1.2.6",
-		"cssnano": "^6.0.0",
-		"dayjs": "^1.9.5",
-		"eventemitter3": "^4.0.0",
-		"fast-deep-equal": "^2.0.1",
-		"less": "^4.1.3",
-		"lodash-es": "^4.17.21",
-		"md5.js": "^1.3.5",
-		"nanoid": "^4.0.2",
-		"parse-path": "^3.0.4",
-		"postcss": "^8.4.21",
-		"query-string": "^8.1.0",
-		"react": "^17.0.0",
-		"react-app-renderer": "^3.1.0",
-		"react-dom": "^17.0.0",
-		"regenerator-runtime": "^0.13.11",
-		"sass": "^1.60.0",
-		"tslib": "^2.5.0",
-		"webextension-polyfill": "^0.10.0"
-	},
-	"devDependencies": {
-		"@iceworks/spec": "^1.0.0",
-		"@plasmo-corp/ewu": "^0.6.0",
-		"@types/chrome": "^0.0.72",
-		"@types/less": "^3.0.3",
-		"@types/lodash-es": "^4.17.6",
-		"@types/node": "^18.15.5",
-		"@types/react": "^16.9.16",
-		"@types/react-dom": "^16.9.4",
-		"@types/text-encoding": "^0.0.35",
-		"@types/webextension-polyfill": "^0.10.0",
-		"build-plugin-css-assets-local": "^0.1.0",
-		"copy-webpack-plugin": "^11.0.0",
-		"crx": "^5.0.1",
-		"eslint": "^7.30.0",
-		"eslint-plugin-import": "^2.27.5",
-		"eslint-plugin-unused-imports": "^2.0.0",
-		"fs-extra": "^11.1.1",
-		"husky": "^3.1.0",
-		"ice.js": "^2.0.0",
-		"lint-staged": "^9.5.0",
-		"node-fetch": "^3.3.1",
-		"prettier": "^1.19.1",
-		"publish-release": "^1.6.0",
-		"sign-addon": "^6.0.0",
-		"stylelint": "^13.7.2",
-		"typescript": "^3.7.3",
-		"webpack-bundle-analyzer": "^4.8.0"
-	},
-	"husky": {
-		"hooks": {
-			"pre-commit": "npm run precommit"
-		}
-	},
-	"lint-staged": {
-		"./src/**/*.{ts,tsx}": [
-			"eslint --cache --fix",
-			"git add"
-		]
-	}
+  "name": "xstyle",
+  "version": "4.1.0",
+  "description": "xStyle",
+  "author": "ShuangYa",
+  "license": "GPL-3.0",
+  "private": true,
+  "type": "module",
+  "repository": "https://github.com/FirefoxBar/xStyle.git",
+  "packageManager": "pnpm@10.34.10",
+  "scripts": {
+    "postinstall": "wxt prepare",
+    "build": "pnpm build:chrome && pnpm build:firefox",
+    "build:chrome": "wxt build -b chrome --mv3",
+    "build:firefox": "wxt build -b firefox --mv3",
+    "build:same-id": "wxt build -b chrome --mv3 --mode same-id",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint src tests wxt.config.ts",
+    "test": "tsx --test tests/*.test.ts"
+  },
+  "dependencies": {
+    "@codemirror/lang-css": "^6.3.1",
+    "@codemirror/view": "^6.38.0",
+    "@douyinfe/semi-icons": "^2.80.0",
+    "@douyinfe/semi-ui": "^2.80.0",
+    "@emotion/css": "^11.13.5",
+    "@uiw/react-codemirror": "^4.23.0",
+    "ahooks": "^3.9.0",
+    "less": "^4.4.0",
+    "postcss": "^8.5.6",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "sass": "^1.89.0",
+    "webextension-polyfill": "^0.12.0"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.0",
+    "@types/less": "^3.0.8",
+    "@types/node": "^22.15.0",
+    "@types/react": "^18.3.0",
+    "@types/react-dom": "^18.3.0",
+    "@types/webextension-polyfill": "^0.12.0",
+    "@wxt-dev/module-react": "^1.2.2",
+    "eslint": "^9.39.0",
+    "fake-indexeddb": "^6.0.0",
+    "prettier": "^3.6.0",
+    "tsx": "^4.20.0",
+    "typescript": "^5.9.0",
+    "typescript-eslint": "^8.40.0",
+    "vite": "^8.0.0",
+    "wxt": "^0.21.5"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "esbuild"
+    ]
+  }
 }

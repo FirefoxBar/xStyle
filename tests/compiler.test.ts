@@ -1,0 +1,53 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { compile, parseStyleJSON } from '../src/share/core/compiler';
+import { sectionAppliesToUrl } from '../src/share/core/styles';
+
+test('精準網址不外溢，原始碼的順序及條件不遺失', async () => {
+  const { sections } = await compile(`body{color:blue}
+    @-moz-document url("https://a.example/") {body{color:red}}
+    @-moz-document domain('b.example'), exclude(".*private") {p{color:black}}
+    body{background:white}`);
+  assert.equal(sections.length, 4);
+  assert.equal(sectionAppliesToUrl(sections[1], 'https://a.example/'), true);
+  assert.equal(sectionAppliesToUrl(sections[1], 'https://b.example/'), false);
+  assert.equal(sectionAppliesToUrl(sections[2], 'https://b.example/private'), false);
+  await assert.rejects(compile('@-moz-document foo("x"){body{color:red}}'), /無效/);
+  await assert.rejects(compile('@-moz-document regexp("("){body{color:red}}'));
+});
+
+test('UserStyle 保留更新資料，支援進階預設值、儲存值及循環檢查', async () => {
+  const source = `/* ==UserStyle==
+@name Demo
+@updateURL https://a.example/a.css
+@advanced color accent "Accent" #ff0000
+@advanced dropdown layout "Layout" {
+  wide "Wide" <<<EOT
+  width:100%; EOT;
+}
+==/UserStyle== */
+body{color:/*[[accent]]*/; /*[[layout]]*/}`;
+  const style = await compile(source);
+  assert.equal(style.name, 'Demo');
+  assert.equal(style.updateUrl, 'https://a.example/a.css');
+  assert.match(style.sections[0].code, /#ff0000; width:100%/);
+  assert.match((await parseStyleJSON(style, { accent: 'blue' })).sections[0].code, /color:blue/);
+  await assert.rejects(parseStyleJSON(style, { accent: '/*[[accent]]*/' }), /循環/);
+});
+
+test('接受無進階設定的 JSON 及舊片段，拒絕無效範圍', async () => {
+  const simple = await parseStyleJSON({ name: 'Demo', code: 'body{color:red}' });
+  assert.equal(simple.sections.length, 1);
+  const legacy = await parseStyleJSON({ name: 'Demo', sections: [{ code: simple.code, domains: ['a.example'] }] });
+  assert.deepEqual(legacy.sections[0].domains, ['a.example']);
+  await assert.rejects(parseStyleJSON({ name: 'Demo', sections: [{ code: simple.code, domain: 'x' }] }));
+});
+
+test('Less 與 SCSS 以本機套件編譯', async () => {
+  for (const type of ['less', 'sass'] as const) {
+    const prefix = type === 'less' ? '@' : '$';
+    const result = await compile(`${prefix}color:red; body{color:${prefix}color}`, { type });
+    assert.match(result.sections[0].code, /color:\s*red/);
+    await assert.rejects(compile('@import "https://example.com";', { type }));
+  }
+});
