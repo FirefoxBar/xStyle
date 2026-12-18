@@ -10,6 +10,10 @@ A style manager.
 
 For more documentations, please visit [wiki](https://github.com/FirefoxBar/xStyle/wiki).
 
+## 開發現況
+
+`dev` 的重構尚未完成。接手前請參閱[開發進度與未完成項目](docs/DEVELOPMENT_STATUS.md)及 [Manifest V3 升級評估](docs/MV3_ASSESSMENT.md)。下方安裝與開發說明沿用舊版。
+
 ## Get this extension
 
 ![Firefox Logo](https://cdnjs.cloudflare.com/ajax/libs/browser-logos/42.8.0/firefox/firefox_16x16.png) [Mozilla Add-on](https://addons.mozilla.org/en-US/firefox/addon/xstyle/).
