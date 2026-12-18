@@ -28,3 +28,20 @@ test('下載更新保留名稱、設定和來源，未變動時略過，拒絕�
   await assert.rejects(download(source, async () => '<html>', old));
   assert.equal(old.code, 'body{color:red}');
 });
+
+test('userstyles.org 的中文選項沿用舊版鍵名與已儲存的值', async () => {
+  const source = { code: 'https://userstyles.org/styles/1.css', md5Url: 'https://update.userstyles.org/1.md5' };
+  const json = JSON.stringify({
+    name: '中文',
+    css: 'p { color: /*[[u_E889B2]]*/; width: /*[[u_E5AFAC]]*/ }',
+    style_settings: [
+      { install_key: '色', setting_type: 'color', label: '色', style_setting_options: [{ value: 'red' }] },
+      { install_key: '寬', setting_type: 'text', label: '寬', style_setting_options: [{ value: '10px' }] },
+    ],
+  });
+  const first = await download(source, async (url) => (url === source.md5Url ? 'one' : json));
+  assert.ok(first);
+  first.advanced.saved.u_E889B2 = 'blue';
+  const next = await download(source, async (url) => (url === source.md5Url ? 'two' : json), { ...first, id: 2 });
+  assert.match(next!.sections[0]!.code, /color: blue; width: 10px/);
+});

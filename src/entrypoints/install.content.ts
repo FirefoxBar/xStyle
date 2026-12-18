@@ -27,17 +27,29 @@ export default defineContentScript({
     }
     document.addEventListener('xstyleInstall', install);
     if (location.hostname === 'userstyles.org') {
-      for (const name of ['stylishInstallChrome', 'stylishUpdateChrome']) document.addEventListener(name, install);
+      for (const name of ['stylishInstall', 'stylishUpdate', 'stylishInstallChrome', 'stylishUpdateChrome'])
+        document.addEventListener(name, install);
       document.dispatchEvent(new CustomEvent('styleCanBeInstalledChrome'));
     }
     if (location.hostname === 'freestyler.ws') {
+      const original = document.getElementById('style-install-management-style-install');
+      const name = document.querySelector('h1')?.textContent?.trim();
+      if (original && /^\/style\/\d+\//.test(location.pathname)) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.textContent = 'xStyle';
+        button.addEventListener('click', (event) => {
+          if (event.isTrusted) void request({ action: 'freestyler', name }).catch((error) => alert(String(error)));
+        });
+        original.before(button);
+      }
       document.addEventListener('xstyleFsInstall', () => {
         const id = location.pathname.match(/\/style\/(\d+)/)?.[1];
         if (!id) return;
         const params = JSON.parse(meta('xstyle-fs-param') || '{}');
         open({
           code: `/api/v2/get_css.php?json=${encodeURIComponent(JSON.stringify([{ id, params }]))}`,
-          name: document.querySelector('h1')?.textContent?.trim(),
+          name,
           url: location.href,
         });
       });

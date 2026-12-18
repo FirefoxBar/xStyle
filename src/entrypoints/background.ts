@@ -23,9 +23,21 @@ async function changed() {
 async function handle(message: Management | FrameRequest | InstallRequest, sender: Runtime.MessageSender) {
   const { url, tab, frameId } = sender;
   if (sender.id !== browser.runtime.id) throw new Error('來源不符');
-  if (message.action === 'install') {
+  if (message.action === 'install' || message.action === 'freestyler') {
     if (!url || frameId !== 0 || tab?.id == null) throw new Error('安裝來源不符');
-    const page = installPage(message.source, url);
+    let page: string;
+    if (message.action === 'freestyler') {
+      const id = /^https?:\/\/freestyler\.ws\/style\/(\d+)(?:\/|$)/.exec(url)?.[1];
+      if (!id) throw new Error('無效的 Freestyler 樣式頁');
+      const [result] = await browser.scripting.executeScript({
+        target: { tabId: tab.id },
+        world: 'MAIN',
+        func: () => Reflect.get(window, 'PageParams')?.getParams(),
+      });
+      if (!result?.result || typeof result.result !== 'object') throw new Error('無法取得 Freestyler 樣式選項');
+      const query = encodeURIComponent(JSON.stringify([{ id, params: result.result }]));
+      page = installPage({ code: `/api/v2/get_css.php?json=${query}`, name: message.name, url }, url);
+    } else page = installPage(message.source, url);
     await browser.tabs.create({ url: browser.runtime.getURL(page) });
     return;
   }
