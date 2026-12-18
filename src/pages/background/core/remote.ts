@@ -29,7 +29,10 @@ interface UsoSetting {
 
 function usoItems(settings: UsoSetting[]) {
   const item: BasicStyle['advanced']['item'] = Object.create(null);
-  const normalize = (key: string) => key.replace(/[^\w-]+/g, '_');
+  const normalize = (key: string) => {
+    const normalized = key.replace(/[^\w-]+/g, '_');
+    return /[^_]/.test(normalized) ? normalized : `u_${encodeURIComponent(key).replaceAll('%', '')}`;
+  };
   for (const setting of settings) {
     const { setting_type: type, label: title, style_setting_options: options } = setting;
     const key = normalize(setting.install_key);

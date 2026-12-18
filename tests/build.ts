@@ -3,7 +3,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { test } from 'node:test';
 import { runInNewContext } from 'node:vm';
 import { IDBFactory } from 'fake-indexeddb';
-import type { Applied, FrameRequest, Management, Snapshot } from '../src/share/pages/api';
+import type { Applied, FrameRequest, InstallRequest, Management, Snapshot } from '../src/share/pages/api';
 import type { BasicStyle } from '../src/share/core/types';
 
 for (const platform of ['chrome', 'firefox']) {
@@ -35,7 +35,7 @@ for (const platform of ['chrome', 'firefox']) {
     const page = { id: 'test', url: `${root}/options.html` };
     const frame = { id: 'test', url: 'https://a.example/', tab: { id: 3 }, frameId: 1 };
     let handle!: (
-      request: Management | FrameRequest,
+      request: Management | FrameRequest | InstallRequest,
       sender: typeof page,
     ) => Promise<{ ok: boolean; value: unknown; error?: string }>;
     const runtime = {
@@ -47,9 +47,15 @@ for (const platform of ['chrome', 'firefox']) {
       onInstalled: event,
     };
     const storage = { sync: { get: async () => ({ settings: {} }) }, onChanged: event };
-    const tabs = { query: async () => [] };
+    let opened = '';
+    const tabs = { query: async () => [], create: ({ url }: { url: string }) => (opened = url) };
     const injected: string[] = [];
     const scripting = {
+      executeScript: ({ world, target }: { world: string; target: { tabId: number } }) => {
+        assert.equal(world, 'MAIN');
+        assert.equal(target.tabId, 3);
+        return [{ result: { color: 'red' } }];
+      },
       insertCSS: ({ css }: Applied) => injected.push(css),
       removeCSS: ({ css }: Applied) => assert.equal(injected.pop(), css),
     };
@@ -82,6 +88,14 @@ for (const platform of ['chrome', 'firefox']) {
       return result.value;
     }
     assert.equal((await handle({ action: 'list' }, frame)).ok, false);
+    const top = { ...frame, frameId: 0 };
+    assert.equal((await handle({ action: 'freestyler' }, top)).ok, false);
+    assert.equal(opened, '');
+    const fs = await handle({ action: 'freestyler' }, { ...top, url: 'https://freestyler.ws/style/42/test' });
+    assert.ok(fs.ok, fs.error);
+    const download = new URL(new URL(opened).searchParams.get('code')!);
+    assert.equal(download.origin + download.pathname, 'https://freestyler.ws/api/v2/get_css.php');
+    assert.deepEqual(JSON.parse(download.searchParams.get('json')!), [{ id: '42', params: { color: 'red' } }]);
     for (const [ext, text] of [
       ['css', 'body {color:red}'],
       ['less', '@c:red; body {color:@c}'],
