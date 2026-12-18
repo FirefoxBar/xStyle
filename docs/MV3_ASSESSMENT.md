@@ -1,6 +1,6 @@
 # xStyle 的 Manifest V3 升級評估
 
-評估日期：2026-12-19。目標為桌面版 Chrome 一般安裝通路與 Firefox，保留舊使用者的樣式、設定與適用範圍。本文是技術建議，尚未實作或在瀏覽器驗收。既有缺陷與重現條件見[開發進度與未完成項目](DEVELOPMENT_STATUS.md)。
+評估日期：2026-12-19。目標為桌面版 Chrome 一般安裝通路與 Firefox，保留舊使用者的樣式、設定與適用範圍。本文保留接手時的技術評估，實作進度見下方 WXT 遷移方案，瀏覽器驗收待辦。既有缺陷與重現條件見[開發進度與未完成項目](DEVELOPMENT_STATUS.md)。
 
 **可行，建議以 `dev` 為維護基礎，工作量大。** [Chrome 139 起已全面停用 MV2](https://developer.chrome.com/docs/extensions/develop/migrate/mv2-deprecation-timeline)，一般使用者要繼續在 Chrome 使用就必須升級。最需要先證實的三件事是：舊資料能否無損讀取、嚴格內容安全政策下能否正確套用及移除樣式、背景停止再啟動後能否完成編譯與更新。
 
@@ -16,7 +16,12 @@
 
 ## WXT 遷移方案
 
-**狀態：待確認，尚未實作。** 建議以 `dev` 為基礎，直接在 MV3 架構下完成原作者的重構，以 `3.1.2` 作為舊資料與功能相容性的對照。主要技術變更是以 WXT 與其使用的 Vite 取代 ice.js 和 Webpack。沿用 React、Semi UI 及既有介面設計，避免在調整瀏覽器 API 的同時重寫管理頁。
+**方案已確認。** 以 `dev` 為基礎，直接在 MV3 架構下完成原作者的重構，以 `3.1.2` 作為舊資料與功能相容性的對照。以 WXT 與 Vite 取代 ice.js 和 Webpack，沿用 React、Semi UI 及既有介面設計。
+
+- 建置：`wxt.config.ts` 管理雙平台 MV3 清單、快捷鍵、圖示及識別資料；以 `src/entrypoints/` 為入口，九套語系由 `public/_locales/` 複製。操作方式見 [README](../README.md#開發與建置)。
+- 資料：沿用 `xstyle` 第 4 版的 `styles`，讀取時補齊缺欄，保留原始記錄。偏好優先讀取 `sync.settings`，已有本機設定或無法使用同步儲存時支援 `local.settings`。由擴充套件頁面補回舊 `localStorage` 的缺值，保留原值。管理操作透過單次訊息回應，確認交易完成才通知其他畫面。
+- 網址比對：精準網址、前綴、含子網域的網域與完整正規表示式採聯集，排除條件優先；不支援的頁面不套用。必要測試為舊資料讀取、交易與適用範圍，另由使用者驗收兩端瀏覽器。
+- 編譯：PostCSS 依原始順序切分全域與 `@-moz-document` 片段。接受 CSS、Less、Sass 的 SCSS 語法、xStyle UserStyle 標頭與 JSON。進階選項支援文字、色彩、下拉選單及圖片，保留原始碼供再次編譯。拒絕無法解析的範圍、循環替換與外部編譯器匯入；移除 `cssnano`，不壓縮使用者樣式。
 
 ### 技術取捨
 
@@ -45,7 +50,7 @@
 
 在 `wxt.config.ts` 集中設定共用權限、快捷鍵、語系及各通路識別資料，由入口宣告背景、頁面及內容腳本。將 `src/_locales/` 的語系檔納入 `public/_locales/`，沿用 `public/images/`，核對輸出清單中的實際路徑。僅限指定的 Chrome 同 ID 測試建置使用[原商店公鑰](#各通路身分核對)。
 
-WXT 預設為桌面版 Firefox 產生 MV2。完成遷移後，建議使用以下指令明確指定兩端的 MV3 目標。現行 `dev` 尚未安裝 WXT，這些指令供實作後驗收使用。
+WXT 預設為桌面版 Firefox 產生 MV2。下列指令明確指定兩端的 MV3 目標。
 
 ```powershell
 pnpm exec wxt build -b chrome --mv3
