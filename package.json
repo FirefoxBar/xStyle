@@ -16,7 +16,8 @@
     "build:same-id": "wxt build -b chrome --mv3 --mode same-id",
     "typecheck": "tsc --noEmit",
     "lint": "eslint src tests wxt.config.ts",
-    "test": "tsx --test tests/*.test.ts"
+    "test": "tsx --test tests/*.test.ts",
+    "test:build": "tsx --test tests/build.ts"
   },
   "dependencies": {
     "@codemirror/lang-css": "^6.3.1",

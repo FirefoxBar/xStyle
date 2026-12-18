@@ -1,5 +1,8 @@
-import { useRef, useState } from 'react';
-import { Button, Nav, Switch, Toast } from '@douyinfe/semi-ui';
+import { lazy, Suspense, useRef, useState } from 'react';
+import Button from '@douyinfe/semi-ui/lib/es/button';
+import Nav from '@douyinfe/semi-ui/lib/es/navigation';
+import Switch from '@douyinfe/semi-ui/lib/es/switch';
+import Toast from '@douyinfe/semi-ui/lib/es/toast';
 import { IconFolderOpen, IconHelpCircle, IconMenu, IconSetting } from '@douyinfe/semi-icons';
 import { css } from '@emotion/css';
 import { useResponsive } from 'ahooks';
@@ -10,7 +13,8 @@ import type { BasicStyle, Settings } from '@/share/core/types';
 import { request, t, type InstallSource, type Snapshot } from '@/share/pages/api';
 import Styles from './sections/styles';
 import { exportFile } from './sections/styles/style-card';
-import Editor from './editor';
+
+const Editor = lazy(() => import('./editor'));
 
 const params = new URLSearchParams(location.search);
 const action = params.get('action');
@@ -233,7 +237,11 @@ export default function Options() {
         if (action !== 'edit' && action !== 'add') return <Manage data={data} />;
         const style = action === 'edit' ? data.styles.find((s) => s.id === Number(params.get('id'))) : undefined;
         if (action === 'edit' && !style) return <a href="options.html">{t('openManage')}</a>;
-        return <Editor style={style} settings={data.settings} dark={dark} domain={params.get('domain') || ''} />;
+        return (
+          <Suspense fallback={<progress />}>
+            <Editor style={style} settings={data.settings} dark={dark} domain={params.get('domain') || ''} />
+          </Suspense>
+        );
       }}
     </SemiLocale>
   );

@@ -1,4 +1,6 @@
-import { LocaleProvider, Toast } from '@douyinfe/semi-ui';
+import '@douyinfe/semi-ui/lib/es/_base/base.css';
+import LocaleProvider from '@douyinfe/semi-ui/lib/es/locale/localeProvider';
+import Toast from '@douyinfe/semi-ui/lib/es/toast';
 import de from '@douyinfe/semi-ui/lib/es/locale/source/de';
 import en from '@douyinfe/semi-ui/lib/es/locale/source/en_US';
 import fr from '@douyinfe/semi-ui/lib/es/locale/source/fr';

@@ -1,6 +1,9 @@
 import { useEffect, useState } from 'react';
 import { IconEdit, IconPlus, IconSetting, IconSearch } from '@douyinfe/semi-icons';
-import { Button, Dropdown, Switch, Table } from '@douyinfe/semi-ui';
+import Button from '@douyinfe/semi-ui/lib/es/button';
+import Dropdown from '@douyinfe/semi-ui/lib/es/dropdown';
+import Switch from '@douyinfe/semi-ui/lib/es/switch';
+import Table from '@douyinfe/semi-ui/lib/es/table';
 import browser from 'webextension-polyfill';
 import SemiLocale, { report } from '@/share/components/semi-locale';
 import IconBrush from '@/share/components/icon-brush';

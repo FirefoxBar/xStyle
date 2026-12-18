@@ -1,7 +1,8 @@
 import CodeMirror, { EditorState, EditorView } from '@uiw/react-codemirror';
 import { indentUnit } from '@codemirror/language';
 import { css } from '@codemirror/lang-css';
-import { Button, Checkbox } from '@douyinfe/semi-ui';
+import Button from '@douyinfe/semi-ui/lib/es/button';
+import Checkbox from '@douyinfe/semi-ui/lib/es/checkbox';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { request, t } from '@/share/pages/api';
 import type { BasicStyle, SavedStyle, Settings } from '@/share/core/types';
