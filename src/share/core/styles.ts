@@ -1,7 +1,23 @@
 import { properties, type BasicStyle, type SavedStyle, type StyleSection } from './types';
 
-export function identity(s: BasicStyle) {
-  return s.url || JSON.stringify([s.name, s.code]);
+export function matchImports(batch: BasicStyle[], styles: SavedStyle[]) {
+  if (!batch.length) return [];
+  const identity = (s: BasicStyle) => s.url || JSON.stringify([s.name, s.code]);
+  const groups = new Map<string, SavedStyle[]>();
+  for (const style of styles) {
+    const key = identity(style);
+    const group = groups.get(key);
+    if (group) group.push(style);
+    else groups.set(key, [style]);
+  }
+  // 先保留完全相符的項目，避免同來源中較早的改版樣式搶用其 ID。
+  const matches = batch.map((style) => {
+    const group = groups.get(identity(style));
+    if (!group) return;
+    const index = group.findIndex((old) => old.name === style.name && old.code === style.code);
+    if (index >= 0) return group.splice(index, 1)[0];
+  });
+  return matches.map((match, i) => match ?? groups.get(identity(batch[i]!))?.shift());
 }
 
 export function canStyle(url?: string): url is string {

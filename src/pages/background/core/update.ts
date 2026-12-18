@@ -50,14 +50,16 @@ export async function runUpdates(name: string, changed: () => void) {
   try {
     if (!(await preferences())['auto-update']) return;
     const stored = await browser.storage.local.get('pendingUpdates');
-    const ids =
-      (stored.pendingUpdates as number[] | undefined) ??
-      (name === periodic
-        ? (await stylesTransaction()).filter((s) => s.updateUrl && s.autoUpdate).map((s) => s.id)
-        : []);
-    if (!ids.length) return;
-    await browser.storage.local.set({ pendingUpdates: ids });
-    browser.alarms.create(resume, { periodInMinutes: 1 });
+    const ids = (stored.pendingUpdates as number[] | undefined) ?? [];
+    if (!ids.length && name === periodic) {
+      for (const style of await stylesTransaction()) {
+        if (style.updateUrl && style.autoUpdate) ids.push(style.id);
+      }
+    }
+    if (ids.length) {
+      await browser.storage.local.set({ pendingUpdates: ids });
+      browser.alarms.create(resume, { periodInMinutes: 1 });
+    }
     while (ids.length && (await preferences())['auto-update']) {
       await update(ids[0]!, changed, true).catch((error) => console.warn(`xStyle：樣式 ${ids[0]} 更新失敗`, error));
       ids.shift();
