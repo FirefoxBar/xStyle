@@ -12,7 +12,9 @@ For more documentations, please visit [wiki](https://github.com/FirefoxBar/xStyl
 
 ## 開發現況
 
-`dev` 的重構尚未完成。接手前請參閱[開發進度與未完成項目](docs/DEVELOPMENT_STATUS.md)及 [Manifest V3 升級評估](docs/MV3_ASSESSMENT.md)。下方安裝與開發說明沿用舊版。
+`dev` 目前使用 ice.js、Webpack 與 Manifest V2。[WXT 遷移方案](docs/MV3_ASSESSMENT.md#wxt-遷移方案)待確認，預計改用 WXT 與 Vite，保留 React 和 Semi UI。
+
+另見[開發進度與未完成項目](docs/DEVELOPMENT_STATUS.md)及 [Manifest V3 升級評估](docs/MV3_ASSESSMENT.md)。下方安裝與開發說明沿用舊版。
 
 ## Get this extension
 
