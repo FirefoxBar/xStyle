@@ -76,7 +76,11 @@ If you have any advice on translations, please contact the maintainer(s) directl
 
 ```powershell
 pnpm install --frozen-lockfile
+pnpm typecheck
+pnpm lint
+pnpm test
 pnpm build
+pnpm test:build
 ```
 
 Chrome 載入 `.output/chrome-mv3/`，Firefox 暫時載入 `.output/firefox-mv3/manifest.json`。也可單獨執行 `pnpm build:chrome` 或 `pnpm build:firefox`。建置不啟動瀏覽器、不簽署、不上傳，舊 `dist/` 不再使用。
