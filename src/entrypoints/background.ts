@@ -1,0 +1,89 @@
+import { defineBackground } from 'wxt/utils/define-background';
+import browser, { type Runtime } from 'webextension-polyfill';
+import { preferences } from '../share/core/prefs';
+import { canStyle } from '../share/core/styles';
+import { t, type FrameRequest, type Management } from '../share/pages/api';
+import { reconcile } from '../pages/background/core/apply';
+import { stylesTransaction } from '../pages/background/core/db';
+import { manage } from '../pages/background/core/manage';
+
+function refresh(tabId: number, frameId?: number) {
+  return browser.tabs.sendMessage(tabId, 'refresh', frameId == null ? {} : { frameId }).catch(() => {});
+}
+
+async function changed() {
+  void browser.runtime.sendMessage('changed').catch(() => {});
+  for (const tab of await browser.tabs.query({})) {
+    if (tab.id != null) void refresh(tab.id);
+  }
+}
+
+async function handle(message: Management | FrameRequest, sender: Runtime.MessageSender) {
+  const { url, tab, frameId } = sender;
+  if (sender.id !== browser.runtime.id) throw new Error('來源不符');
+  if (message.action !== 'apply') {
+    if (!url?.startsWith(browser.runtime.getURL('/'))) throw new Error('僅限擴充套件頁面');
+    return manage(message, changed);
+  }
+  if (tab?.id == null || frameId == null || !canStyle(url)) throw new Error(t('xStyleUnavailableForURL'));
+  const tabId = tab.id;
+  const settings = await preferences();
+  const disabled = settings.disableAll || (settings['only-applies-html'] && !message.html);
+  const styles = disabled ? [] : await stylesTransaction();
+  const result = await reconcile(message.applied, styles, url, (method, { css, origin }) =>
+    browser.scripting[method]({ target: { tabId, frameIds: [frameId] }, css, origin }),
+  );
+  if (frameId === 0) {
+    const text = settings['show-badge'] && result.applied.length ? String(result.applied.length) : '';
+    void browser.action.setBadgeText({ tabId, text });
+  }
+  return result;
+}
+
+async function menus() {
+  const settings = await preferences();
+  await browser.contextMenus.removeAll();
+  const contexts = ['action'] as const;
+  browser.contextMenus.create({ id: 'openManage', title: t('openManage'), contexts: [...contexts] });
+  for (const id of ['show-badge', 'disableAll'] as const) {
+    browser.contextMenus.create({
+      id,
+      type: 'checkbox',
+      title: t(id === 'show-badge' ? 'menuShowBadge' : 'disableAllStyles'),
+      contexts: [...contexts],
+      checked: settings[id],
+    });
+  }
+}
+
+export default defineBackground(() => {
+  browser.runtime.onMessage.addListener((message: unknown, sender: Runtime.MessageSender) =>
+    handle(message as Management | FrameRequest, sender).then(
+      (value) => ({ ok: true, value }),
+      (error) => ({ ok: false, error: String(error) }),
+    ),
+  );
+  browser.runtime.onInstalled.addListener(menus);
+  browser.runtime.onStartup.addListener(menus);
+  browser.contextMenus.onClicked.addListener(({ menuItemId, checked }) => {
+    if (menuItemId === 'openManage') void browser.runtime.openOptionsPage();
+    else if (menuItemId === 'show-badge' || menuItemId === 'disableAll') void preferences({ [menuItemId]: checked });
+  });
+  browser.commands.onCommand.addListener(async (command) => {
+    if (command === 'openManage') await browser.runtime.openOptionsPage();
+    if (command === 'styleDisableAll') await preferences({ disableAll: !(await preferences()).disableAll });
+  });
+  browser.storage.onChanged.addListener((changes) => {
+    if (changes.settings) {
+      void menus();
+      void changed();
+    }
+  });
+  browser.permissions.onAdded.addListener(changed);
+  browser.permissions.onRemoved.addListener(changed);
+  for (const event of [browser.webNavigation.onHistoryStateUpdated, browser.webNavigation.onReferenceFragmentUpdated]) {
+    event.addListener(({ tabId, frameId }) => {
+      void refresh(tabId, frameId);
+    });
+  }
+});

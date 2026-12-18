@@ -14,6 +14,7 @@ test('以既有資料庫格式讀取，保留 ID、偏好及排除條件；交�
   };
   await stylesTransaction((store) => store.add(original));
   const [style] = await stylesTransaction();
+  assert.ok(style);
   assert.equal(style.id, 19);
   assert.equal(style.enabled, false);
   assert.equal(Reflect.get(style, 'custom'), true);

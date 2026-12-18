@@ -6,7 +6,7 @@ export async function preferences(patch?: Partial<Settings>, legacy?: Storage) {
   const remote = await sync.get('settings').catch(() => null);
   const stored = remote?.settings ?? (await local.get('settings')).settings;
   const area = remote && (remote.settings || !stored) ? sync : local;
-  const settings = { ...stored, ...patch };
+  const settings: Record<string, unknown> = { ...(stored as Partial<Settings>), ...patch };
   let changed = !!patch;
   if (legacy) {
     for (const [key, fallback] of Object.entries(defaults)) {
