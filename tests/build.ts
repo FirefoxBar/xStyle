@@ -1,0 +1,103 @@
+import assert from 'node:assert/strict';
+import { readFileSync, readdirSync } from 'node:fs';
+import { test } from 'node:test';
+import { runInNewContext } from 'node:vm';
+import { IDBFactory } from 'fake-indexeddb';
+import type { Applied, FrameRequest, Management, Snapshot } from '../src/share/pages/api';
+import type { BasicStyle } from '../src/share/core/types';
+
+for (const platform of ['chrome', 'firefox']) {
+  test(`${platform}：MV3 清單、背景冷啟動、編譯、匯入與頁框套用`, async () => {
+    const dir = `.output/${platform}-mv3`;
+    const read = (path: string) => readFileSync(`${dir}/${path}`, 'utf8');
+    const manifest = JSON.parse(read('manifest.json'));
+    assert.equal(manifest.manifest_version, 3);
+    assert.equal(manifest.key, undefined);
+    assert.equal(
+      platform === 'chrome' ? manifest.background.service_worker : manifest.background.scripts[0],
+      'background.js',
+    );
+    for (const file of [manifest.options_ui.page, manifest.action.default_popup, manifest.icons[128]])
+      assert.ok(read(file));
+    assert.equal(manifest.content_scripts.length, 2);
+    for (const script of manifest.content_scripts) for (const file of script.js) assert.ok(read(file));
+    const locales = readdirSync(`${dir}/_locales`);
+    assert.equal(locales.length, 9);
+    for (const locale of locales) JSON.parse(read(`_locales/${locale}/messages.json`));
+    const code = read('background.js');
+    for (const file of readdirSync(dir, { recursive: true, encoding: 'utf8' }).filter((file) => file.endsWith('.js'))) {
+      assert.equal(/\bFunction\s*\(/.test(read(file)), false, `${file} 仍含動態函式建構式`);
+    }
+
+    const root = platform === 'chrome' ? 'chrome-extension://test' : 'moz-extension://test';
+    const event = { addListener() {} };
+    const events = new Proxy({}, { get: () => event });
+    const page = { id: 'test', url: `${root}/options.html` };
+    const frame = { id: 'test', url: 'https://a.example/', tab: { id: 3 }, frameId: 1 };
+    let handle!: (
+      request: Management | FrameRequest,
+      sender: typeof page,
+    ) => Promise<{ ok: boolean; value: unknown; error?: string }>;
+    const runtime = {
+      id: page.id,
+      getURL: (path: string) => root + path,
+      sendMessage: async () => {},
+      onMessage: { addListener: (listener: typeof handle) => (handle = listener) },
+      onStartup: event,
+      onInstalled: event,
+    };
+    const storage = { sync: { get: async () => ({ settings: {} }) }, onChanged: event };
+    const tabs = { query: async () => [] };
+    const injected: string[] = [];
+    const scripting = {
+      insertCSS: ({ css }: Applied) => injected.push(css),
+      removeCSS: ({ css }: Applied) => assert.equal(injected.pop(), css),
+    };
+    const api = new Proxy(
+      { runtime, storage, tabs, scripting },
+      { get: (obj, key) => Reflect.get(obj, key) ?? events },
+    );
+    const scope = {
+      chrome: api,
+      browser: api,
+      console,
+      URL,
+      URLSearchParams,
+      TextEncoder,
+      TextDecoder,
+      setTimeout,
+      clearTimeout,
+      queueMicrotask,
+      performance,
+      crypto,
+      AbortController,
+      AbortSignal,
+      indexedDB: new IDBFactory(),
+    };
+    Object.assign(scope, { self: scope });
+    runInNewContext(code, scope, { filename: 'background.js', contextCodeGeneration: { strings: false, wasm: false } });
+    async function send(request: Management | FrameRequest) {
+      const result = await handle(request, request.action === 'apply' ? frame : page);
+      assert.ok(result.ok, result.error);
+      return result.value;
+    }
+    assert.equal((await handle({ action: 'list' }, frame)).ok, false);
+    for (const [ext, text] of [
+      ['css', 'body {color:red}'],
+      ['less', '@c:red; body {color:@c}'],
+      ['scss', '$c:red; body {color:$c}'],
+    ] as const) {
+      const styles = (await send({ action: 'parse', filename: `test.${ext}`, text })) as BasicStyle[];
+      assert.match(styles[0]!.sections[0]!.code, /color:\s*red/);
+      await send({ action: 'import', styles });
+      await send({ action: 'import', styles });
+    }
+    const { styles } = (await send({ action: 'list' })) as Snapshot;
+    assert.equal(styles.length, 3);
+    const result = (await send({ action: 'apply', html: true, applied: [] })) as { applied: Applied[] };
+    assert.equal(injected.length, 3);
+    for (const { id } of styles) await send({ action: 'remove', id });
+    await send({ action: 'apply', html: true, applied: result.applied });
+    assert.equal(injected.length, 0);
+  });
+}

@@ -8,6 +8,37 @@ export default defineConfig({
   modules: ['@wxt-dev/module-react'],
   manifestVersion: 3,
   imports: false,
+  vite: () => ({
+    plugins: [
+      {
+        name: 'xstyle-mv3-compilers',
+        enforce: 'pre',
+        transform(code, id) {
+          if (id.endsWith('/lodash/_root.js')) return 'module.exports = globalThis;';
+          if (id.endsWith('/sass/sass.dart.js')) {
+            // Dart 產生的函式只接受套件內的字串常值，建置時轉成一般函式。
+            return code.replace(/new self\.Function\([^\n]*?["']\)/g, (source) => {
+              const node = this.parse(source).body[0];
+              if (node?.type === 'ExpressionStatement' && node.expression.type === 'NewExpression') {
+                const [arg, body] = node.expression.arguments;
+                if (arg?.type === 'Literal' && body?.type === 'Literal' && node.expression.arguments.length === 2) {
+                  return `(function(${arg.value}) {${body.value}\n})`;
+                }
+              }
+              throw new Error('Sass 函式格式已改變，請檢查套件的內容安全政策相容性');
+            });
+          }
+          if (id.endsWith('/less/lib/less/less-error.js')) {
+            // 不執行外掛，無須建立匿名函式推算外掛錯誤行號。
+            return code.replace(/const func = new Function[\s\S]*?(?=if \(found\))/, 'const lineAdjust = 0;\n');
+          }
+          if (/\/less\/lib\/less\/(tree\/js-eval-node|environment\/abstract-plugin-loader)\.js$/.test(id)) {
+            return code.replace(/new Function\(.+\);/g, '() => { throw new Error("不支援 Less 腳本或外掛"); };');
+          }
+        },
+      },
+    ],
+  }),
   outDirTemplate:
     process.env.npm_lifecycle_event === 'build:same-id' ? 'chrome-same-id' : '{{browser}}-mv{{manifestVersion}}',
   manifest: ({ browser, mode }) => ({

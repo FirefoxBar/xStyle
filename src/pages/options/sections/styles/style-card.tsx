@@ -1,4 +1,6 @@
-import { Button, Card, Switch } from '@douyinfe/semi-ui';
+import Button from '@douyinfe/semi-ui/lib/es/button';
+import Card from '@douyinfe/semi-ui/lib/es/card';
+import Switch from '@douyinfe/semi-ui/lib/es/switch';
 import { IconEdit, IconDelete } from '@douyinfe/semi-icons';
 import { request, t } from '@/share/pages/api';
 import { report } from '@/share/components/semi-locale';

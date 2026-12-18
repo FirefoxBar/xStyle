@@ -1,5 +1,7 @@
 import { useState } from 'react';
-import { Button, Input, Toast } from '@douyinfe/semi-ui';
+import Button from '@douyinfe/semi-ui/lib/es/button';
+import Input from '@douyinfe/semi-ui/lib/es/input';
+import Toast from '@douyinfe/semi-ui/lib/es/toast';
 import { IconPlus, IconSearch } from '@douyinfe/semi-icons';
 import { request, t, type Snapshot } from '@/share/pages/api';
 import { report } from '@/share/components/semi-locale';
