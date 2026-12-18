@@ -1,0 +1,47 @@
+body {
+  margin: 0;
+  background: var(--semi-color-bg-0);
+  color: var(--semi-color-text-0);
+  font: 14px/1.5 sans-serif;
+  overflow-wrap: anywhere;
+}
+body[theme-mode='dark'] {
+  color-scheme: dark;
+}
+header,
+.tools,
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+}
+header,
+.row {
+  justify-content: space-between;
+}
+h1,
+h2 {
+  margin: 0;
+  font-size: 20px;
+}
+h2 {
+  font-size: 16px;
+}
+.stack {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 16px;
+}
+input:not([type='checkbox']),
+select {
+  font: inherit;
+  padding: 5px 8px;
+  max-width: 100%;
+  box-sizing: border-box;
+  border-radius: 4px;
+  color: inherit;
+  background: var(--semi-color-bg-1);
+  border: 1px solid var(--semi-color-border);
+}

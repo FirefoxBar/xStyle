@@ -1,141 +1,240 @@
-import { Nav } from '@douyinfe/semi-ui';
-import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { css } from '@emotion/css';
+import { useRef, useState } from 'react';
+import { Button, Nav, Switch, Toast } from '@douyinfe/semi-ui';
 import { IconFolderOpen, IconHelpCircle, IconMenu, IconSetting } from '@douyinfe/semi-icons';
-import { useGetState, useResponsive } from 'ahooks';
-import { t } from '@/share/core/utils';
-import { prefs } from '@/share/core/prefs';
-import SemiLocale from '@/share/components/semi-locale';
-import isDarkMode from '@/share/pages/is-dark-mode';
-import type { SavedStyle } from '@/share/core/types';
+import { css } from '@emotion/css';
+import { useResponsive } from 'ahooks';
+import browser from 'webextension-polyfill';
+import SemiLocale, { report } from '@/share/components/semi-locale';
+import { identity } from '@/share/core/styles';
+import type { BasicStyle, Settings } from '@/share/core/types';
+import { request, t, type InstallSource, type Snapshot } from '@/share/pages/api';
 import Styles from './sections/styles';
-import type { OnSelectedData } from '@douyinfe/semi-ui/lib/es/navigation';
+import { exportFile } from './sections/styles/style-card';
+import Editor from './editor';
 
-const Options = () => {
-  const [editShow, setEditShow] = useState(false);
-  const [editRule, setEditRule] = useState<SavedStyle>();
-  const [navCollapse, setNavCollapse, getNavCollapse] = useGetState(false);
-  const [active, setActive, getActive] = useGetState('styles');
-  // 保存切换到帮助前是否为展开状态
-  const isCollapsedRef = useRef(true);
-
-  const responsive = useResponsive();
-
-  useEffect(() => {
-    prefs.ready(() => {
-      if (isDarkMode()) {
-        document.body.setAttribute('theme-mode', 'dark');
-      }
-    });
-  }, []);
-
-  const handleSwitch = useCallback((data: OnSelectedData) => {
-    const newActive = data.itemKey as string;
-    if (newActive && newActive !== getActive()) {
-      if (newActive === 'help') {
-        isCollapsedRef.current = getNavCollapse();
-      }
-      if (getActive() === 'help') {
-        setNavCollapse(isCollapsedRef.current);
-      } else {
-        setNavCollapse(getNavCollapse() || newActive === 'help');
-      }
-      setActive(newActive);
-      window.scrollTo(0, 0);
-    }
-  }, []);
-
-  const handleEditClose = useCallback(() => {
-    setEditShow(false);
-    setEditRule(undefined);
-  }, []);
-
-  const handleEdit = useCallback((style?: SavedStyle) => {
-    setEditShow(true);
-    setEditRule(style);
-  }, []);
-
-  useEffect(() => {
-    // 小屏幕主动收起侧边栏
-    if (!responsive.lg && getNavCollapse()) {
-      setNavCollapse(false);
-    }
-  }, [responsive.lg]);
-
+const params = new URLSearchParams(location.search);
+const action = params.get('action');
+const source: InstallSource = {
+  code: params.get('code') ?? '',
+  name: params.get('name') ?? '',
+  url: params.get('url') || undefined,
+  md5Url: params.get('md5Url') || undefined,
+};
+const nav = [
+  { itemKey: 'styles', text: t('styles'), icon: <IconMenu /> },
+  { itemKey: 'options', text: t('optionsHeading'), icon: <IconSetting /> },
+  { itemKey: 'backup', text: t('exportAndImport'), icon: <IconFolderOpen /> },
+  { itemKey: 'help', text: t('helpAlt'), icon: <IconHelpCircle /> },
+];
+function Preferences({ settings }: { settings: Settings }) {
+  const update = (patch: Partial<Settings>) => request({ action: 'settings', patch }).catch(report);
   return (
-    <SemiLocale>
-      <div
-        className={css`
-          display: flex;
-          flex-direction: row;
+    <div className="stack" style={{ maxWidth: 580 }}>
+      <h1>{t('optionsHeading')}</h1>
+      {(
+        [
+          ['disableAll', 'disableAllStyles'],
+          ['show-badge', 'menuShowBadge'],
+          ['auto-update', 'autoUpdateStyles'],
+          ['only-applies-html', 'onlyAppliesToHTML'],
+          ['compact-popup', 'displayCompactPopup'],
+          ['editor.lineWrapping', 'cm_lineWrapping'],
+          ['editor.indentWithTabs', 'cm_indentWithTabs'],
+        ] as const
+      ).map(([key, label]) => (
+        <div className="row" key={key}>
+          {t(label)}
+          <Switch aria-label={t(label)} checked={settings[key]} onChange={(value) => update({ [key]: value })} />
+        </div>
+      ))}
+      <label className="row">
+        {t('cm_theme')}
+        <select value={settings['dark-mode']} onChange={(e) => update({ 'dark-mode': e.target.value })}>
+          <option value="auto">◐ Auto</option>
+          <option value="on">☾ Dark</option>
+          <option value="off">☀ Light</option>
+        </select>
+      </label>
+      <h2>{t('editorSetting')}</h2>
+      {(
+        [
+          ['editor.tabSize', 'cm_tabSize', 1, 16],
+          ['editor.fontSize', 'fontSize', 8, 64],
+        ] as const
+      ).map(([key, label, min, max]) => (
+        <label className="row" key={key}>
+          {t(label)}
+          <input
+            type="number"
+            key={settings[key]}
+            defaultValue={settings[key]}
+            min={min}
+            max={max}
+            required
+            onBlur={(e) => {
+              if (e.target.reportValidity()) void update({ [key]: e.target.valueAsNumber });
+            }}
+          />
+        </label>
+      ))}
+    </div>
+  );
+}
+
+function Manage({ data }: { data: Snapshot }) {
+  const [page, setPage] = useState(action === 'install' ? 'download' : 'styles');
+  const [batch, setBatch] = useState<BasicStyle[]>([]);
+  const [busy, setBusy] = useState(false);
+  const input = useRef<HTMLInputElement>(null);
+  const responsive = useResponsive();
+  const chooseFile = () => input.current?.click();
+  const existing = new Map(data.styles.map((s) => [identity(s), s.name]));
+  function navigate(next: string) {
+    if (next === 'help') return void browser.tabs.create({ url: 'https://github.com/FirefoxBar/xStyle/wiki' });
+    if (action === 'install') history.replaceState(null, '', 'options.html');
+    setPage(next);
+    setBatch([]);
+  }
+  async function preview(file?: File) {
+    setBusy(true);
+    const styles = file
+      ? await request({ action: 'parse', text: await file.text(), filename: file.name })
+      : [await request({ action: 'download', source })];
+    if (!styles.length) throw new Error(t('fileTypeUnknown'));
+    setBatch(styles);
+    setPage('confirm');
+  }
+  function run(task: Promise<void>) {
+    void task.catch(report).finally(() => setBusy(false));
+  }
+  return (
+    <div
+      className={css`
+        display: flex;
+        min-height: 100vh;
+        > aside {
           height: 100vh;
-
-          > .navbar {
-            flex-grow: 0;
-            flex-shrink: 0;
-            height: 100vh;
-          }
-
-          > .main-content {
-            flex-grow: 1;
-            flex-shrink: 1;
-            height: 100vh;
-            overflow: auto;
-            box-sizing: border-box;
-            padding: 16px;
-            background-color: var(--semi-color-fill-0);
-
-            > .in-visible {
-              display: none;
-            }
-
-            > section {
-              > .semi-card {
-                margin-bottom: 16px;
-              }
-            }
-          }
-        `}
-      >
+          position: sticky;
+          top: 0;
+          background: var(--semi-color-bg-0);
+        }
+        > main {
+          flex: 1;
+          min-width: 0;
+          padding: clamp(12px, 3vw, 36px);
+          background: var(--semi-color-fill-0);
+        }
+      `}
+    >
+      <aside theme-mode="dark">
         <Nav
-          className="navbar semi-always-dark"
-          selectedKeys={[active]}
-          onSelect={handleSwitch}
-          items={[
-            { itemKey: 'styles', text: t('styles'), icon: <IconMenu /> },
-            { itemKey: 'options', text: t('optionsHeading'), icon: <IconSetting /> },
-            { itemKey: 'export_and_import', text: t('exportAndImport'), icon: <IconFolderOpen /> },
-            { itemKey: 'help', text: t('help'), icon: <IconHelpCircle /> },
-          ]}
-          isCollapsed={navCollapse}
-          onCollapseChange={setNavCollapse}
-          footer={{
-            collapseButton: true,
+          style={{ height: '100%' }}
+          isCollapsed={!responsive.lg}
+          selectedKeys={[page]}
+          items={nav}
+          header={{ logo: <img src="/images/128.png" width="32" alt="" />, text: 'xStyle' }}
+          onSelect={({ itemKey }) => {
+            if (!busy) navigate(String(itemKey));
           }}
         />
-        <main className="main-content">
-          <Styles visible={active === 'styles'} />
-          {active === 'help' && (
-            <div
-              className={css`
-                width: 100%;
-                height: 100%;
-
-                > iframe {
-                  border: 0;
-                  width: 100%;
-                  height: 100%;
-                }
-              `}
-            >
-              <iframe src="https://github.com/FirefoxBar/xStyle/wiki" />
+      </aside>
+      <main className="stack">
+        <input
+          type="file"
+          hidden
+          ref={input}
+          accept=".css,.less,.scss,.json"
+          onChange={(e) => {
+            const file = e.target.files?.[0];
+            e.target.value = '';
+            if (file) run(preview(file));
+          }}
+        />
+        {busy && <progress />}
+        {page === 'styles' && <Styles {...data} chooseFile={chooseFile} />}
+        {page === 'options' && <Preferences settings={data.settings} />}
+        {page === 'backup' && (
+          <>
+            <h1>{t('exportAndImport')}</h1>
+            <div className="tools">
+              <Button onClick={() => exportFile(data.styles)}>{t('bckpInstStyles')}</Button>
+              <Button onClick={chooseFile}>{t('retrieveBckp')}</Button>
             </div>
-          )}
-        </main>
-        {/* <Edit visible={editShow} rule={editRule} onClose={handleEditClose} /> */}
-      </div>
+          </>
+        )}
+        {page === 'download' && (
+          <>
+            <h1>{t('styleInstall', [source.name || source.code])}</h1>
+            <bdi>{source.code}</bdi>
+            <bdi>{source.md5Url}</bdi>
+            <div className="tools">
+              <Button disabled={busy} onClick={() => navigate('styles')}>
+                {t('confirmNo')}
+              </Button>
+              <Button loading={busy} theme="solid" onClick={() => run(preview())}>
+                {t('confirmYes')}
+              </Button>
+            </div>
+          </>
+        )}
+        {page === 'confirm' && (
+          <>
+            <h1>
+              {t('importLabel')} · {batch.length}
+            </h1>
+            {batch.map((s, i) => (
+              <div key={i}>
+                <strong>{s.name}</strong>{' '}
+                {existing.has(identity(s)) && (
+                  <mark>
+                    {t('replace')}：{existing.get(identity(s))}
+                  </mark>
+                )}
+                <div>{s.url}</div>
+                <div>{s.updateUrl}</div>
+                <div>{s.md5Url}</div>
+                <details>
+                  <summary>{t('sectionCode')}</summary>
+                  <pre style={{ whiteSpace: 'pre-wrap' }}>{s.code}</pre>
+                </details>
+              </div>
+            ))}
+            <div className="tools">
+              <Button disabled={busy} onClick={() => navigate('styles')}>
+                {t('confirmNo')}
+              </Button>
+              <Button
+                theme="solid"
+                loading={busy}
+                onClick={() => {
+                  setBusy(true);
+                  run(
+                    request({ action: 'import', styles: batch }).then(() => {
+                      Toast.success(t('saveComplete'));
+                      navigate('styles');
+                    }),
+                  );
+                }}
+              >
+                {t('importLabel')}
+              </Button>
+            </div>
+          </>
+        )}
+      </main>
+    </div>
+  );
+}
+
+export default function Options() {
+  return (
+    <SemiLocale>
+      {(data, dark) => {
+        if (action !== 'edit' && action !== 'add') return <Manage data={data} />;
+        const style = action === 'edit' ? data.styles.find((s) => s.id === Number(params.get('id'))) : undefined;
+        if (action === 'edit' && !style) return <a href="options.html">{t('openManage')}</a>;
+        return <Editor style={style} settings={data.settings} dark={dark} domain={params.get('domain') || ''} />;
+      }}
     </SemiLocale>
   );
-};
-
-export default Options;
+}

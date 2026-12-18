@@ -1,6 +1,6 @@
 import { compile, parseStyleJSON } from '../../../share/core/compiler';
 import { preferences } from '../../../share/core/prefs';
-import type { BasicStyle } from '../../../share/core/types';
+import { identity } from '../../../share/core/styles';
 import type { Management } from '../../../share/pages/api';
 import { stylesTransaction } from './db';
 import { download } from './remote';
@@ -33,7 +33,6 @@ export async function manage(message: Management, changed: () => void) {
     case 'import': {
       const batch = await Promise.all(message.styles.map((s) => parseStyleJSON(s)));
       await stylesTransaction((store, styles) => {
-        const identity = (s: BasicStyle) => s.url || JSON.stringify([s.name, s.code]);
         const seen = new Set<string>();
         for (const style of batch) {
           const key = identity(style);

@@ -1,4 +1,8 @@
-import { properties, type SavedStyle, type StyleSection } from './types';
+import { properties, type BasicStyle, type SavedStyle, type StyleSection } from './types';
+
+export function identity(s: BasicStyle) {
+  return s.url || JSON.stringify([s.name, s.code]);
+}
 
 export function canStyle(url?: string): url is string {
   return (

@@ -1,29 +1,66 @@
-import { i18n } from 'webextension-polyfill';
-import { LocaleProvider } from '@douyinfe/semi-ui';
-import React from 'react';
+import { LocaleProvider, Toast } from '@douyinfe/semi-ui';
+import de from '@douyinfe/semi-ui/lib/es/locale/source/de';
+import en from '@douyinfe/semi-ui/lib/es/locale/source/en_US';
+import fr from '@douyinfe/semi-ui/lib/es/locale/source/fr';
+import pl from '@douyinfe/semi-ui/lib/es/locale/source/pl_PL';
+import pt from '@douyinfe/semi-ui/lib/es/locale/source/pt_BR';
+import ru from '@douyinfe/semi-ui/lib/es/locale/source/ru_RU';
+import sv from '@douyinfe/semi-ui/lib/es/locale/source/sv_SE';
+import zh from '@douyinfe/semi-ui/lib/es/locale/source/zh_CN';
+import tw from '@douyinfe/semi-ui/lib/es/locale/source/zh_TW';
+import { useEffect, useState, type ReactNode } from 'react';
+import browser from 'webextension-polyfill';
+import { preferences } from '../core/prefs';
+import { request, type Snapshot } from '../pages/api';
+import './page.css';
 
-const allLocales = {};
+const lang = browser.i18n.getUILanguage();
+const locales: Record<string, typeof en> = { de, en, fr, pl, pt, ru, sv, zh };
+const locale = /^zh-(TW|HK|Hant)/i.test(lang) ? tw : (locales[lang.split('-')[0]!] ?? en);
+document.documentElement.lang = lang;
 
-// @ts-ignore
-const context = require.context('@douyinfe/semi-ui/lib/es/locale/source', false, /\.js$/);
-context.keys().forEach((key: string) => {
-  const locale = context(key);
-  if (locale.default) {
-    const name = locale.default.code;
-    if (typeof allLocales[name] === 'undefined') {
-      allLocales[name] = locale.default;
+export function report(error: unknown) {
+  Toast.error(String(error));
+}
+
+export default function SemiLocale({ children }: { children: (data: Snapshot, dark: boolean) => ReactNode }) {
+  const [data, setData] = useState<Snapshot>();
+  const [error, setError] = useState('');
+  const [dark, setDark] = useState(false);
+  const mode = data?.settings['dark-mode'];
+  useEffect(() => {
+    const media = matchMedia('(prefers-color-scheme: dark)');
+    function apply() {
+      const enabled = mode === 'on' || (mode !== 'off' && media.matches);
+      document.body.setAttribute('theme-mode', enabled ? 'dark' : 'light');
+      setDark(enabled);
     }
-  }
-});
-
-// 默认使用 en-US
-const lang = i18n.getUILanguage();
-const currentLocale = typeof allLocales[lang] === 'object' ? allLocales[lang] : allLocales['en-US'];
-
-const SemiLocale = (props: any) => (
-  <LocaleProvider locale={currentLocale}>
-    {props.children}
-  </LocaleProvider>
-);
-
-export default SemiLocale;
+    apply();
+    media.addEventListener('change', apply);
+    return () => media.removeEventListener('change', apply);
+  }, [mode]);
+  useEffect(() => {
+    let version = 0;
+    async function refresh() {
+      const current = ++version;
+      const result = await request({ action: 'list' });
+      if (current === version) {
+        setData(result);
+        setError('');
+      }
+    }
+    function changed(message: unknown) {
+      if (message === 'changed') void refresh().catch(report);
+    }
+    browser.runtime.onMessage.addListener(changed);
+    void preferences(undefined, localStorage)
+      .then(refresh)
+      .catch((reason) => setError(String(reason)));
+    return () => browser.runtime.onMessage.removeListener(changed);
+  }, []);
+  return (
+    <LocaleProvider locale={locale}>
+      {error ? <p role="alert">{error}</p> : data ? children(data, dark) : <progress />}
+    </LocaleProvider>
+  );
+}
