@@ -1,76 +1,71 @@
-import { IconCommand, IconDelete, IconEdit, IconExport, IconRefresh } from '@douyinfe/semi-icons';
-import { Button, Card, Space, Switch, Typography } from '@douyinfe/semi-ui';
-import React, { useMemo, useCallback } from 'react';
-import Api from '@/share/pages/api';
-import { t } from '@/share/core/utils';
-import { SavedStyle } from '@/share/core/types';
+import { Button, Card, Switch } from '@douyinfe/semi-ui';
+import { IconEdit, IconDelete } from '@douyinfe/semi-icons';
+import { request, t } from '@/share/pages/api';
+import { report } from '@/share/components/semi-locale';
+import type { SavedStyle } from '@/share/core/types';
 
-interface StyleCardProps {
-  style: SavedStyle;
+export function exportFile(data: SavedStyle | SavedStyle[]) {
+  const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = Array.isArray(data) ? 'xStyle.json' : `${data.name}.json`;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-const StyleCard = (props: StyleCardProps) => {
-  const { style } = props;
-
-  const handleToggleEnable = useCallback((target: boolean) => {
-    Api.saveStyle({
-      id: style.id,
-      enabled: target,
-    });
-  }, []);
-
-  const content = useMemo(() => {
-    const result: string[] = [];
-    style.sections.forEach((section) => {
-      if (section.domains) {
-        section.domains.forEach((domain) => result.push(domain));
-      }
-      if (section.urls) {
-        section.urls.forEach((url) => result.push(url));
-      }
-      if (section.urlPrefixes) {
-        section.urlPrefixes.forEach((prefix) => result.push(`${prefix}*`));
-      }
-      if (section.regexps) {
-        section.regexps.forEach((regexp) => result.push(`/${regexp}/`));
-      }
-    });
-    return result;
-  }, [style.sections]);
-
+export default function StyleCard({ style, update, busy }: { style: SavedStyle; update: () => void; busy: boolean }) {
+  const { id, name, enabled, sections } = style;
+  const scopes = new Set(
+    sections.flatMap((s) => [
+      ...s.urls,
+      ...s.urlPrefixes,
+      ...s.domains,
+      ...s.regexps,
+      ...s.exclude.map((x) => `− ${x}`),
+    ]),
+  );
   return (
     <Card
-      title={style.name}
-      headerExtraContent={<Switch checked={style.enabled} onChange={handleToggleEnable} />}
-      footer={
-        <Space>
-          <Button theme="borderless" type="tertiary" icon={<IconDelete />}>
-            {t('deleteStyleLabel')}
-          </Button>
-          <Button theme="borderless" type="tertiary" icon={<IconRefresh />}>
-            {t('updateOneStyle')}
-          </Button>
-          <Button theme="borderless" type="tertiary" icon={<IconExport />}>
-            {t('export')}
-          </Button>
-          <Button theme="borderless" type="tertiary" icon={<IconCommand />}>
-            {t('advancedTitle')}
-          </Button>
-          <Button theme="borderless" type="primary" icon={<IconEdit />}>
-            {t('editStyleLabel')}
-          </Button>
-        </Space>
+      title={name}
+      headerExtraContent={
+        <Switch
+          aria-label={name}
+          checked={enabled}
+          onChange={(value) => request({ action: 'toggle', id, enabled: value }).catch(report)}
+        />
       }
     >
-      <Space>
-        {content.map((item) => (
-          <Typography.Text key={item} code>
-            {item}
-          </Typography.Text>
-        ))}
-      </Space>
+      <div className="stack">
+        <div>
+          {[
+            style.author,
+            style.type.toUpperCase(),
+            style.lastModified ? new Date(style.lastModified).toLocaleString() : '',
+          ]
+            .filter(Boolean)
+            .join(' · ')}
+        </div>
+        <div>{Array.from(scopes).join(', ') || '*'}</div>
+        <div className="tools">
+          <Button icon={<IconEdit />} onClick={() => location.assign(`?action=edit&id=${id}`)}>
+            {t('editStyleLabel')}
+          </Button>
+          {style.updateUrl && (
+            <Button disabled={busy} onClick={update}>
+              {t('updateOneStyle')}
+            </Button>
+          )}
+          <Button onClick={() => exportFile(style)}>{t('export')}</Button>
+          <Button
+            type="danger"
+            icon={<IconDelete />}
+            aria-label={t('deleteStyleLabel')}
+            onClick={() => {
+              if (confirm(`${name}\n${t('deleteStyleConfirm')}`)) void request({ action: 'remove', id }).catch(report);
+            }}
+          />
+        </div>
+      </div>
     </Card>
   );
-};
-
-export default StyleCard;
+}

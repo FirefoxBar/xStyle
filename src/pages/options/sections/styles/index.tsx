@@ -1,111 +1,88 @@
-/* eslint-disable max-lines */
-import { IconFolderOpen, IconPlusCircle, IconRefresh } from '@douyinfe/semi-icons';
-import { Button, Select, Space, Spin, Tooltip, Typography } from '@douyinfe/semi-ui';
-import { css, cx } from '@emotion/css';
-import { useRequest } from 'ahooks';
-import React, { useMemo, useState } from 'react';
-import Api from '@/share/pages/api';
-import { t } from '@/share/core/utils';
-import { SavedStyle } from '@/share/core/types';
+import { useState } from 'react';
+import { Button, Input, Toast } from '@douyinfe/semi-ui';
+import { IconPlus, IconSearch } from '@douyinfe/semi-icons';
+import { request, t, type Snapshot } from '@/share/pages/api';
+import { report } from '@/share/components/semi-locale';
+import type { SavedStyle } from '@/share/core/types';
 import StyleCard from './style-card';
 
-interface StylesProps {
-  visible: boolean;
-}
-
-const Styles = (props: StylesProps) => {
-  const { visible } = props;
-
-  const { data: gotStyles, loading } = useRequest(() => Api.getStyles({}), {
-    manual: false,
-  });
-
-  const [sort, setSort] = useState('id');
-
-  const styles = useMemo(() => {
-    if (!gotStyles) {
-      return [];
-    }
-    return (gotStyles as SavedStyle[]).sort((a, b) => {
-      switch (sort) {
-        case 'name':
-          return a.name.localeCompare(b.name);
-        case 'id':
-          return a.id - b.id;
-        case 'modified':
-          return b.lastModified - a.lastModified;
-        case 'status':
-          if (a.enabled === b.enabled) {
-            return 0;
-          }
-          return b.enabled ? 1 : -1;
-        default:
-          return 0;
-      }
-    });
-  }, [gotStyles, sort]);
-
-  return (
-    <section
-      className={cx('section-styles', {
-        visible,
-        'in-visible': !visible,
-      })}
-    >
-      <div
-        className={css`
-          display: flex;
-          flex-direction: row;
-          padding-bottom: 16px;
-        `}
-      >
-        <Typography.Title heading={2}>{t('styles')}</Typography.Title>
-        <div style={{ flexGrow: 1 }} />
-        <Space>
-          <Select
-            placeholder={t('sortStyles')}
-            optionList={[
-              { label: t('sortStylesById'), value: 'id' },
-              { label: t('sortStylesByStatus'), value: 'status' },
-              { label: t('sortStylesByName'), value: 'name' },
-              { label: t('sortStylesByModified'), value: 'modified' },
-            ]}
-            value={sort}
-            onChange={setSort}
-          />
-          <Tooltip content={t('updateAllStyles')}>
-            <Button theme="borderless" type="tertiary" icon={<IconRefresh />} />
-          </Tooltip>
-          <Tooltip content={t('installFromFile')}>
-            <Button theme="borderless" type="tertiary" icon={<IconFolderOpen />} />
-          </Tooltip>
-          <Button type="primary" theme="solid" icon={<IconPlusCircle />}>
-            {t('addStyleLabel')}
-          </Button>
-        </Space>
-      </div>
-      <Spin size="large" spinning={loading}>
-        <div
-          className={css`
-            height: calc(100vh - 88px);
-            overflow: auto;
-            display: flex;
-            flex-direction: row;
-            align-items: stretch;
-            flex-wrap: wrap;
-            gap: 12px;
-
-            > div {
-              width: 50%;
-              margin-bottom: 12px;
-            }
-          `}
-        >
-          {styles.map((item) => <StyleCard key={item.id} style={item} />)}
-        </div>
-      </Spin>
-    </section>
+export default function Styles({ styles, settings, chooseFile }: Snapshot & { chooseFile: () => void }) {
+  const [query, setQuery] = useState('');
+  const [busy, setBusy] = useState(false);
+  const order = settings['manage.sort'];
+  const list = styles.filter((s) =>
+    [s.name, s.author, s.url, s.code].some((text) => text?.toLowerCase().includes(query.toLowerCase())),
   );
-};
-
-export default Styles;
+  list.sort((a, b) => {
+    if (order === 'name') return a.name.localeCompare(b.name);
+    if (order === 'modified') return b.lastModified - a.lastModified;
+    if (order === 'status') return Number(b.enabled) - Number(a.enabled);
+    return a.id - b.id;
+  });
+  async function update(batch: SavedStyle[]) {
+    setBusy(true);
+    let count = 0;
+    const errors: string[] = [];
+    for (const { id, name } of batch) {
+      try {
+        if (await request({ action: 'update', id })) count++;
+      } catch (reason) {
+        errors.push(`${name}：${reason}`);
+      }
+    }
+    if (errors.length) report(errors.join('\n'));
+    else
+      Toast.success(
+        count
+          ? `${t('updateCompleted')} ${count}`
+          : t(batch.length === 1 ? 'updateCheckSucceededNoUpdate' : 'updateAllCheckSucceededNoUpdate'),
+      );
+    setBusy(false);
+  }
+  const remote = styles.filter((s) => s.updateUrl);
+  return (
+    <>
+      <header>
+        <h1>
+          {t('manageHeading')} · {list.length}
+        </h1>
+        <div className="tools">
+          <Button loading={busy} disabled={!remote.length} onClick={() => update(remote)}>
+            {t('updateAllStyles')}
+          </Button>
+          <Button onClick={chooseFile}>{t('installFromFile')}</Button>
+          <Button icon={<IconPlus />} theme="solid" onClick={() => location.assign('?action=add')}>
+            {t('addStyleTitle')}
+          </Button>
+        </div>
+      </header>
+      <div className="tools">
+        <Input
+          prefix={<IconSearch />}
+          placeholder={t('search')}
+          aria-label={t('search')}
+          value={query}
+          onChange={setQuery}
+          showClear
+          style={{ maxWidth: 320 }}
+        />
+        <select
+          aria-label={t('sortStyles')}
+          value={order}
+          onChange={(e) => request({ action: 'settings', patch: { 'manage.sort': e.target.value } }).catch(report)}
+        >
+          {['Id', 'Name', 'Modified', 'Status'].map((key) => (
+            <option value={key.toLowerCase()} key={key}>
+              {t(`sortStylesBy${key}`)}
+            </option>
+          ))}
+        </select>
+      </div>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(min(340px,100%),1fr))', gap: 16 }}>
+        {list.map((style) => (
+          <StyleCard key={style.id} style={style} busy={busy} update={() => update([style])} />
+        ))}
+      </div>
+    </>
+  );
+}
