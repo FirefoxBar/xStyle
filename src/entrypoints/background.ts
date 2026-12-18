@@ -2,10 +2,12 @@ import { defineBackground } from 'wxt/utils/define-background';
 import browser, { type Runtime } from 'webextension-polyfill';
 import { preferences } from '../share/core/prefs';
 import { canStyle } from '../share/core/styles';
-import { t, type FrameRequest, type Management } from '../share/pages/api';
+import { t, type FrameRequest, type Management, type InstallRequest } from '../share/pages/api';
 import { reconcile } from '../pages/background/core/apply';
 import { stylesTransaction } from '../pages/background/core/db';
 import { manage } from '../pages/background/core/manage';
+import { installPage } from '../pages/background/core/remote';
+import { runUpdates, schedule } from '../pages/background/core/update';
 
 function refresh(tabId: number, frameId?: number) {
   return browser.tabs.sendMessage(tabId, 'refresh', frameId == null ? {} : { frameId }).catch(() => {});
@@ -18,9 +20,15 @@ async function changed() {
   }
 }
 
-async function handle(message: Management | FrameRequest, sender: Runtime.MessageSender) {
+async function handle(message: Management | FrameRequest | InstallRequest, sender: Runtime.MessageSender) {
   const { url, tab, frameId } = sender;
   if (sender.id !== browser.runtime.id) throw new Error('來源不符');
+  if (message.action === 'install') {
+    if (!url || frameId !== 0 || tab?.id == null) throw new Error('安裝來源不符');
+    const page = installPage(message.source, url);
+    await browser.tabs.create({ url: browser.runtime.getURL(page) });
+    return;
+  }
   if (message.action !== 'apply') {
     if (!url?.startsWith(browser.runtime.getURL('/'))) throw new Error('僅限擴充套件頁面');
     return manage(message, changed);
@@ -58,13 +66,16 @@ async function menus() {
 
 export default defineBackground(() => {
   browser.runtime.onMessage.addListener((message: unknown, sender: Runtime.MessageSender) =>
-    handle(message as Management | FrameRequest, sender).then(
+    handle(message as Management | FrameRequest | InstallRequest, sender).then(
       (value) => ({ ok: true, value }),
       (error) => ({ ok: false, error: String(error) }),
     ),
   );
   browser.runtime.onInstalled.addListener(menus);
   browser.runtime.onStartup.addListener(menus);
+  browser.runtime.onInstalled.addListener(schedule);
+  browser.runtime.onStartup.addListener(schedule);
+  browser.alarms.onAlarm.addListener(({ name }) => runUpdates(name, changed));
   browser.contextMenus.onClicked.addListener(({ menuItemId, checked }) => {
     if (menuItemId === 'openManage') void browser.runtime.openOptionsPage();
     else if (menuItemId === 'show-badge' || menuItemId === 'disableAll') void preferences({ [menuItemId]: checked });
@@ -75,6 +86,7 @@ export default defineBackground(() => {
   });
   browser.storage.onChanged.addListener((changes) => {
     if (changes.settings) {
+      void schedule();
       void menus();
       void changed();
     }
