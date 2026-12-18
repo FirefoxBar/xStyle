@@ -15,6 +15,13 @@ For more documentations, please visit [wiki](https://github.com/FirefoxBar/xStyl
 
 另見[接手時的開發進度](docs/DEVELOPMENT_STATUS.md)及 [Manifest V3 升級評估](docs/MV3_ASSESSMENT.md)。
 
+### 管理樣式
+
+- 從工具列開啟管理頁，搜尋、排序或新增樣式。點選編輯可修改原始碼、啟用狀態、更新網址與進階選項。支援 CSS、Less、SCSS，以及包含 `@-moz-document` 的 UserStyle。
+- 從檔案安裝可選取樣式檔或 JSON。匯入備份前會列出名稱及取代項目。相同來源網址會沿用原本的 ID；沒有來源時以名稱與原始碼辨識。可從樣式卡片匯出單筆，或從「匯出與匯入」備份全部樣式。
+- 彈出視窗列出適用於目前頂層網址的樣式，可切換單筆或所有樣式、編輯及依網域新增。若網站權限遭拒，請授權後重新載入網頁。
+- 自動更新須在選項及個別樣式開啟，並設定更新網址。停用自動更新時仍可手動檢查更新。舊安裝站是否仍提供下載，須逐站確認。
+
 ## Get this extension
 
 ![Firefox Logo](https://cdnjs.cloudflare.com/ajax/libs/browser-logos/42.8.0/firefox/firefox_16x16.png) [Mozilla Add-on](https://addons.mozilla.org/en-US/firefox/addon/xstyle/).
