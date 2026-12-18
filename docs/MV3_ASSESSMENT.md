@@ -14,6 +14,52 @@
 
 建議將「恢復既有功能」與「平台相容」分開估工。例如 `remoteUpdate` 下載後沒有儲存，是現有缺口；把四小時計時器改成可喚醒背景的排程，才是 MV3 的工作。兩者都完成後才能交付自動更新。
 
+## WXT 遷移方案
+
+**狀態：待確認，尚未實作。** 建議以 `dev` 為基礎，直接在 MV3 架構下完成原作者的重構，以 `3.1.2` 作為舊資料與功能相容性的對照。主要技術變更是以 WXT 與其使用的 Vite 取代 ice.js 和 Webpack。沿用 React、Semi UI 及既有介面設計，避免在調整瀏覽器 API 的同時重寫管理頁。
+
+### 技術取捨
+
+| 項目             | 建議處理方式                                                                                          | 需要確認的部分                                                                                                                    |
+| ---------------- | ----------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| 擴充套件與建置   | 採用 WXT、Vite、`@wxt-dev/module-react`。由 WXT 管理入口、產生清單並分別建置 Chrome 與 Firefox 套件。 | 取代 `build.config.js` 與 `scripts/webpack/` 的入口、靜態資源及清單處理。React 與 ReactDOM 隨介面打包，移除對外部全域變數的依賴。 |
+| 使用者介面       | 保留 React、ReactDOM、Semi UI、Semi Icons，沿用彈出視窗、樣式清單及語系元件。                         | 選用相容版本一併升級 React、型別與元件庫。驗證表格、開關、深色模式及多語系，不另換 UI 元件庫。                                    |
+| 編輯器與樣式編譯 | 沿用已選用的 CodeMirror 6、PostCSS、Less 與 Sass。                                                    | 編輯器仍待完成。先驗證 CSS 編輯、進階選項與瀏覽器內編譯。`cssnano` 是否保留，取決於能否在瀏覽器封裝及移除壓縮後的樣式差異。       |
+| 資料與語系       | 保留 IndexedDB、瀏覽器的 `storage` 與 `i18n` API。                                                    | 沿用 `xstyle` 資料庫、`settings` 偏好及九套語系；這次框架遷移不另換資料格式或引入資料庫套件。                                     |
+| 開發工具         | 保留 pnpm，配合建置需求升級 TypeScript、ESLint、Prettier。                                            | 依套件相容性決定版本，讓型別檢查、程式碼檢查及建置使用同一份鎖檔。若需安裝或升級 Node.js，另行取得同意。                          |
+
+### 七個既有入口如何移轉
+
+建議將 WXT 的 `srcDir` 設為 `src`，入口集中在 `src/entrypoints/`。入口負責宣告執行環境與啟動時機，既有的畫面、解析與資料存取邏輯可留在原模組。以下左欄名稱對應 `src/pages/` 下的目錄。
+
+| 現有入口              | 建議的 WXT 入口或執行位置                | 移轉重點                                                                                                                    |
+| --------------------- | ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `background`          | `background.ts`                          | 在 `defineBackground` 內同步註冊事件，移開匯入模組時就存取背景頁或 DOM 的操作。兩端共用事件邏輯。                           |
+| `popup`、`options`    | `popup/index.html`、`options/index.html` | 分別掛載既有 React 畫面。統一使用產出的 `popup.html` 與 `options.html`，核對右鍵選單、快捷鍵及新增、編輯連結。              |
+| `inject-apply`        | `apply.content.ts`                       | 在獲授權的頁框於 `document_start` 啟動，通知背景比對網址及套用樣式。                                                        |
+| `inject-install`      | `install.content.ts`                     | 限定支援的安裝網站，保留安裝事件與連結，交由背景驗證下載來源。                                                              |
+| `inject-cloud`        | `cloud.content.ts`                       | 僅在保留雲端登入且完成背景接收流程時，才對指定回呼頁註冊。                                                                  |
+| `worker-style-parser` | 由背景或擴充套件頁面載入的編譯模組       | 先驗證能否在背景直接編譯；若需頁面環境，再採下文的 Worker 方案。移除對 `/assets/js/worker-style-parser.js` 固定路徑的依賴。 |
+
+### 建置與驗收
+
+在 `wxt.config.ts` 集中設定共用權限、快捷鍵、語系及各通路識別資料，由入口宣告背景、頁面及內容腳本。將 `src/_locales/` 的語系檔納入 `public/_locales/`，沿用 `public/images/`，核對輸出清單中的實際路徑。僅限指定的 Chrome 同 ID 測試建置使用[原商店公鑰](#各通路身分核對)。
+
+WXT 預設為桌面版 Firefox 產生 MV2。完成遷移後，建議使用以下指令明確指定兩端的 MV3 目標。現行 `dev` 尚未安裝 WXT，這些指令供實作後驗收使用。
+
+```powershell
+pnpm exec wxt build -b chrome --mv3
+pnpm exec wxt build -b firefox --mv3
+```
+
+確認方案時，請將以下三類工作分開看待：
+
+1. **建置遷移**：從鎖檔安裝後，兩個輸出目錄可直接載入，清單均為 MV3。Chrome 使用 `background.service_worker`，Firefox 使用 `background.scripts`。兩端都能顯示 Semi UI 畫面、圖示與翻譯，開發建置不會簽署或上傳。
+2. **MV3 相容性**：檢查既有 `webextension-polyfill` 的非同步訊息回應能否在兩端運作。背景重啟、CSS 套用與移除、複雜樣式編譯、定時更新及舊資料遷移，依下文的[驗收條件](#驗收與決策)逐項測試。WXT 只負責其中的入口與建置設定。
+3. **原作者未完成的功能**：依[現況盤點](DEVELOPMENT_STATUS.md)修復網址比對與解析，再完成編輯器、管理操作、匯入匯出和更新。雲端同步及 GhostText 是否納入發布，仍需確認服務可用性與發布範圍。
+
+參考：[WXT 與 React](https://wxt.dev/guide/essentials/frontend-frameworks.html)、[入口與輸出路徑](https://wxt.dev/guide/essentials/entrypoints.html)、[清單設定](https://wxt.dev/guide/essentials/config/manifest.html)、[靜態資源](https://wxt.dev/guide/essentials/assets.html)、[瀏覽器及清單版本](https://wxt.dev/guide/essentials/target-different-browsers.html)、[瀏覽器 API 與相容性](https://wxt.dev/guide/essentials/extension-apis.html)。
+
 ## 平台差異與權限
 
 共用樣式解析、比對、資料庫與介面；由建置程序輸出兩份清單。`scripts/pack.mjs` 已有展開平台專屬鍵的邏輯，但也會呼叫發布工具。開發建置就應能離線產生可直接載入的兩個目錄，驗證時不需要簽章或上傳。
