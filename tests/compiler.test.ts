@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { compile, parseStyleJSON } from '../src/share/core/compiler';
 import { sectionAppliesToUrl } from '../src/share/core/styles';
-import { userStyle } from '../src/share/core/userstyle';
+import { shareStyle, userStyle } from '../src/share/core/userstyle';
 
 test('UserStyle 再匯入保留定義與來源，不夾帶個人圖片及已選值', async () => {
   const style = await compile(`/* ==UserStyle==
@@ -22,7 +22,14 @@ body{background:url(/*[[bg]]*/)} /*[[layout]]*/`);
   style.advanced.saved.bg = 'data:image/png;base64,private';
   style.advanced.item.caption = { type: 'text', title: '"文字"', default: '"Hi"' };
   style.updateUrl = 'https://example.com/style.css';
-  const text = userStyle(style);
+  const local = await parseStyleJSON({ ...style, code: userStyle(style) });
+  assert.match(JSON.stringify(local.sections), /private/);
+  const shared = shareStyle(local);
+  assert.doesNotMatch(JSON.stringify(shared), /private|"saved"|"sections"/);
+  const json = await parseStyleJSON(JSON.parse(JSON.stringify(shared)));
+  assert.match(json.sections[0]!.code, /example\.com\/a\.png/);
+  assert.equal(json.name, local.name);
+  const text = userStyle(shared, style.code);
   assert.doesNotMatch(text, /private/);
   assert.match(text, /@version 1/);
   const again = await compile(text);
