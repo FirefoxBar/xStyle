@@ -1,8 +1,8 @@
 import CodeMirror, { EditorState, EditorView, Transaction, type ReactCodeMirrorRef } from '@uiw/react-codemirror';
 import { discover, incoming, outgoing } from './ghost';
-import AdvancedOptions from './advanced';
+import AdvancedOptions, { AdvancedValues } from './advanced';
 import Preview from './preview';
-import { headerPattern, userStyle } from '@/share/core/userstyle';
+import { headerPattern, isUserCss, userStyle } from '@/share/core/userstyle';
 import { saveDraft, deleteDraft, type Draft } from '@/share/core/recovery';
 import { indentUnit } from '@codemirror/language';
 import { css } from '@codemirror/lang-css';
@@ -56,7 +56,7 @@ export default function Editor({
     () =>
       work?.style ??
       (style
-        ? { ...style, code: style.code.replace(headerPattern, '') }
+        ? { ...style, code: isUserCss(style.code) ? style.code : style.code.replace(headerPattern, '') }
         : {
             name: domain,
             type: 'css',
@@ -333,13 +333,17 @@ export default function Editor({
         ))}
       </div>
       <Preview key={id} id={id} draft={draft} />
-      <AdvancedOptions
-        advanced={draft.advanced}
-        change={(advanced) => change({ advanced })}
-        limit={settings['editor.initAdvanced']}
-        extensions={extensions}
-        theme={theme}
-      />
+      {isUserCss(draft.code) ? (
+        <AdvancedValues advanced={draft.advanced} change={(advanced) => change({ advanced })} />
+      ) : (
+        <AdvancedOptions
+          advanced={draft.advanced}
+          change={(advanced) => change({ advanced })}
+          limit={settings['editor.initAdvanced']}
+          extensions={extensions}
+          theme={theme}
+        />
+      )}
       <div className="tools">
         {(['search', 'editGotoLine', 'undo', 'issues'] as const).map((key) => (
           <Button

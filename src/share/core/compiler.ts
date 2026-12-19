@@ -1,4 +1,5 @@
 import postcss from 'postcss';
+import { createParser } from 'usercss-meta';
 import createLess from 'less/lib/less/index.js';
 import { compileString } from 'sass';
 import { sectionWithDefaults, sourceFromSections } from './styles';
@@ -45,6 +46,8 @@ function header(code: string) {
   const match = headerPattern.exec(code);
   const meta: Partial<BasicStyle> = {};
   const items: Record<string, AdvancedItem> = Object.create(null);
+  const variables = new Set<string>();
+  let processor = 'default';
   if (match) {
     const unquote = (s: string) => s.replaceAll('%22', '"').replaceAll('*\\/', '*/');
     for (const entry of entries(match[1]!)) {
@@ -52,10 +55,41 @@ function header(code: string) {
       const value = entry.slice(key.length).trim();
       if (Object.hasOwn(fields, key)) meta[fields[key as keyof typeof fields]] = value;
       if (key === 'type' || key === 'preprocessor') {
-        if (!['css', 'less', 'sass', 'scss', 'default'].includes(value)) throw new Error(`不支援的格式：${value}`);
+        if (!['css', 'less', 'sass', 'scss', 'default', 'uso'].includes(value))
+          throw new Error(`不支援的格式：${value}`);
+        processor = value;
         meta.type = value === 'less' ? 'less' : value === 'sass' || value === 'scss' ? 'sass' : 'css';
       }
-      if (key !== 'advanced' && key !== 'var') continue;
+      if (key === 'var') {
+        const { metadata } = createParser({ mandatoryKeys: [] }).parse(
+          `/* ==UserStyle==\n@${entry}\n==/UserStyle== */`,
+        );
+        const field = Object.values(metadata.vars ?? {})[0];
+        if (!field) throw new Error(`無效的 UserCSS 變數：${value}`);
+        const { name, label: title, type, min, max, step, units } = field;
+        const initial = String(field.default);
+        variables.add(name);
+        if (type === 'checkbox')
+          items[name] = {
+            type: 'dropdown',
+            title,
+            choice: initial,
+            option: { 0: { title: '0', value: '0' }, 1: { title: '1', value: '1' } },
+          };
+        else if (field.options)
+          items[name] = {
+            type: 'dropdown',
+            title,
+            choice: initial,
+            option: Object.fromEntries(field.options.map((o) => [o.name, { title: o.label, value: o.value }])),
+          };
+        else if (type === 'number' || type === 'range')
+          items[name] = { type: 'text', title, default: initial, numeric: { type, min, max, step, units } };
+        else if (type === 'color' || type === 'text') items[name] = { type, title, default: initial };
+        else throw new Error(`不支援的 UserCSS 變數：${type}`);
+        continue;
+      }
+      if (key !== 'advanced') continue;
       const parts = /^(\w+)\s+([\w-]+)\s+"([^"]*)"\s+([\s\S]+)$/.exec(value);
       if (!parts) throw new Error(`無效的進階選項：${value}`);
       const [, type, name, label, raw] = parts as unknown as [string, string, string, string, string];
@@ -75,11 +109,11 @@ function header(code: string) {
       } else throw new Error(`不支援的進階選項：${type}`);
     }
   }
-  return { meta, items, body: code.slice(match?.[0].length ?? 0) };
+  return { meta, items, variables, processor, body: code.slice(match?.[0].length ?? 0) };
 }
 
 export async function compile(code: string, options: Partial<BasicStyle> = {}): Promise<BasicStyle> {
-  const { meta, items, body } = header(code);
+  const { meta, items, variables, processor, body } = header(code);
   const item = Object.keys(items).length ? items : (options.advanced?.item ?? {});
   const saved = { ...options.advanced?.saved };
   const values = new Map<string, string>();
@@ -87,12 +121,18 @@ export async function compile(code: string, options: Partial<BasicStyle> = {}): 
     const preferred = Object.hasOwn(saved, key) ? saved[key] : undefined;
     if ('default' in field) {
       saved[key] = preferred ?? field.default;
-      values.set(key, saved[key]);
+      if (field.numeric) {
+        const { min, max, units } = field.numeric;
+        const number = Number(saved[key]);
+        if (!Number.isFinite(number) || (min != null && number < min) || (max != null && number > max))
+          throw new Error(`數值超出範圍：${key}`);
+        values.set(key, `${number}${units ?? ''}`);
+      } else values.set(key, saved[key]);
     } else {
       const selected =
         preferred !== undefined && (Object.hasOwn(field.option, preferred) || field.type === 'image')
           ? preferred
-          : Object.keys(field.option)[0];
+          : (field.choice ?? Object.keys(field.option)[0]);
       if (!selected) throw new Error(`缺少進階選項：${key}`);
       saved[key] = selected;
       values.set(key, Object.hasOwn(field.option, selected) ? field.option[selected]!.value : selected);
@@ -105,6 +145,11 @@ export async function compile(code: string, options: Partial<BasicStyle> = {}): 
     });
   let css = expand(body, []);
   const type = meta.type ?? options.type ?? 'css';
+  const declarations = Array.from(
+    variables,
+    (key) => `${type === 'less' ? '@' : type === 'sass' ? '$' : '--'}${key}: ${values.get(key)};`,
+  ).join('\n');
+  if (type !== 'css' && declarations) css = `${declarations}\n${css}`;
   if (type !== 'css' && /@(?:import|plugin|use|forward)\b|`/i.test(css)) throw new Error('不支援外部匯入或腳本');
   if (type === 'less') {
     const less = createLess();
@@ -113,6 +158,10 @@ export async function compile(code: string, options: Partial<BasicStyle> = {}): 
     css = (await less.render(css, { javascriptEnabled: false })).css;
   }
   if (type === 'sass') css = compileString(css).css;
+  const sections = parseSections(css);
+  if (type === 'css' && processor !== 'uso' && declarations) {
+    for (const section of sections) section.code = `:root {\n${declarations}\n}\n${section.code}`;
+  }
   return {
     name: '',
     enabled: true,
@@ -122,13 +171,33 @@ export async function compile(code: string, options: Partial<BasicStyle> = {}): 
     code,
     lastModified: Date.now(),
     advanced: { item, saved },
-    sections: parseSections(css),
+    sections,
   };
 }
 
 export async function parseStyleJSON(input: unknown, saved?: Record<string, string>) {
   if (!input || typeof input !== 'object' || Array.isArray(input)) throw new Error('無效的樣式 JSON');
-  const data = { ...input } as Partial<BasicStyle> & { id?: number };
+  const data = { ...input } as Partial<BasicStyle> & {
+    id?: number;
+    sourceCode?: string;
+    customName?: string;
+    usercssData?: { vars?: Record<string, { value: unknown }> };
+    exclusions?: string[];
+    inclusions?: string[];
+  };
+  if (data.exclusions?.length || data.inclusions?.length) throw new Error(`請先轉換 Stylus 網站限制：${data.name}`);
+  if (data.sourceCode) {
+    data.code = data.sourceCode;
+    saved ??= Object.fromEntries(
+      Object.entries(data.usercssData?.vars ?? {})
+        .filter(([, v]) => v.value != null)
+        .map(([name, v]) => [name, String(v.value)]),
+    );
+    delete data.sourceCode;
+    delete data.usercssData;
+  }
+  if (data.customName) data.name = data.customName;
+  delete data.customName;
   delete data.id;
   if (data.type && !['css', 'less', 'sass'].includes(data.type)) throw new Error(`不支援的格式：${data.type}`);
   for (const key of [...Object.values(fields), 'code'] as const) {

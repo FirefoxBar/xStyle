@@ -122,6 +122,24 @@ for (const platform of ['chrome', 'firefox']) {
     assert.equal(pending, undefined);
     assert.equal(cleared, 'resumeUpdates');
     const top = { ...frame, frameId: 0 };
+    const direct = { ...top, url: 'https://a.example/demo.user.css?v=1' };
+    assert.equal((await handle({ action: 'install', source: { code: 'https://b.example/' } }, direct)).ok, false);
+    assert.equal((await handle({ action: 'install', source: { code: direct.url } }, direct)).ok, true);
+    assert.equal(new URL(opened).searchParams.get('code'), direct.url);
+    opened = '';
+    const stylus = (await send({
+      action: 'parse',
+      filename: 'stylus.json',
+      text: JSON.stringify([
+        { settings: {} },
+        {
+          name: 'Style',
+          sourceCode: '/* ==UserStyle==\n@var color accent "Accent" red\n==/UserStyle== */\na{color:var(--accent)}',
+        },
+      ]),
+    })) as BasicStyle[];
+    assert.equal(stylus.length, 1);
+    assert.match(stylus[0]!.sections[0]!.code, /--accent: red/);
     assert.equal((await handle({ action: 'freestyler' }, top)).ok, false);
     assert.equal(opened, '');
     const fs = await handle({ action: 'freestyler' }, { ...top, url: 'https://freestyler.ws/style/42/test' });
