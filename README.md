@@ -31,6 +31,7 @@ For more documentations, please visit [wiki](https://github.com/FirefoxBar/xStyl
 
 - 工具列提供搜尋與取代、跳行、復原、美化及語法問題清單。`Ctrl+S`（macOS 用 `⌘S`）儲存後留在編輯器，保留復原紀錄與 GhostText 連線。首次儲存後網址會改為該樣式的編輯連結，後續儲存更新同一筆。標題前的 `*` 表示仍有未儲存的變更。CSS、Less、SCSS 使用各自的語法分析器，儲存時另由背景編譯確認。美化可復原。
 - 選項可調整折行、智慧縮排、Tab、字級、明暗主題、鍵盤對應及進階編輯器數量上限。CodeMirror 6 提供預設、Vim、Emacs 和常用 Sublime 快捷鍵；舊版佈景和按鍵配置無法逐項對應。進階下拉選項的代碼超過上限時改用文字區域。
+- 展開「鍵盤對應」可按快速鍵或輸入命令名稱，查詢常用操作。預設以 `Ctrl+J`（macOS 用 `⌘J`）跳行。展開進階代碼後，可用 `Alt+PageUp`、`Alt+PageDown` 在可見的程式碼編輯區之間循環切換。
 
 ### GhostText
 
