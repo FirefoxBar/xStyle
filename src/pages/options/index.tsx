@@ -57,20 +57,20 @@ function Preferences({ settings }: { settings: Settings }) {
         </div>
       ))}
       <label className="row">
-        {t('cm_theme')}
+        {t('interfaceTheme')}
         <select value={settings['dark-mode']} onChange={(e) => update({ 'dark-mode': e.target.value })}>
-          <option value="auto">◐ Auto</option>
-          <option value="on">☾ Dark</option>
-          <option value="off">☀ Light</option>
+          <option value="auto">{t('followSystem')}</option>
+          <option value="off">{t('themeLight')}</option>
+          <option value="on">{t('themeDark')}</option>
         </select>
       </label>
       <h2>{t('editorSetting')}</h2>
       <label className="row">
         {t('cm_theme')}
         <select value={settings['editor.theme']} onChange={(e) => update({ 'editor.theme': e.target.value })}>
-          <option value="default">◐ Auto</option>
-          <option value="dark">☾ Dark</option>
-          <option value="light">☀ Light</option>
+          <option value="default">{t('followInterface')}</option>
+          <option value="light">{t('themeLight')}</option>
+          <option value="dark">{t('themeDark')}</option>
         </select>
       </label>
       <label className="row">
@@ -88,13 +88,12 @@ function Preferences({ settings }: { settings: Settings }) {
           ['editor.tabSize', 'cm_tabSize', 1, 16],
           ['editor.fontSize', 'fontSize', 8, 64],
           ['editor.initAdvanced', 'advancedInitMax', 0, 100],
-          ['editor.lintDelay', 'issues', 100, 10000],
+          ['editor.lintDelay', 'cm_lintDelay', 100, 10000],
           ['editor.gt.port', 'GT_port', 1, 65535],
         ] as const
       ).map(([key, label, min, max]) => (
         <label className="row" key={key}>
           {t(label)}
-          {key === 'editor.lintDelay' ? ' (ms)' : ''}
           <input
             type="number"
             key={settings[key]}
