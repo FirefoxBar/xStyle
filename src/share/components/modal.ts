@@ -1,4 +1,4 @@
-import Modal from '@douyinfe/semi-ui/lib/es/modal';
+import { Modal } from '@douyinfe/semi-ui';
 import { t } from '../pages/api';
 
 export function confirm(

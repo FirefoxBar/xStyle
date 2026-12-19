@@ -213,5 +213,6 @@
   "styleType": { "message": "Typ stylu" },
   "editorTools": { "message": "Narzędzia edytora" },
   "noData": { "message": "Brak danych" },
-  "viewCode": { "message": "Pokaż kod" }
+  "viewCode": { "message": "Pokaż kod" },
+  "addScope": { "message": "Dodaj pasujący adres URL" }
 }

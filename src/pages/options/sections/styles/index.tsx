@@ -4,10 +4,6 @@ import {
   IconRefresh,
   IconSearch,
 } from '@douyinfe/semi-icons';
-import { cx } from '@emotion/css';
-import { useEffect, useRef, useState } from 'react';
-import { withErrorBoundary } from '@/share/components/error-boundary';
-import { report } from '@/share/components/semi-locale';
 import {
   Button,
   Empty,
@@ -16,7 +12,11 @@ import {
   Space,
   Toast,
   Typography,
-} from '@/share/components/ui';
+} from '@douyinfe/semi-ui';
+import { cx } from '@emotion/css';
+import { useEffect, useRef, useState } from 'react';
+import { withErrorBoundary } from '@/share/components/error-boundary';
+import { report } from '@/share/components/semi-locale';
 import type { SavedStyle } from '@/share/core/types';
 import { type Comparison, request, type Snapshot, t } from '@/share/pages/api';
 import Compare from './compare';

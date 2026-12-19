@@ -213,5 +213,6 @@
   "styleType": { "message": "Stiltyp" },
   "editorTools": { "message": "Redigerarverktyg" },
   "noData": { "message": "Ingen data" },
-  "viewCode": { "message": "Visa kod" }
+  "viewCode": { "message": "Visa kod" },
+  "addScope": { "message": "Lägg till matchande URL" }
 }

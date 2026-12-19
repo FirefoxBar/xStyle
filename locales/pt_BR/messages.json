@@ -217,5 +217,6 @@
   "styleType": { "message": "Tipo de estilo" },
   "editorTools": { "message": "Ferramentas do editor" },
   "noData": { "message": "Sem dados" },
-  "viewCode": { "message": "Ver código" }
+  "viewCode": { "message": "Ver código" },
+  "addScope": { "message": "Adicionar URL correspondente" }
 }

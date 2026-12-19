@@ -6,10 +6,6 @@ import {
   IconSearch,
   IconSetting,
 } from '@douyinfe/semi-icons';
-import { useEffect, useState } from 'react';
-import browser from 'webextension-polyfill';
-import { confirm } from '@/share/components/modal';
-import SemiLocale, { report } from '@/share/components/semi-locale';
 import {
   Button,
   Dropdown,
@@ -20,7 +16,11 @@ import {
   Switch,
   Tooltip,
   Typography,
-} from '@/share/components/ui';
+} from '@douyinfe/semi-ui';
+import { useEffect, useState } from 'react';
+import browser from 'webextension-polyfill';
+import { confirm } from '@/share/components/modal';
+import SemiLocale, { report } from '@/share/components/semi-locale';
 import { applicableCss, canStyle } from '@/share/core/styles';
 import { request, type Snapshot, t } from '@/share/pages/api';
 import { domainChoices } from './domains';
@@ -50,7 +50,7 @@ function CurrentTab({ styles, settings }: Snapshot) {
         setError(status ? status.error || '' : t('xStyleUnavailableForURL'));
       })
       .catch(report);
-  }, [styles]);
+  }, []);
   const domain = canStyle(url) ? new URL(url).hostname : '';
   const query = encodeURIComponent(domain);
   const choices = domainChoices(domain);

@@ -1,6 +1,5 @@
 import {
   IconActivity,
-  IconClock,
   IconDelete,
   IconDownload,
   IconEdit,
@@ -12,11 +11,6 @@ import {
   IconTickCircle,
   IconUser,
 } from '@douyinfe/semi-icons';
-import { css } from '@emotion/css';
-import { useState } from 'react';
-import { withErrorBoundary } from '@/share/components/error-boundary';
-import { confirm } from '@/share/components/modal';
-import { report } from '@/share/components/semi-locale';
 import {
   Button,
   Card,
@@ -29,7 +23,12 @@ import {
   Tag,
   Tooltip,
   Typography,
-} from '@/share/components/ui';
+} from '@douyinfe/semi-ui';
+import { css } from '@emotion/css';
+import { useState } from 'react';
+import { withErrorBoundary } from '@/share/components/error-boundary';
+import { confirm } from '@/share/components/modal';
+import { report } from '@/share/components/semi-locale';
 import type { SavedStyle } from '@/share/core/types';
 import { shareStyle, userStyle } from '@/share/core/userstyle';
 import { request, t } from '@/share/pages/api';
@@ -166,7 +165,7 @@ function StyleCard({
         ...s.urlPrefixes,
         ...s.domains,
         ...s.regexps,
-        ...s.exclude.map(x => `− ${x}`),
+        ...s.exclude.map(x => `- ${x}`),
       ]),
     ),
   );

@@ -219,5 +219,6 @@
   "styleType": { "message": "Stiltyp" },
   "editorTools": { "message": "Editor-Werkzeuge" },
   "noData": { "message": "Keine Daten" },
-  "viewCode": { "message": "Code anzeigen" }
+  "viewCode": { "message": "Code anzeigen" },
+  "addScope": { "message": "Passende URL hinzufügen" }
 }

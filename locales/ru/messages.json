@@ -223,5 +223,6 @@
   "styleType": { "message": "Тип стиля" },
   "editorTools": { "message": "Инструменты редактора" },
   "noData": { "message": "Нет данных" },
-  "viewCode": { "message": "Показать код" }
+  "viewCode": { "message": "Показать код" },
+  "addScope": { "message": "Добавить подходящий URL" }
 }

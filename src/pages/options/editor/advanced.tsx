@@ -1,15 +1,8 @@
 import type { Extension } from '@codemirror/state';
+import { Button, Input, Select, TextArea, Typography } from '@douyinfe/semi-ui';
 import CodeMirror from '@uiw/react-codemirror';
-import { useEffect, useState } from 'react';
+import { type ReactNode, useEffect, useState } from 'react';
 import { report } from '@/share/components/semi-locale';
-import {
-  Button,
-  Collapse,
-  Input,
-  Select,
-  TextArea,
-  Typography,
-} from '@/share/components/ui';
 import type { AdvancedItem, BasicStyle } from '@/share/core/types';
 import { t } from '@/share/pages/api';
 
@@ -29,6 +22,23 @@ function rename<T>(values: Record<string, T>, key: string, name?: string) {
   );
 }
 
+function AdvField({
+  label,
+  className,
+  children,
+}: {
+  label: string;
+  className?: string;
+  children: ReactNode;
+}) {
+  return (
+    <div className={className ? `adv-field ${className}` : 'adv-field'}>
+      <span className="adv-label">{label}</span>
+      {children}
+    </div>
+  );
+}
+
 function KeyInput({
   name,
   values,
@@ -43,27 +53,24 @@ function KeyInput({
   const duplicate = value !== name && Object.hasOwn(values, value);
   const invalid = !/^[a-zA-Z0-9_-]+$/.test(value) || duplicate;
   return (
-    <div className="field">
-      <span className="field-label">{t('advancedName')}</span>
-      <div className="field-control">
-        <Input
-          aria-label={t('advancedName')}
-          value={value}
-          style={{
-            borderColor: invalid ? 'var(--semi-color-danger)' : undefined,
-          }}
-          onChange={setValue}
-          onBlur={() => {
-            if (value === name) return;
-            if (invalid) {
-              setValue(name);
-              return;
-            }
-            update(value);
-          }}
-        />
-      </div>
-    </div>
+    <AdvField label={t('advancedName')}>
+      <Input
+        aria-label={t('advancedName')}
+        value={value}
+        style={{
+          borderColor: invalid ? 'var(--semi-color-danger)' : undefined,
+        }}
+        onChange={setValue}
+        onBlur={() => {
+          if (value === name) return;
+          if (invalid) {
+            setValue(name);
+            return;
+          }
+          update(value);
+        }}
+      />
+    </AdvField>
   );
 }
 
@@ -83,7 +90,7 @@ export function AdvancedValues({
     change({ item, saved: { ...saved, [key]: value } });
   if (!Object.keys(item).length) return null;
   return (
-    <div id="advanced" className="stack" style={{ gap: 12 }}>
+    <div id="advanced" className="stack" style={{ gap: 10 }}>
       {Object.entries(item).map(([key, field]) => {
         const current = Object.hasOwn(saved, key)
           ? saved[key]!
@@ -91,15 +98,15 @@ export function AdvancedValues({
             ? field.default
             : (field.choice ?? Object.keys(field.option)[0] ?? '');
         return (
-          <div className="advanced-block" key={key}>
-            <Typography.Title heading={6}>{field.title}</Typography.Title>
-            {'option' in field ? (
-              <div className="stack" style={{ gap: 8 }}>
-                <div className="tools">
+          <div className="adv-value-row" key={key}>
+            <span className="adv-value-label">{field.title}</span>
+            <div className="adv-value-control">
+              {'option' in field ? (
+                <>
                   <Select
                     aria-label={field.title}
                     value={Object.hasOwn(field.option, current) ? current : ''}
-                    style={{ width: 260 }}
+                    style={{ flex: '1 1 200px', minWidth: 140 }}
                     onChange={value => set(key, String(value))}
                     optionList={[
                       ...Object.entries(field.option).map(([name, o]) => ({
@@ -111,80 +118,77 @@ export function AdvancedValues({
                         : []),
                     ]}
                   />
-                  <Button
-                    htmlType="button"
-                    theme="light"
-                    type="tertiary"
-                    onClick={() => change({ item, saved: rename(saved, key) })}
-                  >
-                    {t('advancedDefault')}
-                  </Button>
-                </div>
-                {field.type === 'image' && (
-                  <div className="tools">
-                    {!Object.hasOwn(field.option, current) && (
-                      <Input
-                        aria-label={t('advancedEnterURL')}
-                        required
-                        value={current}
-                        style={{ flex: '1 1 220px' }}
-                        onChange={value => set(key, value)}
-                      />
-                    )}
-                    <div className="tools">
-                      <span>{t('advancedSelectFile')}</span>
-                      <input
-                        type="file"
-                        accept="image/*"
-                        onChange={e => {
-                          const file = e.target.files?.[0];
-                          if (!file) return;
-                          const reader = new FileReader();
-                          reader.onload = () => set(key, String(reader.result));
-                          reader.onerror = () => report(reader.error);
-                          reader.readAsDataURL(file);
-                        }}
-                      />
-                    </div>
-                  </div>
-                )}
-              </div>
-            ) : (
-              <div className="tools">
-                <Input
-                  aria-label={field.title}
-                  type={field.numeric?.type ?? 'text'}
-                  min={field.numeric?.min ?? undefined}
-                  max={field.numeric?.max ?? undefined}
-                  step={field.numeric?.step ?? undefined}
-                  value={current}
-                  style={{ width: 220 }}
-                  onChange={value => set(key, value)}
-                />
-                {field.numeric && (
-                  <Typography.Text type="tertiary">
-                    {current}
-                    {field.numeric.units}
-                  </Typography.Text>
-                )}
-                {field.type === 'color' && (
-                  <input
-                    type="color"
-                    className="cm-swatch"
-                    value={/^#[\da-f]{6}$/i.test(current) ? current : '#000000'}
-                    onChange={e => set(key, e.target.value)}
+                  {field.type === 'image' && (
+                    <>
+                      {!Object.hasOwn(field.option, current) && (
+                        <Input
+                          aria-label={t('advancedEnterURL')}
+                          required
+                          value={current}
+                          style={{ flex: '1 1 200px', minWidth: 140 }}
+                          onChange={value => set(key, value)}
+                        />
+                      )}
+                      <label className="adv-file">
+                        <span>{t('advancedSelectFile')}</span>
+                        <input
+                          type="file"
+                          accept="image/*"
+                          onChange={e => {
+                            const file = e.target.files?.[0];
+                            if (!file) return;
+                            const reader = new FileReader();
+                            reader.onload = () =>
+                              set(key, String(reader.result));
+                            reader.onerror = () => report(reader.error);
+                            reader.readAsDataURL(file);
+                          }}
+                        />
+                      </label>
+                    </>
+                  )}
+                </>
+              ) : (
+                <>
+                  <Input
+                    aria-label={field.title}
+                    type={field.numeric?.type ?? 'text'}
+                    min={field.numeric?.min ?? undefined}
+                    max={field.numeric?.max ?? undefined}
+                    step={field.numeric?.step ?? undefined}
+                    value={current}
+                    style={{ flex: '1 1 200px', minWidth: 140 }}
+                    onChange={value => set(key, value)}
                   />
-                )}
-                <Button
-                  htmlType="button"
-                  theme="light"
-                  type="tertiary"
-                  onClick={() => change({ item, saved: rename(saved, key) })}
-                >
-                  {t('advancedDefault')}
-                </Button>
-              </div>
-            )}
+                  {field.numeric && (
+                    <Typography.Text type="tertiary">
+                      {current}
+                      {field.numeric.units}
+                    </Typography.Text>
+                  )}
+                  {field.type === 'color' && (
+                    <input
+                      type="color"
+                      className="cm-swatch"
+                      value={
+                        /^#[\da-f]{6}$/i.test(current) ? current : '#000000'
+                      }
+                      onChange={e => set(key, e.target.value)}
+                    />
+                  )}
+                </>
+              )}
+            </div>
+            <div className="adv-actions">
+              <Button
+                htmlType="button"
+                theme="light"
+                type="tertiary"
+                onClick={() => change({ item, saved: rename(saved, key) })}
+              >
+                {t('advancedDefault')}
+              </Button>
+            </div>
           </div>
         );
       })}
@@ -219,210 +223,195 @@ export default function AdvancedOptions({
   return (
     <div className="stack" style={{ gap: 12 }}>
       <AdvancedValues advanced={{ item, saved }} change={change} />
-      <Collapse
-        defaultActiveKey={
-          location.hash === '#definitions' ? ['definitions'] : []
-        }
-      >
-        <Collapse.Panel header={t('advancedSectionCode')} itemKey="definitions">
-          <div className="stack" style={{ gap: 4 }}>
-            {Object.entries(item).map(([key, field]) => {
-              const put = (next: AdvancedItem, selection = saved) =>
-                change({ item: { ...item, [key]: next }, saved: selection });
-              return (
-                <div className="advanced-block" key={key}>
-                  <Typography.Title heading={6}>
-                    {field.type} · {`/*[[${key}]]*/`}
-                  </Typography.Title>
-                  <div className="advanced-row">
-                    <KeyInput
-                      name={key}
-                      values={item}
-                      update={name =>
-                        change({
-                          item: rename(item, key, name),
-                          saved: rename(saved, key, name),
-                        })
+      <div className="advanced-defs">
+        {Object.entries(item).map(([key, field]) => {
+          const put = (next: AdvancedItem, selection = saved) =>
+            change({ item: { ...item, [key]: next }, saved: selection });
+          return (
+            <div className="advanced-block" key={key}>
+              <Typography.Title heading={6}>
+                {field.type} · {`/*[[${key}]]*/`}
+              </Typography.Title>
+              <div className="adv-row">
+                <KeyInput
+                  name={key}
+                  values={item}
+                  update={name =>
+                    change({
+                      item: rename(item, key, name),
+                      saved: rename(saved, key, name),
+                    })
+                  }
+                />
+                <AdvField label={t('advancedDisplayName')}>
+                  <Input
+                    aria-label={t('advancedDisplayName')}
+                    required
+                    value={field.title}
+                    onChange={title => put({ ...field, title })}
+                  />
+                </AdvField>
+                {'default' in field ? (
+                  <AdvField label={t('advancedDefault')}>
+                    <Input
+                      aria-label={t('advancedDefault')}
+                      required={field.type === 'color'}
+                      value={field.default}
+                      onChange={value =>
+                        put(
+                          { ...field, default: value },
+                          saved[key] === field.default
+                            ? rename(saved, key)
+                            : saved,
+                        )
                       }
                     />
-                    <div className="field">
-                      <span className="field-label">
-                        {t('advancedDisplayName')}
-                      </span>
-                      <div className="field-control">
-                        <Input
-                          aria-label={t('advancedDisplayName')}
-                          required
-                          value={field.title}
-                          onChange={title => put({ ...field, title })}
+                  </AdvField>
+                ) : (
+                  <div className="adv-field adv-field-empty" />
+                )}
+                <div className="adv-actions">
+                  <Button
+                    htmlType="button"
+                    theme="light"
+                    type="danger"
+                    onClick={() =>
+                      change({
+                        item: rename(item, key),
+                        saved: rename(saved, key),
+                      })
+                    }
+                  >
+                    {t('advancedDelete')}
+                  </Button>
+                </div>
+              </div>
+              {'option' in field && (
+                <div className="adv-options">
+                  {Object.entries(field.option).map(([name, o]) => {
+                    const replace = (value: typeof o) =>
+                      put({
+                        ...field,
+                        option: { ...field.option, [name]: value },
+                      });
+                    return (
+                      <div className="adv-row" key={name}>
+                        <KeyInput
+                          name={name}
+                          values={field.option}
+                          update={next =>
+                            put(
+                              {
+                                ...field,
+                                option: rename(field.option, name, next),
+                              },
+                              saved[key] === name
+                                ? { ...saved, [key]: next }
+                                : saved,
+                            )
+                          }
                         />
-                      </div>
-                    </div>
-                    {'default' in field && (
-                      <div className="field">
-                        <span className="field-label">
-                          {t('advancedDefault')}
-                        </span>
-                        <div className="field-control">
+                        <AdvField label={t('advancedDisplayName')}>
                           <Input
-                            aria-label={t('advancedDefault')}
-                            required={field.type === 'color'}
-                            value={field.default}
-                            onChange={value =>
+                            aria-label={t('advancedDisplayName')}
+                            required
+                            value={o.title}
+                            onChange={title => replace({ ...o, title })}
+                          />
+                        </AdvField>
+                        {field.type === 'dropdown' && count <= limit ? (
+                          <div className="adv-field adv-field-code">
+                            <span className="adv-label">
+                              {t('sectionCode')}
+                            </span>
+                            <CodeMirror
+                              width="100%"
+                              maxHeight="160px"
+                              extensions={extensions}
+                              theme={theme}
+                              value={o.value}
+                              onChange={value => replace({ ...o, value })}
+                            />
+                          </div>
+                        ) : field.type === 'image' ? (
+                          <AdvField label={t('advancedEnterURL')}>
+                            <Input
+                              aria-label={t('advancedEnterURL')}
+                              value={o.value}
+                              onChange={value => replace({ ...o, value })}
+                            />
+                          </AdvField>
+                        ) : (
+                          <AdvField label={t('sectionCode')}>
+                            <TextArea
+                              aria-label={t('sectionCode')}
+                              value={o.value}
+                              onChange={value => replace({ ...o, value })}
+                            />
+                          </AdvField>
+                        )}
+                        <div className="adv-actions">
+                          <Button
+                            htmlType="button"
+                            theme="light"
+                            type="danger"
+                            disabled={Object.keys(field.option).length === 1}
+                            onClick={() =>
                               put(
-                                { ...field, default: value },
-                                saved[key] === field.default
+                                {
+                                  ...field,
+                                  option: rename(field.option, name),
+                                },
+                                saved[key] === name
                                   ? rename(saved, key)
                                   : saved,
                               )
                             }
-                          />
+                          >
+                            {t('advancedDelete')}
+                          </Button>
                         </div>
                       </div>
-                    )}
-                    <div className="tools">
-                      <Button
-                        htmlType="button"
-                        theme="light"
-                        type="danger"
-                        onClick={() =>
-                          change({
-                            item: rename(item, key),
-                            saved: rename(saved, key),
-                          })
-                        }
-                      >
-                        {t('advancedDelete')}
-                      </Button>
-                    </div>
+                    );
+                  })}
+                  <div className="adv-add-row">
+                    <Button
+                      htmlType="button"
+                      theme="light"
+                      type="tertiary"
+                      onClick={() => {
+                        const name = nextKey(field.option);
+                        put({
+                          ...field,
+                          option: {
+                            ...field.option,
+                            [name]: { title: name, value: '' },
+                          },
+                        });
+                      }}
+                    >
+                      {t('advancedAdd')}
+                    </Button>
                   </div>
-                  {'option' in field && (
-                    <>
-                      {Object.entries(field.option).map(([name, o]) => {
-                        const replace = (value: typeof o) =>
-                          put({
-                            ...field,
-                            option: { ...field.option, [name]: value },
-                          });
-                        return (
-                          <div className="advanced-row" key={name}>
-                            <KeyInput
-                              name={name}
-                              values={field.option}
-                              update={next =>
-                                put(
-                                  {
-                                    ...field,
-                                    option: rename(field.option, name, next),
-                                  },
-                                  saved[key] === name
-                                    ? { ...saved, [key]: next }
-                                    : saved,
-                                )
-                              }
-                            />
-                            <div className="field">
-                              <span className="field-label">
-                                {t('advancedDisplayName')}
-                              </span>
-                              <div className="field-control">
-                                <Input
-                                  aria-label={t('advancedDisplayName')}
-                                  required
-                                  value={o.title}
-                                  onChange={title => replace({ ...o, title })}
-                                />
-                              </div>
-                            </div>
-                            {field.type === 'dropdown' && count <= limit ? (
-                              <CodeMirror
-                                width="min(420px,65vw)"
-                                maxHeight="220px"
-                                extensions={extensions}
-                                theme={theme}
-                                value={o.value}
-                                onChange={value => replace({ ...o, value })}
-                              />
-                            ) : (
-                              <div className="field">
-                                <span className="field-label">
-                                  {t('sectionCode')}
-                                </span>
-                                <div className="field-control">
-                                  <TextArea
-                                    aria-label={t('sectionCode')}
-                                    value={o.value}
-                                    onChange={value => replace({ ...o, value })}
-                                  />
-                                </div>
-                              </div>
-                            )}
-                            <div className="tools">
-                              <Button
-                                htmlType="button"
-                                theme="light"
-                                type="danger"
-                                disabled={
-                                  Object.keys(field.option).length === 1
-                                }
-                                onClick={() =>
-                                  put(
-                                    {
-                                      ...field,
-                                      option: rename(field.option, name),
-                                    },
-                                    saved[key] === name
-                                      ? rename(saved, key)
-                                      : saved,
-                                  )
-                                }
-                              >
-                                {t('advancedDelete')}
-                              </Button>
-                            </div>
-                          </div>
-                        );
-                      })}
-                      <div className="tools">
-                        <Button
-                          htmlType="button"
-                          theme="light"
-                          type="tertiary"
-                          onClick={() => {
-                            const name = nextKey(field.option);
-                            put({
-                              ...field,
-                              option: {
-                                ...field.option,
-                                [name]: { title: name, value: '' },
-                              },
-                            });
-                          }}
-                        >
-                          {t('advancedAdd')}
-                        </Button>
-                      </div>
-                    </>
-                  )}
                 </div>
-              );
-            })}
-            <div className="tools">
-              {(['text', 'color', 'dropdown', 'image'] as const).map(type => (
-                <Button
-                  key={type}
-                  htmlType="button"
-                  theme="light"
-                  type="tertiary"
-                  onClick={() => add(type)}
-                >
-                  {t(`advancedAdd${type[0]!.toUpperCase() + type.slice(1)}`)}
-                </Button>
-              ))}
+              )}
             </div>
-          </div>
-        </Collapse.Panel>
-      </Collapse>
+          );
+        })}
+        <div className="tools">
+          {(['text', 'color', 'dropdown', 'image'] as const).map(type => (
+            <Button
+              key={type}
+              htmlType="button"
+              theme="light"
+              type="tertiary"
+              onClick={() => add(type)}
+            >
+              {t(`advancedAdd${type[0]!.toUpperCase() + type.slice(1)}`)}
+            </Button>
+          ))}
+        </div>
+      </div>
     </div>
   );
 }

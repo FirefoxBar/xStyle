@@ -1,6 +1,6 @@
+import { Button } from '@douyinfe/semi-ui';
 import { css } from '@emotion/css';
 import { useState } from 'react';
-import { Button } from '@/share/components/ui';
 import type { Settings } from '@/share/core/types';
 import { t } from '@/share/pages/api';
 import {

@@ -25,6 +25,21 @@ import {
   IconSave,
   IconSearch,
 } from '@douyinfe/semi-icons';
+import {
+  Banner,
+  Button,
+  Card,
+  Checkbox,
+  Collapse,
+  Input,
+  Modal,
+  Popconfirm,
+  Select,
+  SideSheet,
+  Space,
+  Toast,
+  Typography,
+} from '@douyinfe/semi-ui';
 import { css as emotionCss } from '@emotion/css';
 import { emacs } from '@replit/codemirror-emacs';
 import { showMinimap } from '@replit/codemirror-minimap';
@@ -36,19 +51,6 @@ import CodeMirror, {
   Transaction,
 } from '@uiw/react-codemirror';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import {
-  Banner,
-  Button,
-  Card,
-  Checkbox,
-  Input,
-  Modal,
-  Select,
-  SideSheet,
-  Space,
-  Toast,
-  Typography,
-} from '@/share/components/ui';
 import { type Draft, deleteDraft, saveDraft } from '@/share/core/recovery';
 import {
   type BasicStyle,
@@ -83,8 +85,8 @@ const commands = {
 
 const sheetClass = emotionCss`
   .semi-sidesheet-inner {
-    width: 100vw;
-    max-width: 800px;
+    width: calc(100vw - 120px);
+    max-width: none;
     .semi-collapse {
       .semi-collapse-header {
         margin-left: 0;
@@ -98,6 +100,11 @@ const sheetClass = emotionCss`
   }
   .semi-sidesheet-body {
     padding-top: 16px;
+  }
+  @media screen and (max-width: 768px) {
+    .semi-sidesheet-inner {
+      width: 100vw;
+    }
   }
 `;
 
@@ -145,6 +152,7 @@ export default function Editor({
   const [scope, setScope] =
     useState<(typeof properties)[keyof typeof properties]>('domain');
   const [condition, setCondition] = useState(domain);
+  const [scopeOpen, setScopeOpen] = useState(false);
   const bindings = useMemo(() => shortcuts(settings), [settings]);
   const themeId = settings['editor.theme'];
   const theme = useMemo(() => editorTheme(themeId, dark), [themeId, dark]);
@@ -200,6 +208,11 @@ export default function Editor({
       ),
     );
     view.focus();
+  }
+  function addScope() {
+    if (!condition.trim()) return;
+    insert();
+    setScopeOpen(false);
   }
   const socket = useRef<WebSocket>();
   const connection = useRef<AbortController>();
@@ -270,7 +283,7 @@ export default function Editor({
       window.removeEventListener('pagehide', disconnect);
       disconnect();
     };
-  }, []);
+  }, [disconnect]);
   useEffect(() => {
     document.title = `${dirty ? '* ' : ''}${draft.name || t('addStyleTitle')} · xStyle`;
   }, [dirty, draft.name]);
@@ -394,7 +407,7 @@ export default function Editor({
       visible
       onCancel={onClose}
       title={id ? t('editStyleHeading') : t('addStyleTitle')}
-      width="100vw"
+      width="calc(100vw - 120px)"
       keepDOM={false}
       className={sheetClass}
       footer={
@@ -496,281 +509,308 @@ export default function Editor({
         }}
       >
         {error && <Banner type="danger" description={error} closeIcon={null} />}
-        <Card title={t('basicInfo')}>
-          <div className="stack" style={{ gap: 12 }}>
-            <div className="form-grid">
-              <div className="field">
-                <span className="field-label">{t('styleName')}</span>
-                <div className="field-control">
-                  <Input
-                    aria-label={t('styleName')}
-                    required
-                    value={draft.name}
-                    onChange={name => change({ name })}
-                  />
-                </div>
-              </div>
-              <div className="field">
-                <span className="field-label">{t('styleType')}</span>
-                <div className="field-control">
-                  <Select
-                    aria-label={t('styleType')}
-                    value={draft.type}
-                    onChange={value =>
-                      change({
-                        type: String(value) as BasicStyle['type'],
-                      })
+        <div className="editor-layout">
+          <div className="editor-main">
+            <div className="code-panel">
+              <div className="editor-surface">
+                <div className="tools">
+                  <Popconfirm
+                    trigger="click"
+                    position="bottomLeft"
+                    visible={scopeOpen}
+                    onVisibleChange={setScopeOpen}
+                    title={t('addScope')}
+                    okText={t('confirm')}
+                    cancelText={t('cancel')}
+                    onConfirm={addScope}
+                    onCancel={() => setScopeOpen(false)}
+                    okButtonProps={{ disabled: !condition.trim() }}
+                    icon={null}
+                    content={
+                      <div
+                        className="stack"
+                        style={{ gap: 8, width: 300, maxWidth: '70vw' }}
+                      >
+                        <Select
+                          aria-label={t('styleScope')}
+                          value={scope}
+                          style={{ width: '100%' }}
+                          onChange={value =>
+                            setScope(
+                              String(
+                                value,
+                              ) as (typeof properties)[keyof typeof properties],
+                            )
+                          }
+                          optionList={Object.values(properties).map(kind => ({
+                            value: kind,
+                            label: kind,
+                          }))}
+                        />
+                        <Input
+                          aria-label={scope}
+                          value={condition}
+                          onChange={setCondition}
+                          onKeyDown={e => {
+                            if (
+                              e.key === 'Enter' &&
+                              !e.nativeEvent.isComposing
+                            ) {
+                              e.preventDefault();
+                              addScope();
+                            }
+                          }}
+                        />
+                      </div>
                     }
-                    optionList={[
-                      { value: 'css', label: 'CSS' },
-                      { value: 'less', label: 'Less' },
-                      { value: 'sass', label: 'SCSS' },
-                    ]}
-                  />
-                </div>
-              </div>
-              <div className="field">
-                <span className="field-label">{t('styleAuthor')}</span>
-                <div className="field-control">
-                  <Input
-                    aria-label={t('styleAuthor')}
-                    value={draft.author ?? ''}
-                    onChange={author => change({ author })}
-                  />
-                </div>
-              </div>
-              <div className="field">
-                <span className="field-label">Original MD5</span>
-                <div className="field-control">
-                  <Input
-                    aria-label="Original MD5"
-                    value={draft.originalMd5 ?? ''}
-                    onChange={originalMd5 => change({ originalMd5 })}
-                  />
-                </div>
-              </div>
-              {(['url', 'updateUrl', 'md5Url'] as const).map((key, i) => (
-                <div className="field" key={key}>
-                  <span className="field-label">
-                    {['URL', 'Update URL', 'MD5 URL'][i]}
-                  </span>
-                  <div className="field-control">
-                    <Input
-                      aria-label={['URL', 'Update URL', 'MD5 URL'][i]}
-                      type="url"
-                      pattern="https?://.+"
-                      required={key === 'updateUrl' && !!draft.autoUpdate}
-                      value={draft[key] ?? ''}
-                      onChange={value => change({ [key]: value })}
-                    />
-                  </div>
-                </div>
-              ))}
-            </div>
-            <Space wrap spacing={16}>
-              <Checkbox
-                checked={draft.enabled}
-                onChange={e => change({ enabled: !!e.target.checked })}
-              >
-                {t('enableStyleLabel')}
-              </Checkbox>
-              <Checkbox
-                checked={!!draft.autoUpdate}
-                onChange={e => change({ autoUpdate: !!e.target.checked })}
-              >
-                {t('autoUpdateLabel')}
-              </Checkbox>
-            </Space>
-          </div>
-        </Card>
-        <Card title={t('livePreview')}>
-          <Preview key={id} id={id} draft={draft} insert={insert} />
-        </Card>
-        {isUserCssStyle ? (
-          hasAdvanced && (
-            <Card title={t('advancedTitle')}>
-              <AdvancedValues
-                advanced={draft.advanced}
-                change={advanced => change({ advanced })}
-              />
-            </Card>
-          )
-        ) : (
-          <Card title={t('advancedTitle')}>
-            <AdvancedOptions
-              advanced={draft.advanced}
-              change={advanced => change({ advanced })}
-              limit={settings['editor.initAdvanced']}
-              extensions={extensions}
-              theme={theme}
-            />
-          </Card>
-        )}
-        <Card title={t('sectionCode')}>
-          <div className="stack" style={{ gap: 12 }}>
-            <div className="tools">
-              <Select
-                aria-label={t('styleScope')}
-                value={scope}
-                style={{ width: 150 }}
-                onChange={value =>
-                  setScope(
-                    String(
-                      value,
-                    ) as (typeof properties)[keyof typeof properties],
-                  )
-                }
-                optionList={Object.values(properties).map(kind => ({
-                  value: kind,
-                  label: kind,
-                }))}
-              />
-              <Input
-                aria-label={scope}
-                value={condition}
-                style={{ flex: '1 1 220px', minWidth: 180 }}
-                onChange={setCondition}
-                onKeyDown={e => {
-                  if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
-                    e.preventDefault();
-                    if (condition.trim()) insert();
-                  }
-                }}
-              />
-              <Button
-                htmlType="button"
-                theme="light"
-                type="tertiary"
-                icon={<IconPlus />}
-                disabled={!condition.trim()}
-                onClick={() => insert()}
-              >
-                {t('advancedAdd')}
-              </Button>
-            </div>
-            <div className="editor-surface">
-              <div className="tools">
-                {(
-                  [
-                    'search',
-                    'editGotoLine',
-                    'undo',
-                    'issues',
-                    'foldAll',
-                    'unfoldAll',
-                    'selectNextOccurrence',
-                  ] as const
-                ).map(key => (
+                  >
+                    <Button
+                      htmlType="button"
+                      theme="light"
+                      type="tertiary"
+                      icon={<IconPlus />}
+                      onClick={() => setScopeOpen(open => !open)}
+                    >
+                      {t('addScope')}
+                    </Button>
+                  </Popconfirm>
+                  {(
+                    [
+                      'search',
+                      'editGotoLine',
+                      'undo',
+                      'issues',
+                      'foldAll',
+                      'unfoldAll',
+                      'selectNextOccurrence',
+                    ] as const
+                  ).map(key => (
+                    <Button
+                      key={key}
+                      htmlType="button"
+                      theme="light"
+                      type="tertiary"
+                      icon={
+                        key === 'search' ? (
+                          <IconSearch />
+                        ) : key === 'issues' ? (
+                          <IconAlertCircle />
+                        ) : undefined
+                      }
+                      onClick={() => {
+                        const view = editor.current?.view;
+                        if (view) {
+                          view.focus();
+                          commands[key](view);
+                        }
+                      }}
+                    >
+                      {t(key)}
+                      {key === 'issues' ? ` · ${problemCount}` : ''}
+                    </Button>
+                  ))}
                   <Button
-                    key={key}
                     htmlType="button"
                     theme="light"
                     type="tertiary"
-                    icon={
-                      key === 'search' ? (
-                        <IconSearch />
-                      ) : key === 'issues' ? (
-                        <IconAlertCircle />
-                      ) : undefined
-                    }
                     onClick={() => {
-                      const view = editor.current?.view;
-                      if (view) {
-                        view.focus();
-                        commands[key](view);
-                      }
+                      setError('');
+                      void format().catch(reason => setError(String(reason)));
                     }}
                   >
-                    {t(key)}
-                    {key === 'issues' ? ` · ${problemCount}` : ''}
+                    {t('styleBeautify')}
                   </Button>
-                ))}
-                <Button
-                  htmlType="button"
-                  theme="light"
-                  type="tertiary"
-                  onClick={() => {
-                    setError('');
-                    void format().catch(reason => setError(String(reason)));
+                  <Button
+                    htmlType="button"
+                    theme="light"
+                    type="tertiary"
+                    icon={<IconHelpCircle />}
+                    aria-haspopup="dialog"
+                    onClick={() => setShowShortcuts(true)}
+                  >
+                    {t('shortcuts')}
+                  </Button>
+                  <Button
+                    htmlType="button"
+                    aria-pressed={minimap}
+                    theme={minimap ? 'solid' : 'light'}
+                    type={minimap ? 'primary' : 'tertiary'}
+                    onClick={() => setMinimap(!minimap)}
+                  >
+                    {t('minimap')}
+                  </Button>
+                  <Button
+                    htmlType="button"
+                    theme="light"
+                    type="tertiary"
+                    onClick={e => {
+                      const panel = e.currentTarget.closest('.editor-surface')!;
+                      void (
+                        document.fullscreenElement
+                          ? document.exitFullscreen()
+                          : panel.requestFullscreen()
+                      ).catch(reason => Toast.error(String(reason)));
+                    }}
+                  >
+                    {t('fullScreen')}
+                  </Button>
+                  <Modal
+                    visible={showShortcuts}
+                    getPopupContainer={() =>
+                      (document.fullscreenElement as HTMLElement) ??
+                      document.body
+                    }
+                    title={t('shortcuts')}
+                    footer={null}
+                    closeOnEsc
+                    onCancel={() => setShowShortcuts(false)}
+                    width="min(540px, 95vw)"
+                    bodyStyle={{ maxHeight: '65vh', overflow: 'auto' }}
+                  >
+                    <ShortcutTable bindings={bindings} />
+                  </Modal>
+                </div>
+                <CodeMirror
+                  ref={editor}
+                  onUpdate={update => {
+                    setProblemCount(diagnosticCount(update.state));
+                    const ws = socket.current;
+                    if (
+                      ws?.readyState === WebSocket.OPEN &&
+                      (update.docChanged || update.selectionSet) &&
+                      !update.transactions.some(tr =>
+                        tr.annotation(Transaction.remote),
+                      )
+                    ) {
+                      ws.send(outgoing(update.state, draft.name, draft.type));
+                    }
                   }}
-                >
-                  {t('styleBeautify')}
-                </Button>
-                <Button
-                  htmlType="button"
-                  theme="light"
-                  type="tertiary"
-                  icon={<IconHelpCircle />}
-                  aria-haspopup="dialog"
-                  onClick={() => setShowShortcuts(true)}
-                >
-                  {t('shortcuts')}
-                </Button>
-                <Button
-                  htmlType="button"
-                  aria-pressed={minimap}
-                  theme={minimap ? 'solid' : 'light'}
-                  type={minimap ? 'primary' : 'tertiary'}
-                  onClick={() => setMinimap(!minimap)}
-                >
-                  {t('minimap')}
-                </Button>
-                <Button
-                  htmlType="button"
-                  theme="light"
-                  type="tertiary"
-                  onClick={e => {
-                    const panel = e.currentTarget.closest('.editor-surface')!;
-                    void (
-                      document.fullscreenElement
-                        ? document.exitFullscreen()
-                        : panel.requestFullscreen()
-                    ).catch(reason => Toast.error(String(reason)));
+                  value={draft.code}
+                  height="55vh"
+                  theme={theme}
+                  basicSetup={{
+                    indentOnInput: settings['editor.smartIndent'],
                   }}
-                >
-                  {t('fullScreen')}
-                </Button>
-                <Modal
-                  visible={showShortcuts}
-                  getPopupContainer={() =>
-                    (document.fullscreenElement as HTMLElement) ?? document.body
-                  }
-                  title={t('shortcuts')}
-                  footer={null}
-                  closeOnEsc
-                  onCancel={() => setShowShortcuts(false)}
-                  width="min(540px, 95vw)"
-                  bodyStyle={{ maxHeight: '65vh', overflow: 'auto' }}
-                >
-                  <ShortcutTable bindings={bindings} />
-                </Modal>
+                  style={{ fontSize: settings['editor.fontSize'] }}
+                  extensions={mainExtensions}
+                  onChange={code => change({ code })}
+                />
               </div>
-              <CodeMirror
-                ref={editor}
-                onUpdate={update => {
-                  setProblemCount(diagnosticCount(update.state));
-                  const ws = socket.current;
-                  if (
-                    ws?.readyState === WebSocket.OPEN &&
-                    (update.docChanged || update.selectionSet) &&
-                    !update.transactions.some(tr =>
-                      tr.annotation(Transaction.remote),
-                    )
-                  ) {
-                    ws.send(outgoing(update.state, draft.name, draft.type));
-                  }
-                }}
-                value={draft.code}
-                height="65vh"
-                theme={theme}
-                basicSetup={{ indentOnInput: settings['editor.smartIndent'] }}
-                style={{ fontSize: settings['editor.fontSize'] }}
-                extensions={mainExtensions}
-                onChange={code => change({ code })}
-              />
             </div>
+            {(!isUserCssStyle || hasAdvanced) && (
+              <Collapse defaultActiveKey={['advanced']}>
+                <Collapse.Panel header={t('advancedTitle')} itemKey="advanced">
+                  {isUserCssStyle ? (
+                    <AdvancedValues
+                      advanced={draft.advanced}
+                      change={advanced => change({ advanced })}
+                    />
+                  ) : (
+                    <AdvancedOptions
+                      advanced={draft.advanced}
+                      change={advanced => change({ advanced })}
+                      limit={settings['editor.initAdvanced']}
+                      extensions={extensions}
+                      theme={theme}
+                    />
+                  )}
+                </Collapse.Panel>
+              </Collapse>
+            )}
           </div>
-        </Card>
+          <aside className="editor-sidebar">
+            <Card title={t('basicInfo')}>
+              <div className="stack" style={{ gap: 12 }}>
+                <div className="stack" style={{ gap: 10 }}>
+                  <div className="field">
+                    <span className="field-label">{t('styleName')}</span>
+                    <div className="field-control">
+                      <Input
+                        aria-label={t('styleName')}
+                        required
+                        value={draft.name}
+                        onChange={name => change({ name })}
+                      />
+                    </div>
+                  </div>
+                  <div className="field">
+                    <span className="field-label">{t('styleType')}</span>
+                    <div className="field-control">
+                      <Select
+                        aria-label={t('styleType')}
+                        value={draft.type}
+                        onChange={value =>
+                          change({
+                            type: String(value) as BasicStyle['type'],
+                          })
+                        }
+                        optionList={[
+                          { value: 'css', label: 'CSS' },
+                          { value: 'less', label: 'Less' },
+                          { value: 'sass', label: 'SCSS' },
+                        ]}
+                      />
+                    </div>
+                  </div>
+                  <div className="field">
+                    <span className="field-label">{t('styleAuthor')}</span>
+                    <div className="field-control">
+                      <Input
+                        aria-label={t('styleAuthor')}
+                        value={draft.author ?? ''}
+                        onChange={author => change({ author })}
+                      />
+                    </div>
+                  </div>
+                  <div className="field">
+                    <span className="field-label">Original MD5</span>
+                    <div className="field-control">
+                      <Input
+                        aria-label="Original MD5"
+                        value={draft.originalMd5 ?? ''}
+                        onChange={originalMd5 => change({ originalMd5 })}
+                      />
+                    </div>
+                  </div>
+                  {(['url', 'updateUrl', 'md5Url'] as const).map((key, i) => (
+                    <div className="field" key={key}>
+                      <span className="field-label">
+                        {['URL', 'Update URL', 'MD5 URL'][i]}
+                      </span>
+                      <div className="field-control">
+                        <Input
+                          aria-label={['URL', 'Update URL', 'MD5 URL'][i]}
+                          type="url"
+                          pattern="https?://.+"
+                          required={key === 'updateUrl' && !!draft.autoUpdate}
+                          value={draft[key] ?? ''}
+                          onChange={value => change({ [key]: value })}
+                        />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+                <Space wrap spacing={16}>
+                  <Checkbox
+                    checked={draft.enabled}
+                    onChange={e => change({ enabled: !!e.target.checked })}
+                  >
+                    {t('enableStyleLabel')}
+                  </Checkbox>
+                  <Checkbox
+                    checked={!!draft.autoUpdate}
+                    onChange={e => change({ autoUpdate: !!e.target.checked })}
+                  >
+                    {t('autoUpdateLabel')}
+                  </Checkbox>
+                </Space>
+              </div>
+            </Card>
+            <Card title={t('livePreview')}>
+              <Preview key={id} id={id} draft={draft} insert={insert} />
+            </Card>
+          </aside>
+        </div>
       </form>
     </SideSheet>
   );

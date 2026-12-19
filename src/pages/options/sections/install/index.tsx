@@ -1,6 +1,3 @@
-import { css } from '@emotion/css';
-import { lazy, Suspense } from 'react';
-import { withErrorBoundary } from '@/share/components/error-boundary';
 import {
   Button,
   Card,
@@ -12,7 +9,10 @@ import {
   Spin,
   Tag,
   Typography,
-} from '@/share/components/ui';
+} from '@douyinfe/semi-ui';
+import { css } from '@emotion/css';
+import { lazy, Suspense } from 'react';
+import { withErrorBoundary } from '@/share/components/error-boundary';
 import type { BasicStyle, SavedStyle } from '@/share/core/types';
 import { type InstallSource, t } from '@/share/pages/api';
 

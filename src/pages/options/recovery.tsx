@@ -1,9 +1,4 @@
 import { IconDelete, IconEdit, IconRefresh } from '@douyinfe/semi-icons';
-import { css } from '@emotion/css';
-import { useEffect, useState } from 'react';
-import { withErrorBoundary } from '@/share/components/error-boundary';
-import { confirm } from '@/share/components/modal';
-import { report } from '@/share/components/semi-locale';
 import {
   Button,
   Card,
@@ -13,7 +8,12 @@ import {
   Select,
   Space,
   Typography,
-} from '@/share/components/ui';
+} from '@douyinfe/semi-ui';
+import { css } from '@emotion/css';
+import { useEffect, useState } from 'react';
+import { withErrorBoundary } from '@/share/components/error-boundary';
+import { confirm } from '@/share/components/modal';
+import { report } from '@/share/components/semi-locale';
 import {
   type Draft,
   deleteDraft,
@@ -50,7 +50,7 @@ function Recovery({
   }
   useEffect(() => {
     void refresh().catch(report);
-  }, [styles]);
+  }, [refresh]);
   function run(task: Promise<unknown>) {
     setBusy(true);
     void task

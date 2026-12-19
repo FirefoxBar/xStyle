@@ -5,13 +5,13 @@ import {
   IconMenu,
   IconSetting,
 } from '@douyinfe/semi-icons';
+import { Empty, Nav, SideSheet, Spin, Toast } from '@douyinfe/semi-ui';
 import { css } from '@emotion/css';
 import { useResponsive } from 'ahooks';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import browser from 'webextension-polyfill';
 import { withErrorBoundary } from '@/share/components/error-boundary';
 import SemiLocale, { report } from '@/share/components/semi-locale';
-import { Empty, Nav, SideSheet, Spin, Toast } from '@/share/components/ui';
 import { type Draft, drafts } from '@/share/core/recovery';
 import { matchImports, prepareInstall } from '@/share/core/styles';
 import type { BasicStyle } from '@/share/core/types';
@@ -79,7 +79,7 @@ function Manage({ data, dark }: { data: Snapshot; dark: boolean }) {
         report(reason);
         setDraftWork(null);
       });
-  }, []);
+  }, [params.get, action]);
 
   const chooseFile = () => input.current?.click();
   const existing = website

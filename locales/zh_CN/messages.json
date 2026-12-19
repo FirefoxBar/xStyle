@@ -195,5 +195,6 @@
   "styleType": { "message": "样式类型" },
   "editorTools": { "message": "编辑器工具" },
   "noData": { "message": "暂无数据" },
-  "viewCode": { "message": "查看代码" }
+  "viewCode": { "message": "查看代码" },
+  "addScope": { "message": "添加匹配网址" }
 }

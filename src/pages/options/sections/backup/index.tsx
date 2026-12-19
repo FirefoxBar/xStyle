@@ -1,6 +1,6 @@
 import { IconFolderOpen, IconSave } from '@douyinfe/semi-icons';
+import { Button, Card, Space } from '@douyinfe/semi-ui';
 import { withErrorBoundary } from '@/share/components/error-boundary';
-import { Button, Card, Space } from '@/share/components/ui';
 import type { SavedStyle } from '@/share/core/types';
 import { t } from '@/share/pages/api';
 import { exportFile } from '../styles/style-card';

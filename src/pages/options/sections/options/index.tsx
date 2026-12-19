@@ -1,7 +1,3 @@
-import { css } from '@emotion/css';
-import { useEffect, useState } from 'react';
-import { withErrorBoundary } from '@/share/components/error-boundary';
-import { report } from '@/share/components/semi-locale';
 import {
   Button,
   Card,
@@ -10,7 +6,11 @@ import {
   Select,
   Switch,
   Typography,
-} from '@/share/components/ui';
+} from '@douyinfe/semi-ui';
+import { css } from '@emotion/css';
+import { useEffect, useState } from 'react';
+import { withErrorBoundary } from '@/share/components/error-boundary';
+import { report } from '@/share/components/semi-locale';
 import type { Settings } from '@/share/core/types';
 import { request, t } from '@/share/pages/api';
 import { palettes } from '../../editor/palettes';

@@ -1,7 +1,7 @@
 import { IconEdit, IconPlay, IconStop } from '@douyinfe/semi-icons';
+import { Button, Checkbox, Select, Space, Typography } from '@douyinfe/semi-ui';
 import { useEffect, useRef, useState } from 'react';
 import browser, { type Runtime, type Tabs } from 'webextension-polyfill';
-import { Button, Checkbox, Select, Typography } from '@/share/components/ui';
 import { canStyle } from '@/share/core/styles';
 import type { BasicStyle } from '@/share/core/types';
 import { request, t } from '@/share/pages/api';
@@ -101,10 +101,10 @@ export default function Preview({
     };
   }, [port, draft, id]);
   return (
-    <div className="tools">
+    <div className="stack" style={{ gap: 8 }}>
       <Select
         aria-label={t('targetTab')}
-        style={{ width: 'min(55vw, 420px)', minWidth: 200 }}
+        style={{ width: '100%' }}
         value={target}
         disabled={!!port || picking}
         onChange={value => setTarget(String(value))}
@@ -113,46 +113,48 @@ export default function Preview({
           label: `${tab.title} · ${tab.url}`,
         }))}
       />
-      <Button
-        htmlType="button"
-        theme="light"
-        type="tertiary"
-        icon={port ? <IconStop /> : <IconPlay />}
-        disabled={!target && !port}
-        onClick={() => {
-          setStatus('');
-          setPort(
-            port
-              ? undefined
-              : browser.tabs.connect(Number(target), {
-                  name: 'preview',
-                  frameId: 0,
-                }),
-          );
-        }}
-      >
-        {t(port ? 'stopPreview' : 'livePreview')}
-      </Button>
-      <Button
-        htmlType="button"
-        theme="light"
-        type="tertiary"
-        icon={<IconEdit />}
-        disabled={!target && !picking}
-        onClick={() => {
-          if (picking) {
-            picker.current?.disconnect();
-            setPicking(false);
-          } else
-            void pick().catch(error => {
+      <Space wrap spacing={8}>
+        <Button
+          htmlType="button"
+          theme="light"
+          type="tertiary"
+          icon={port ? <IconStop /> : <IconPlay />}
+          disabled={!target && !port}
+          onClick={() => {
+            setStatus('');
+            setPort(
+              port
+                ? undefined
+                : browser.tabs.connect(Number(target), {
+                    name: 'preview',
+                    frameId: 0,
+                  }),
+            );
+          }}
+        >
+          {t(port ? 'stopPreview' : 'livePreview')}
+        </Button>
+        <Button
+          htmlType="button"
+          theme="light"
+          type="tertiary"
+          icon={<IconEdit />}
+          disabled={!target && !picking}
+          onClick={() => {
+            if (picking) {
               picker.current?.disconnect();
               setPicking(false);
-              setStatus(String(error));
-            });
-        }}
-      >
-        {t(picking ? 'confirmStop' : 'pickElement')}
-      </Button>
+            } else
+              void pick().catch(error => {
+                picker.current?.disconnect();
+                setPicking(false);
+                setStatus(String(error));
+              });
+          }}
+        >
+          {t(picking ? 'confirmStop' : 'pickElement')}
+        </Button>
+      </Space>
       <Checkbox
         checked={limit}
         disabled={picking}
