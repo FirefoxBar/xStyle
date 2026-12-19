@@ -26,6 +26,7 @@
     "@douyinfe/semi-icons": "^2.80.0",
     "@douyinfe/semi-ui": "^2.80.0",
     "@emotion/css": "^11.13.5",
+    "@noble/hashes": "^2.5.1",
     "@uiw/react-codemirror": "^4.23.0",
     "ahooks": "^3.9.0",
     "less": "^4.4.0",

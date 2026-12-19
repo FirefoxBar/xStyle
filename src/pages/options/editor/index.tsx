@@ -1,5 +1,7 @@
 import CodeMirror, { EditorState, EditorView, Transaction, type ReactCodeMirrorRef } from '@uiw/react-codemirror';
 import { discover, incoming, outgoing } from './ghost';
+import AdvancedOptions from './advanced';
+import { headerPattern, userStyle } from '@/share/core/userstyle';
 import { indentUnit } from '@codemirror/language';
 import { css } from '@codemirror/lang-css';
 import Button from '@douyinfe/semi-ui/lib/es/button';
@@ -19,17 +21,18 @@ export default function Editor({
   dark: boolean;
   domain: string;
 }) {
-  const [draft, setDraft] = useState<BasicStyle>(
-    () =>
-      style ?? {
-        name: domain,
-        type: 'css',
-        enabled: true,
-        sections: [],
-        lastModified: 0,
-        advanced: { item: {}, saved: {} },
-        code: domain ? `@-moz-document domain(${JSON.stringify(domain)}) {\n  \n}` : '',
-      },
+  const [draft, setDraft] = useState<BasicStyle>(() =>
+    style
+      ? { ...style, code: style.code.replace(headerPattern, '') }
+      : {
+          name: domain,
+          type: 'css',
+          enabled: true,
+          sections: [],
+          lastModified: 0,
+          advanced: { item: {}, saved: {} },
+          code: domain ? `@-moz-document domain(${JSON.stringify(domain)}) {\n  \n}` : '',
+        },
   );
   const [busy, setBusy] = useState(false);
   const dirty = useRef(false);
@@ -98,6 +101,7 @@ export default function Editor({
     }
   }
   useEffect(() => {
+    if (location.hash === '#advanced') document.getElementById('advanced')?.scrollIntoView();
     function warn(e: BeforeUnloadEvent) {
       if (dirty.current) {
         e.preventDefault();
@@ -123,22 +127,27 @@ export default function Editor({
       ...(settings['editor.lineWrapping'] ? [EditorView.lineWrapping] : []),
     ];
   }, [settings]);
-  const { item, saved } = draft.advanced;
   async function save() {
     if (!draft.code.trim()) return setError(t('fileTypeUnknown'));
     disconnect();
     setBusy(true);
     setError('');
-    await request({ action: 'save', id: style?.id, style: { ...draft, advanced: { item, saved } } }).then(
-      () => {
-        dirty.current = false;
-        location.replace('options.html');
-      },
-      (reason) => {
-        setError(String(reason));
-        setBusy(false);
-      },
-    );
+    try {
+      const code =
+        style && headerPattern.test(style.code) && !headerPattern.test(draft.code)
+          ? userStyle(draft, style.code, false)
+          : draft.code;
+      await request({
+        action: 'save',
+        id: style?.id,
+        style: { ...draft, code, advanced: { item: draft.advanced.item, saved: draft.advanced.saved } },
+      });
+      dirty.current = false;
+      location.replace('options.html');
+    } catch (reason) {
+      setError(String(reason));
+      setBusy(false);
+    }
   }
   return (
     <form
@@ -186,6 +195,13 @@ export default function Editor({
         </Checkbox>
       </div>
       <div className="tools">
+        <label>
+          {t('styleAuthor')} <input value={draft.author ?? ''} onChange={(e) => change({ author: e.target.value })} />
+        </label>
+        <label>
+          Original MD5{' '}
+          <input value={draft.originalMd5 ?? ''} onChange={(e) => change({ originalMd5: e.target.value })} />
+        </label>
         {(['url', 'updateUrl', 'md5Url'] as const).map((key, i) => (
           <label key={key}>
             {['URL', 'Update URL', 'MD5 URL'][i]}{' '}
@@ -199,40 +215,7 @@ export default function Editor({
           </label>
         ))}
       </div>
-      {!!Object.keys(item).length && (
-        <fieldset className="tools">
-          <legend>{t('advancedTitle')}</legend>
-          {Object.entries(item).map(([key, field]) => {
-            const set = (value: string) => change({ advanced: { item, saved: { ...saved, [key]: value } } });
-            const current = saved[key] ?? ('default' in field ? field.default : (Object.keys(field.option)[0] ?? ''));
-            return (
-              <label key={key}>
-                {field.title}{' '}
-                {'option' in field ? (
-                  <>
-                    <select
-                      value={Object.hasOwn(field.option, current) ? current : ''}
-                      onChange={(e) => set(e.target.value)}
-                    >
-                      {Object.entries(field.option).map(([value, o]) => (
-                        <option key={value} value={value}>
-                          {o.title}
-                        </option>
-                      ))}
-                      {field.type === 'image' && <option value="">{t('advancedEnterURL')}</option>}
-                    </select>
-                    {field.type === 'image' && !Object.hasOwn(field.option, current) && (
-                      <input required value={current} onChange={(e) => set(e.target.value)} />
-                    )}
-                  </>
-                ) : (
-                  <input value={current} onChange={(e) => set(e.target.value)} />
-                )}
-              </label>
-            );
-          })}
-        </fieldset>
-      )}
+      <AdvancedOptions advanced={draft.advanced} change={(advanced) => change({ advanced })} />
       <CodeMirror
         ref={editor}
         onUpdate={(update) => {

@@ -2,6 +2,37 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { compile, parseStyleJSON } from '../src/share/core/compiler';
 import { sectionAppliesToUrl } from '../src/share/core/styles';
+import { userStyle } from '../src/share/core/userstyle';
+
+test('UserStyle 再匯入保留定義與來源，不夾帶個人圖片及已選值', async () => {
+  const style = await compile(`/* ==UserStyle==
+@name Demo
+@version 1
+@author Author
+@advanced text caption "Title" "Hello"
+@advanced image bg "Image" {
+ a "A" "https://example.com/a.png"
+}
+@advanced dropdown layout "Layout" {
+ a "A" <<<EOT
+@media print {p{color:blue}} EOT;
+}
+==/UserStyle== */
+body{background:url(/*[[bg]]*/)} /*[[layout]]*/`);
+  style.advanced.saved.bg = 'data:image/png;base64,private';
+  style.advanced.item.caption = { type: 'text', title: '"文字"', default: '"Hi"' };
+  style.updateUrl = 'https://example.com/style.css';
+  const text = userStyle(style);
+  assert.doesNotMatch(text, /private/);
+  assert.match(text, /@version 1/);
+  const again = await compile(text);
+  assert.equal(again.author, style.author);
+  assert.equal(again.updateUrl, style.updateUrl);
+  assert.match(again.originalMd5!, /^[\da-f]{32}$/);
+  assert.deepEqual(again.advanced.item, style.advanced.item);
+  assert.match(again.sections[0]!.code, /example\.com\/a\.png/);
+  assert.equal(userStyle(again), text);
+});
 
 test('精準網址不外溢，原始碼的順序及條件不遺失', async () => {
   const { sections } = await compile(`body{color:blue}
