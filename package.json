@@ -13,7 +13,7 @@
     "build": "pnpm build:chrome && pnpm build:firefox",
     "build:chrome": "wxt build -b chrome --mv3",
     "build:firefox": "wxt build -b firefox --mv3",
-    "build:same-id": "wxt build -b chrome --mv3 --mode same-id",
+    "build:same-id": "wxt build -b chrome --mv3",
     "typecheck": "tsc --noEmit",
     "lint": "eslint src tests wxt.config.ts",
     "test": "tsx --test tests/*.test.ts",
