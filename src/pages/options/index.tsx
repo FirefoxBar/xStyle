@@ -8,16 +8,20 @@ import { css } from '@emotion/css';
 import { useResponsive } from 'ahooks';
 import browser from 'webextension-polyfill';
 import SemiLocale, { report } from '@/share/components/semi-locale';
-import { matchImports } from '@/share/core/styles';
+import { matchImports, prepareInstall } from '@/share/core/styles';
 import type { BasicStyle, Settings } from '@/share/core/types';
 import { request, t, type InstallSource, type Snapshot } from '@/share/pages/api';
 import Styles from './sections/styles';
 import { exportFile } from './sections/styles/style-card';
 
 const Editor = lazy(() => import('./editor'));
+const AdvancedValues = lazy(() =>
+  import('./editor/advanced').then(({ AdvancedValues }) => ({ default: AdvancedValues })),
+);
 
 const params = new URLSearchParams(location.search);
 const action = params.get('action');
+const from = Number(params.get('from'));
 const source: InstallSource = {
   code: params.get('code') ?? '',
   name: params.get('name') ?? '',
@@ -111,25 +115,54 @@ function Preferences({ settings }: { settings: Settings }) {
 function Manage({ data }: { data: Snapshot }) {
   const [page, setPage] = useState(action === 'install' ? 'download' : 'styles');
   const [batch, setBatch] = useState<BasicStyle[]>([]);
+  const [website, setWebsite] = useState<{ id?: number }>();
   const [busy, setBusy] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const responsive = useResponsive();
   const chooseFile = () => input.current?.click();
-  const existing = matchImports(batch, data.styles);
+  const existing = website ? [data.styles.find((s) => s.id === website.id)] : matchImports(batch, data.styles);
   function navigate(next: string) {
     if (next === 'help') return void browser.tabs.create({ url: 'https://github.com/FirefoxBar/xStyle/wiki' });
     if (action === 'install') history.replaceState(null, '', 'options.html');
     setPage(next);
     setBatch([]);
+    setWebsite(undefined);
   }
-  async function preview(file?: File) {
+  async function preview(files?: File[]) {
     setBusy(true);
-    const styles = file
-      ? await request({ action: 'parse', text: await file.text(), filename: file.name })
-      : [await request({ action: 'download', source })];
-    if (!styles.length) throw new Error(t('fileTypeUnknown'));
-    setBatch(styles);
+    if (files) {
+      const styles: BasicStyle[] = [];
+      for (const file of files) {
+        const parsed = await request({ action: 'parse', text: await file.text(), filename: file.name }).catch(
+          (error) => {
+            throw new Error(`${file.name}：${error}`);
+          },
+        );
+        if (!parsed.length) throw new Error(`${file.name}：${t('fileTypeUnknown')}`);
+        styles.push(...parsed);
+      }
+      setBatch(styles);
+    } else {
+      const style = await request({ action: 'download', source });
+      const [old] = matchImports([style], data.styles);
+      const form =
+        from && new URL(source.code).hostname === 'userstyles.org'
+          ? ((await browser.tabs.sendMessage(from, 'usoSelections', { frameId: 0 }).catch(() => undefined)) as
+              Record<string, string> | undefined)
+          : undefined;
+      setWebsite({ id: old?.id });
+      setBatch([prepareInstall(style, old, form)]);
+    }
     setPage('confirm');
+  }
+  async function save() {
+    setBusy(true);
+    if (website) {
+      await request({ action: 'save', id: website.id, style: batch[0]! });
+      if (from) void browser.tabs.sendMessage(from, 'installed', { frameId: 0 }).catch(() => {});
+    } else await request({ action: 'import', styles: batch });
+    Toast.success(t('saveComplete'));
+    navigate('styles');
   }
   function run(task: Promise<void>) {
     void task.catch(report).finally(() => setBusy(false));
@@ -168,13 +201,15 @@ function Manage({ data }: { data: Snapshot }) {
       <main className="stack">
         <input
           type="file"
+          multiple
+          disabled={busy}
           hidden
           ref={input}
           accept=".css,.less,.scss,.json"
           onChange={(e) => {
-            const file = e.target.files?.[0];
+            const files = Array.from(e.target.files ?? []);
             e.target.value = '';
-            if (file) run(preview(file));
+            if (files.length) run(preview(files));
           }}
         />
         {busy && <progress />}
@@ -205,7 +240,13 @@ function Manage({ data }: { data: Snapshot }) {
           </>
         )}
         {page === 'confirm' && (
-          <>
+          <form
+            className="stack"
+            onSubmit={(e) => {
+              e.preventDefault();
+              run(save());
+            }}
+          >
             <h1>
               {t('importLabel')} · {batch.length}
             </h1>
@@ -220,6 +261,35 @@ function Manage({ data }: { data: Snapshot }) {
                 <div>{s.url}</div>
                 <div>{s.updateUrl}</div>
                 <div>{s.md5Url}</div>
+                {website && (
+                  <fieldset disabled={busy} className="stack">
+                    <label>
+                      {t('styleName')}{' '}
+                      <input required value={s.name} onChange={(e) => setBatch([{ ...s, name: e.target.value }])} />
+                    </label>
+                    <label>
+                      <input
+                        type="checkbox"
+                        checked={s.enabled}
+                        onChange={(e) => setBatch([{ ...s, enabled: e.target.checked }])}
+                      />
+                      {t('styleEnabledLabel')}
+                    </label>
+                    <label>
+                      <input
+                        type="checkbox"
+                        checked={!!s.autoUpdate}
+                        onChange={(e) => setBatch([{ ...s, autoUpdate: e.target.checked }])}
+                      />
+                      {t('autoUpdateLabel')}
+                    </label>
+                    {Object.keys(s.advanced.item).length > 0 && (
+                      <Suspense fallback={<progress />}>
+                        <AdvancedValues advanced={s.advanced} change={(advanced) => setBatch([{ ...s, advanced }])} />
+                      </Suspense>
+                    )}
+                  </fieldset>
+                )}
                 <details>
                   <summary>{t('sectionCode')}</summary>
                   <pre style={{ whiteSpace: 'pre-wrap' }}>{s.code}</pre>
@@ -227,26 +297,14 @@ function Manage({ data }: { data: Snapshot }) {
               </div>
             ))}
             <div className="tools">
-              <Button disabled={busy} onClick={() => navigate('styles')}>
+              <Button htmlType="button" disabled={busy} onClick={() => navigate('styles')}>
                 {t('confirmNo')}
               </Button>
-              <Button
-                theme="solid"
-                loading={busy}
-                onClick={() => {
-                  setBusy(true);
-                  run(
-                    request({ action: 'import', styles: batch }).then(() => {
-                      Toast.success(t('saveComplete'));
-                      navigate('styles');
-                    }),
-                  );
-                }}
-              >
+              <Button theme="solid" loading={busy} htmlType="submit">
                 {t('importLabel')}
               </Button>
             </div>
-          </>
+          </form>
         )}
       </main>
     </div>

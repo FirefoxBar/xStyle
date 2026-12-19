@@ -1,4 +1,5 @@
 import { compile, parseStyleJSON } from '../../../share/core/compiler';
+import { usoKey } from '../../../share/core/styles';
 import type { BasicStyle, SavedStyle } from '../../../share/core/types';
 import type { InstallSource } from '../../../share/pages/api';
 
@@ -29,17 +30,13 @@ interface UsoSetting {
 
 function usoItems(settings: UsoSetting[]) {
   const item: BasicStyle['advanced']['item'] = Object.create(null);
-  const normalize = (key: string) => {
-    const normalized = key.replace(/[^\w-]+/g, '_');
-    return /[^_]/.test(normalized) ? normalized : `u_${encodeURIComponent(key).replaceAll('%', '')}`;
-  };
   for (const setting of settings) {
     const { setting_type: type, label: title, style_setting_options: options } = setting;
-    const key = normalize(setting.install_key);
+    const key = usoKey(setting.install_key);
     if (type === 'color' || type === 'text') item[key] = { type, title, default: options[0]!.value };
     else if (type === 'dropdown' || type === 'image') {
       const option = Object.fromEntries(
-        options.map((o) => [normalize(o.install_key), { title: o.label, value: o.value }]),
+        options.map((o) => [usoKey(o.install_key), { title: o.label, value: o.value }]),
       );
       item[key] = { type, title, option };
     } else throw new Error(`不支援的進階選項：${type}`);

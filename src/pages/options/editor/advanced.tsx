@@ -40,32 +40,16 @@ function KeyInput({ name, values, update }: { name: string; values: object; upda
   );
 }
 
-export default function AdvancedOptions({
-  advanced: { item, saved },
-  change,
-  limit,
-  extensions,
-  theme,
-}: {
+interface Props {
   advanced: Advanced;
   change: (advanced: Advanced) => void;
   limit: number;
   extensions: Extension[];
   theme: 'dark' | 'light';
-}) {
-  const count = Object.values(item).reduce(
-    (n, field) => n + (field.type === 'dropdown' ? Object.keys(field.option).length : 0),
-    0,
-  );
+}
+
+export function AdvancedValues({ advanced: { item, saved }, change }: Pick<Props, 'advanced' | 'change'>) {
   const set = (key: string, value: string) => change({ item, saved: { ...saved, [key]: value } });
-  function add(type: AdvancedItem['type']) {
-    const name = nextKey(item);
-    const field: AdvancedItem =
-      type === 'text' || type === 'color'
-        ? { type, title: name, default: type === 'color' ? '#000000' : '' }
-        : { type, title: name, option: { item1: { title: 'item1', value: '' } } };
-    change({ item: { ...item, [name]: field }, saved });
-  }
   return (
     <>
       {Object.keys(item).length > 0 && (
@@ -147,6 +131,26 @@ export default function AdvancedOptions({
           })}
         </fieldset>
       )}
+    </>
+  );
+}
+
+export default function AdvancedOptions({ advanced: { item, saved }, change, limit, extensions, theme }: Props) {
+  const count = Object.values(item).reduce(
+    (n, field) => n + (field.type === 'dropdown' ? Object.keys(field.option).length : 0),
+    0,
+  );
+  function add(type: AdvancedItem['type']) {
+    const name = nextKey(item);
+    const field: AdvancedItem =
+      type === 'text' || type === 'color'
+        ? { type, title: name, default: type === 'color' ? '#000000' : '' }
+        : { type, title: name, option: { item1: { title: 'item1', value: '' } } };
+    change({ item: { ...item, [name]: field }, saved });
+  }
+  return (
+    <>
+      <AdvancedValues advanced={{ item, saved }} change={change} />
       <details open={location.hash === '#definitions'}>
         <summary>{t('advancedSectionCode')}</summary>
         {Object.entries(item).map(([key, field]) => {

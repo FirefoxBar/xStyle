@@ -23,6 +23,13 @@ async function changed() {
 async function handle(message: Management | FrameRequest | InstallRequest, sender: Runtime.MessageSender) {
   const { url, tab, frameId } = sender;
   if (sender.id !== browser.runtime.id) throw new Error('來源不符');
+  if (message.action === 'usoInstalled') {
+    const id = url && /^https?:\/\/userstyles\.org\/styles\/(\d+)(?:[/?#]|$)/.exec(url)?.[1];
+    if (!id || frameId !== 0) return false;
+    return (await stylesTransaction()).some(
+      (s) => s.url && /^https?:\/\/userstyles\.org\/styles\/(\d+)(?:[/?#]|$)/.exec(s.url)?.[1] === id,
+    );
+  }
   if (message.action === 'install' || message.action === 'freestyler') {
     if (!url || frameId !== 0 || tab?.id == null) throw new Error('安裝來源不符');
     let page: string;
@@ -38,7 +45,7 @@ async function handle(message: Management | FrameRequest | InstallRequest, sende
       const query = encodeURIComponent(JSON.stringify([{ id, params: result.result }]));
       page = installPage({ code: `/api/v2/get_css.php?json=${query}`, name: message.name, url }, url);
     } else page = installPage(message.source, url);
-    await browser.tabs.create({ url: browser.runtime.getURL(page) });
+    await browser.tabs.create({ url: browser.runtime.getURL(`${page}&from=${tab.id}`) });
     return;
   }
   if (message.action !== 'apply') {

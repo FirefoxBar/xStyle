@@ -4,7 +4,8 @@ import type { BasicStyle, SavedStyle, Settings } from '../core/types';
 export type Applied = { id: number; css: string; origin: 'AUTHOR' };
 export type FrameRequest = { action: 'apply'; html: boolean; applied: Applied[] };
 export type InstallSource = { code: string; name?: string; url?: string; md5Url?: string };
-export type InstallRequest = { action: 'install'; source: InstallSource } | { action: 'freestyler'; name?: string };
+export type InstallRequest =
+  { action: 'install'; source: InstallSource } | { action: 'freestyler'; name?: string } | { action: 'usoInstalled' };
 export type Management =
   | { action: 'list' }
   | { action: 'download'; source: InstallSource }
@@ -28,7 +29,7 @@ type Result<T> = T extends FrameRequest
     ? Snapshot
     : T extends { action: 'download' }
       ? BasicStyle
-      : T extends { action: 'update' }
+      : T extends { action: 'update' | 'usoInstalled' }
         ? boolean
         : T extends { action: 'parse' }
           ? BasicStyle[]
