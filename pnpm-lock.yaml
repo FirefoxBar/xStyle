@@ -44,6 +44,9 @@ importers:
       '@emotion/css':
         specifier: ^11.13.5
         version: 11.13.5
+      '@lezer/highlight':
+        specifier: ^1.2.5
+        version: 1.2.5
       '@noble/hashes':
         specifier: ^2.5.1
         version: 2.5.1
