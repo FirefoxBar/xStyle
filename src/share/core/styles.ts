@@ -1,11 +1,22 @@
-import { properties, type BasicStyle, type SavedStyle, type StyleSection } from './types';
+import {
+  type BasicStyle,
+  properties,
+  type SavedStyle,
+  type StyleSection,
+} from './types';
 
 export function usoKey(key: string) {
   const normalized = key.replace(/[^\w-]+/g, '_');
-  return /[^_]/.test(normalized) ? normalized : `u_${encodeURIComponent(key).replaceAll('%', '')}`;
+  return /[^_]/.test(normalized)
+    ? normalized
+    : `u_${encodeURIComponent(key).replaceAll('%', '')}`;
 }
 
-export function prepareInstall(style: BasicStyle, old?: SavedStyle, form: Record<string, string> = {}) {
+export function prepareInstall(
+  style: BasicStyle,
+  old?: SavedStyle,
+  form: Record<string, string> = {},
+) {
   const { item, saved } = style.advanced;
   const values = { ...saved };
   for (const key of Object.keys(item)) {
@@ -32,20 +43,27 @@ export function matchImports(batch: BasicStyle[], styles: SavedStyle[]) {
     else groups.set(key, [style]);
   }
   // 先保留完全相符的項目，避免同來源中較早的改版樣式搶用其 ID。
-  const matches = batch.map((style) => {
+  const matches = batch.map(style => {
     const group = groups.get(identity(style));
-    if (!group) return;
-    const index = group.findIndex((old) => old.name === style.name && old.code === style.code);
+    if (!group) return undefined;
+    const index = group.findIndex(
+      old => old.name === style.name && old.code === style.code,
+    );
     if (index >= 0) return group.splice(index, 1)[0];
+    return undefined;
   });
-  return matches.map((match, i) => match ?? groups.get(identity(batch[i]!))?.shift());
+  return matches.map(
+    (match, i) => match ?? groups.get(identity(batch[i]!))?.shift(),
+  );
 }
 
 export function canStyle(url?: string): url is string {
   return (
     !!url &&
     /^(https?|file):\/\//.test(url) &&
-    !/^https?:\/\/(?:chromewebstore\.google\.com|chrome\.google\.com\/webstore|addons\.mozilla\.org)(?:\/|$)/.test(url)
+    !/^https?:\/\/(?:chromewebstore\.google\.com|chrome\.google\.com\/webstore|addons\.mozilla\.org)(?:\/|$)/.test(
+      url,
+    )
   );
 }
 
@@ -55,12 +73,22 @@ export function sectionAppliesToUrl(section: StyleSection, url: string) {
   try {
     if (section.exclude.some(matches)) return false;
     const { urls, domains, urlPrefixes, regexps } = section;
-    if (!urls.length && !domains.length && !urlPrefixes.length && !regexps.length) return true;
+    if (
+      !urls.length &&
+      !domains.length &&
+      !urlPrefixes.length &&
+      !regexps.length
+    )
+      return true;
     const host = new URL(url).hostname;
     return (
       urls.includes(url) ||
-      urlPrefixes.some((prefix) => url.startsWith(prefix)) ||
-      domains.some((domain) => host === domain.toLowerCase() || host.endsWith(`.${domain.toLowerCase()}`)) ||
+      urlPrefixes.some(prefix => url.startsWith(prefix)) ||
+      domains.some(
+        domain =>
+          host === domain.toLowerCase() ||
+          host.endsWith(`.${domain.toLowerCase()}`),
+      ) ||
       regexps.some(matches)
     );
   } catch {
@@ -71,23 +99,40 @@ export function sectionAppliesToUrl(section: StyleSection, url: string) {
 
 export function applicableCss(style: SavedStyle, url: string) {
   const css = style.sections
-    .filter((s) => sectionAppliesToUrl(s, url))
-    .map((s) => s.code)
+    .filter(s => sectionAppliesToUrl(s, url))
+    .map(s => s.code)
     .join('\n');
   return /^\s*(@namespace[^;]+;\s*)+$/.test(css) ? '' : css;
 }
 
-export function sectionWithDefaults(section: Partial<StyleSection>): StyleSection {
-  return { urls: [], urlPrefixes: [], domains: [], regexps: [], exclude: [], code: '', ...section };
+export function sectionWithDefaults(
+  section: Partial<StyleSection>,
+): StyleSection {
+  return {
+    urls: [],
+    urlPrefixes: [],
+    domains: [],
+    regexps: [],
+    exclude: [],
+    code: '',
+    ...section,
+  };
 }
 
 export function sourceFromSections(sections: StyleSection[]) {
   return sections
-    .map((section) => {
-      const conditions = (Object.keys(properties) as (keyof typeof properties)[]).flatMap(
-        (key) => section[key]?.map((value) => `${properties[key]}(${JSON.stringify(value)})`) ?? [],
+    .map(section => {
+      const conditions = (
+        Object.keys(properties) as (keyof typeof properties)[]
+      ).flatMap(
+        key =>
+          section[key]?.map(
+            value => `${properties[key]}(${JSON.stringify(value)})`,
+          ) ?? [],
       );
-      return conditions.length ? `@-moz-document ${conditions.join(', ')} {\n${section.code}\n}` : section.code;
+      return conditions.length
+        ? `@-moz-document ${conditions.join(', ')} {\n${section.code}\n}`
+        : section.code;
     })
     .join('\n\n');
 }
@@ -99,8 +144,16 @@ export function readStyle(style: SavedStyle): SavedStyle {
     type: style.type || 'css',
     enabled: style.enabled !== false && Number(style.enabled) !== 0,
     lastModified: style.lastModified ?? 0,
-    advanced: { ...style.advanced, item: style.advanced?.item ?? {}, saved: style.advanced?.saved ?? {} },
-    code: style.code || sourceFromSections(style.advanced?.css?.length ? style.advanced.css : sections),
+    advanced: {
+      ...style.advanced,
+      item: style.advanced?.item ?? {},
+      saved: style.advanced?.saved ?? {},
+    },
+    code:
+      style.code ||
+      sourceFromSections(
+        style.advanced?.css?.length ? style.advanced.css : sections,
+      ),
     sections,
   };
 }

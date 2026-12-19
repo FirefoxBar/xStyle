@@ -5,18 +5,18 @@
   "author": "ShuangYa",
   "license": "GPL-3.0",
   "private": true,
-  "type": "module",
   "repository": "https://github.com/FirefoxBar/xStyle.git",
-  "packageManager": "pnpm@10.34.10",
   "scripts": {
-    "postinstall": "wxt prepare",
-    "build": "pnpm build:chrome && pnpm build:firefox",
-    "build:chrome": "wxt build -b chrome --mv3",
-    "build:firefox": "wxt build -b firefox --mv3",
-    "build:same-id": "wxt build -b chrome --mv3",
+    "start": "cross-env TARGET_BROWSER=chrome_v3 rsbuild dev",
+    "build": "npm run build:firefox_v3",
+    "build:chrome_v3": "cross-env TARGET_BROWSER=chrome_v3 rsbuild build",
+    "build:firefox_v3": "cross-env TARGET_BROWSER=firefox_v3 rsbuild build",
+    "build:same-id": "cross-env TARGET_BROWSER=chrome_v3 SAME_ID=true rsbuild build",
+    "check": "biome check",
+    "format": "biome format",
     "typecheck": "tsc --noEmit",
-    "lint": "eslint src tests wxt.config.ts",
-    "test": "tsx --test tests/*.test.ts",
+    "test": "npm run test:unit",
+    "test:unit": "tsx --test tests/*.test.ts",
     "test:build": "tsx --test tests/build.ts"
   },
   "dependencies": {
@@ -51,25 +51,36 @@
     "webextension-polyfill": "^0.12.0"
   },
   "devDependencies": {
-    "@eslint/js": "^9.39.0",
+    "@biomejs/biome": "^2.1.2",
+    "@modern-js/tsconfig": "^2.68.5",
+    "@rsbuild/core": "^1.4.11",
+    "@rsbuild/plugin-less": "^1.6.4",
+    "@rsbuild/plugin-react": "^1.3.4",
+    "@types/chrome": "^0.1.4",
     "@types/less": "^3.0.8",
     "@types/node": "^22.15.0",
     "@types/react": "^18.3.0",
     "@types/react-dom": "^18.3.0",
     "@types/webextension-polyfill": "^0.12.0",
-    "@wxt-dev/module-react": "^1.2.2",
-    "eslint": "^9.39.0",
+    "acorn": "^8.15.0",
+    "cross-env": "^7.0.3",
     "fake-indexeddb": "^6.0.0",
-    "prettier": "^3.6.0",
-    "tsx": "^4.20.0",
-    "typescript": "^5.9.0",
-    "typescript-eslint": "^8.40.0",
-    "vite": "^8.0.0",
-    "wxt": "^0.21.5"
+    "lint-staged": "^13.2.2",
+    "prettier": "^3.3.2",
+    "simple-git-hooks": "^2.13.0",
+    "tsx": "^4.23.12",
+    "typescript": "^5.9.0"
   },
-  "pnpm": {
-    "onlyBuiltDependencies": [
-      "esbuild"
+  "simple-git-hooks": {
+    "pre-commit": "npx lint-staged"
+  },
+  "lint-staged": {
+    "*.{js,ts,cjs,mjs,d.cts,d.mts,jsx,tsx,json,jsonc}": [
+      "biome check --write --files-ignore-unknown=true"
     ]
+  },
+  "engines": {
+    "node": ">=20",
+    "pnpm": ">=10"
   }
 }

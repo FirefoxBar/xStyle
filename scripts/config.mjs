@@ -1,26 +1,18 @@
-import { readFileSync } from 'fs';
-import { join, dirname } from 'path';
-import { fileURLToPath } from 'url';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import extension from '../extension.json' with { type: 'json' };
+import { getDistDir, getOutputFile } from './browser-config/get-path.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 
-function readJSONSync(fullPath) {
-  return JSON.parse(readFileSync(fullPath, {
-    encoding: 'utf8'
-  }));
+export const root = join(__dirname, '..');
+
+function getDistPath(browser) {
+  return join(root, getDistDir(browser));
 }
 
-const root = join(__dirname, '..');
-const dist = join(root, 'dist');
-
-const extension = readJSONSync(join(root, 'extension.json'));
-const manifest = readJSONSync(join(dist, 'manifest.json'));
-
-const pack = join(root, 'temp/dist-pack');
-const release = join(root, 'temp/release');
-
-export const version = manifest.version;
-export const resolve = join;
-export const path = { root, dist, pack, release };
-export { extension };
+export const temp = join(root, 'temp');
+export const releasePath = join(temp, 'release');
+export const scriptRoot = __dirname;
+export { extension, getDistDir, getDistPath, getOutputFile };

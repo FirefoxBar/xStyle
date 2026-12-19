@@ -1,5 +1,5 @@
-import test from 'node:test';
 import assert from 'node:assert/strict';
+import test from 'node:test';
 import { reconcile } from '../src/pages/background/core/apply';
 import { compile } from '../src/share/core/compiler';
 import type { Applied } from '../src/share/pages/api';
@@ -16,10 +16,15 @@ test('重算不重複注入，替換時移除確切舊值，中途失敗可接�
   await reconcile(applied, [style], url, change);
   assert.equal(calls.length, 1);
   const next = { ...style, id: 2 };
-  const result = await reconcile(applied, [next], url, async (method, sheet) => {
-    if (method === 'insertCSS') throw new Error('拒絕授權');
-    await change(method, sheet);
-  });
+  const result = await reconcile(
+    applied,
+    [next],
+    url,
+    async (method, sheet) => {
+      if (method === 'insertCSS') throw new Error('拒絕授權');
+      await change(method, sheet);
+    },
+  );
   assert.match(result.error!, /拒絕授權/);
   assert.equal(calls[1], calls[0]!.replace('insertCSS', 'removeCSS'));
   assert.equal(applied.length, 0);

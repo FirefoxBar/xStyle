@@ -5,7 +5,10 @@ export function selectorFor(target: Element) {
   for (let node: Element | null = target; node; node = node.parentElement) {
     const tag = CSS.escape(node.localName);
     const candidates = node.id ? [`#${CSS.escape(node.id)}`] : [];
-    if (node.classList.length) candidates.push(`${tag}.${Array.from(node.classList, CSS.escape).join('.')}`);
+    if (node.classList.length)
+      candidates.push(
+        `${tag}.${Array.from(node.classList, CSS.escape).join('.')}`,
+      );
     candidates.push(tag);
     for (const part of candidates) {
       const selector = [part, ...path].join(' > ');
@@ -13,7 +16,11 @@ export function selectorFor(target: Element) {
       if (matches.length === 1 && matches[0] === target) return selector;
     }
     const parent = node.parentElement;
-    path.unshift(parent ? `${tag}:nth-child(${Array.from(parent.children).indexOf(node) + 1})` : tag);
+    path.unshift(
+      parent
+        ? `${tag}:nth-child(${Array.from(parent.children).indexOf(node) + 1})`
+        : tag,
+    );
   }
   return path.join(' > ');
 }
@@ -37,7 +44,7 @@ export function pickElement(port: Runtime.Port) {
   );
   window.addEventListener(
     'pointermove',
-    (event) => {
+    event => {
       if (!(event.target instanceof Element)) return;
       const { x, y, width, height } = event.target.getBoundingClientRect();
       Object.assign(box.style, {
@@ -52,7 +59,7 @@ export function pickElement(port: Runtime.Port) {
   );
   window.addEventListener(
     'keydown',
-    (event) => {
+    event => {
       if (event.key !== 'Escape') return;
       event.stopImmediatePropagation();
       event.preventDefault();
@@ -63,12 +70,15 @@ export function pickElement(port: Runtime.Port) {
   );
   window.addEventListener(
     'click',
-    (event) => {
+    event => {
       if (!event.isTrusted || !(event.target instanceof Element)) return;
       event.stopImmediatePropagation();
       event.preventDefault();
       controller.abort();
-      port.postMessage({ selector: selectorFor(event.target), url: location.href });
+      port.postMessage({
+        selector: selectorFor(event.target),
+        url: location.href,
+      });
     },
     options,
   );

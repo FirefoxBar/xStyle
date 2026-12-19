@@ -5,18 +5,32 @@ import type { InstallSource } from '../../../share/pages/api';
 
 export function remoteUrl(value: string, base?: string) {
   const url = new URL(value, base);
-  if (!/^https?:$/.test(url.protocol) || url.username || url.password) throw new Error('不支援的下載網址');
+  if (!/^https?:$/.test(url.protocol) || url.username || url.password)
+    throw new Error('不支援的下載網址');
   return url;
 }
 
 export function installPage(source: InstallSource, page: string) {
   const { hostname, pathname } = remoteUrl(page);
-  if (/\.user\.css$/i.test(pathname) && source.code === page && !source.md5Url && !source.url)
+  if (
+    /\.user\.css$/i.test(pathname) &&
+    source.code === page &&
+    !source.md5Url &&
+    !source.url
+  )
     return `options.html?${new URLSearchParams({ action: 'install', code: page })}`;
-  if (!/^(?:(?:[\w-]+\.)*(?:github\.io|gitee\.io|firefoxcn\.net)|userstyles\.org|freestyler\.ws)$/.test(hostname))
+  if (
+    !/^(?:(?:[\w-]+\.)*(?:github\.io|gitee\.io|firefoxcn\.net)|userstyles\.org|freestyler\.ws)$/.test(
+      hostname,
+    )
+  )
     throw new Error('不支援的安裝網站');
   const code = remoteUrl(source.code, page).href;
-  const params = new URLSearchParams({ action: 'install', code, name: source.name || '' });
+  const params = new URLSearchParams({
+    action: 'install',
+    code,
+    name: source.name || '',
+  });
   if (source.url && remoteUrl(source.url, page).origin === new URL(page).origin)
     params.set('url', remoteUrl(source.url, page).href);
   if (source.md5Url) params.set('md5Url', remoteUrl(source.md5Url, page).href);
@@ -27,18 +41,30 @@ interface UsoSetting {
   install_key: string;
   setting_type: string;
   label: string;
-  style_setting_options: { install_key: string; label: string; value: string }[];
+  style_setting_options: {
+    install_key: string;
+    label: string;
+    value: string;
+  }[];
 }
 
 function usoItems(settings: UsoSetting[]) {
   const item: BasicStyle['advanced']['item'] = Object.create(null);
   for (const setting of settings) {
-    const { setting_type: type, label: title, style_setting_options: options } = setting;
+    const {
+      setting_type: type,
+      label: title,
+      style_setting_options: options,
+    } = setting;
     const key = usoKey(setting.install_key);
-    if (type === 'color' || type === 'text') item[key] = { type, title, default: options[0]!.value };
+    if (type === 'color' || type === 'text')
+      item[key] = { type, title, default: options[0]!.value };
     else if (type === 'dropdown' || type === 'image') {
       const option = Object.fromEntries(
-        options.map((o) => [usoKey(o.install_key), { title: o.label, value: o.value }]),
+        options.map(o => [
+          usoKey(o.install_key),
+          { title: o.label, value: o.value },
+        ]),
       );
       item[key] = { type, title, option };
     } else throw new Error(`不支援的進階選項：${type}`);
@@ -46,12 +72,20 @@ function usoItems(settings: UsoSetting[]) {
   return item;
 }
 
-export async function download(source: InstallSource, load: (url: string) => Promise<string>, old?: SavedStyle) {
+export async function download(
+  source: InstallSource,
+  load: (url: string) => Promise<string>,
+  old?: SavedStyle,
+) {
   const { code: updateUrl, md5Url } = source;
   const originalMd5 = md5Url ? (await load(md5Url)).trim() : undefined;
   if (originalMd5 && originalMd5 === old?.originalMd5) return;
-  const usoId = new URL(updateUrl).hostname === 'userstyles.org' && md5Url?.match(/\/(\d+)\.md5/)?.[1];
-  const text = await load(usoId ? `https://userstyles.org/api/v1/styles/${usoId}` : updateUrl);
+  const usoId =
+    new URL(updateUrl).hostname === 'userstyles.org' &&
+    md5Url?.match(/\/(\d+)\.md5/)?.[1];
+  const text = await load(
+    usoId ? `https://userstyles.org/api/v1/styles/${usoId}` : updateUrl,
+  );
   if (/^\s*</.test(text)) throw new Error('下載結果為網頁，無法安裝');
   const saved = old?.advanced.saved;
   let style: BasicStyle;
@@ -60,18 +94,33 @@ export async function download(source: InstallSource, load: (url: string) => Pro
     if (typeof json.css === 'string') {
       style = await compile(json.css, {
         name: json.name,
-        advanced: { item: usoItems(json.style_settings || []), saved: saved || {} },
+        advanced: {
+          item: usoItems(json.style_settings || []),
+          saved: saved || {},
+        },
       });
-    } else style = await parseStyleJSON({ ...json, name: json.name || source.name }, saved);
+    } else
+      style = await parseStyleJSON(
+        { ...json, name: json.name || source.name },
+        saved,
+      );
   } else {
     const type = /\.less$/i.test(new URL(updateUrl).pathname)
       ? 'less'
       : /\.scss$/i.test(new URL(updateUrl).pathname)
         ? 'sass'
         : old?.type;
-    style = await compile(text, { type, advanced: { item: {}, saved: saved || {} } });
+    style = await compile(text, {
+      type,
+      advanced: { item: {}, saved: saved || {} },
+    });
   }
-  style.name = old?.name || style.name || source.name || new URL(updateUrl).pathname.split('/').pop() || '';
+  style.name =
+    old?.name ||
+    style.name ||
+    source.name ||
+    new URL(updateUrl).pathname.split('/').pop() ||
+    '';
   if (!style.name.trim()) throw new Error('缺少樣式名稱');
   if (
     old &&

@@ -11,7 +11,7 @@ For more documentations, please visit [wiki](https://github.com/FirefoxBar/xStyl
 
 ## 開發現況
 
-開發版採用 WXT、Vite、React 與 Semi UI，目標為 Chrome、Firefox 桌面版 Manifest V3。下方商店連結指向舊版，請用獨立的測試設定檔驗收開發版，先備份既有資料。
+開發版採用 rsbuild、React 與 Semi UI，目標為 Chrome、Firefox 桌面版 Manifest V3。下方商店連結指向舊版，請用獨立的測試設定檔驗收開發版，先備份既有資料。
 
 另見[接手時的開發進度](docs/DEVELOPMENT_STATUS.md)及 [Manifest V3 升級評估](docs/MV3_ASSESSMENT.md)。
 
@@ -96,32 +96,32 @@ If you have any advice on translations, please contact the maintainer(s) directl
 
 - zh-TW: [shyangs](https://github.com/shyangs), [zhtw2013(current)](https://github.com/zhtw2013)
 
-- sv-SE: [Kim](https://github.com/JumpySWE 'JumpySWE')
+- sv-SE: [Kim](https://github.com/JumpySWE "JumpySWE")
 
 - pt-BR: [Kassio Cruz](https://www.transifex.com/user/profile/kassiocs/)
 
-- ru: [Shychara](https://github.com/vanja-san 'Shychara')
+- ru: [Shychara](https://github.com/vanja-san "Shychara")
 
-- de: [Stone Crusher](https://github.com/stonecrusher 'Stone Crusher')
+- de: [Stone Crusher](https://github.com/stonecrusher "Stone Crusher")
 
-- fr(incomplete): [mikhoul](https://github.com/mikhoul 'mikhoul')
+- fr(incomplete): [mikhoul](https://github.com/mikhoul "mikhoul")
 
 ## 開發與建置
 
-使用 Node.js 22.12 以上及 pnpm 10。未全域安裝 pnpm 時，可將指令中的 `pnpm` 換成 `npx -y pnpm@10`。
+使用 Node.js 24 及 pnpm 11。未全域安裝 pnpm 時，可將指令中的 `pnpm` 換成 `npx -y pnpm@11`。
 
 ```powershell
 pnpm install --frozen-lockfile
 pnpm typecheck
-pnpm lint
-pnpm test
+pnpm check
+pnpm test:unit
 pnpm build
 pnpm test:build
 ```
 
-Chrome 載入 `.output/chrome-mv3/`，Firefox 暫時載入 `.output/firefox-mv3/manifest.json`。也可單獨執行 `pnpm build:chrome` 或 `pnpm build:firefox`。建置不啟動瀏覽器、不簽署、不上傳，舊 `dist/` 不再使用。
+`pnpm build` 預設建置 `firefox_v3`，也可執行 `pnpm build:chrome_v3` 或 `pnpm build:firefox_v3`。Chrome 產物在 `dist_chrome_v3/`，Firefox 產物在 `dist_firefox_v3/`，可載入該目錄或其中的 `manifest.json`。開發時執行 `pnpm start`（`chrome_v3`）並載入 `dist_chrome_v3/`。建置不啟動瀏覽器、不簽署、不上傳。
 
-一般 Chrome 建置不指定公鑰。僅在隔離設定檔測試[同 ID 升級](docs/MV3_ASSESSMENT.md#各通路身分核對)時執行 `pnpm build:same-id`，產物另放 `.output/chrome-same-id/`。兩者都使用正式建置模式，只有同 ID 測試版在 `manifest.json` 加入商店公鑰。Firefox 使用已核對的獨立版 ID。
+一般 Chrome 建置不指定公鑰。僅在隔離設定檔測試[同 ID 升級](docs/MV3_ASSESSMENT.md#各通路身分核對)時執行 `pnpm build:same-id`，產物另放 `dist_chrome_v3_same_id/`。兩者都使用正式建置模式，只有同 ID 測試版在 `manifest.json` 加入商店公鑰。Firefox 一般建置使用 AMO ID，封裝為 XPI 時改用獨立版 ID。
 
 ## Licenses
 

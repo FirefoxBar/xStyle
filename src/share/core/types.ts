@@ -5,14 +5,25 @@ export const properties = {
   regexps: 'regexp',
   exclude: 'exclude',
 } as const;
-export type StyleSection = Record<keyof typeof properties, string[]> & { code: string };
+export type StyleSection = Record<keyof typeof properties, string[]> & {
+  code: string;
+};
 export type AdvancedItem = {
   title: string;
   choice?: string;
-  numeric?: { type: 'number' | 'range'; min?: number; max?: number; step?: number; units?: string };
+  numeric?: {
+    type: 'number' | 'range';
+    min?: number;
+    max?: number;
+    step?: number;
+    units?: string;
+  };
 } & (
   | { type: 'color' | 'text'; default: string }
-  | { type: 'image' | 'dropdown'; option: Record<string, { title: string; value: string }> }
+  | {
+      type: 'image' | 'dropdown';
+      option: Record<string, { title: string; value: string }>;
+    }
 );
 export interface BasicStyle {
   name: string;

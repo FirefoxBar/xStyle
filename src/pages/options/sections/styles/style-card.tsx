@@ -1,19 +1,21 @@
+import { IconChevronDown, IconDelete, IconEdit } from '@douyinfe/semi-icons';
 import Button from '@douyinfe/semi-ui/lib/es/button';
 import Card from '@douyinfe/semi-ui/lib/es/card';
 import Popover from '@douyinfe/semi-ui/lib/es/popover';
 import Switch from '@douyinfe/semi-ui/lib/es/switch';
-import { IconChevronDown, IconEdit, IconDelete } from '@douyinfe/semi-icons';
 import { css } from '@emotion/css';
 import { useState } from 'react';
-import { request, t } from '@/share/pages/api';
 import { report } from '@/share/components/semi-locale';
 import type { SavedStyle } from '@/share/core/types';
 import { shareStyle, userStyle } from '@/share/core/userstyle';
+import { request, t } from '@/share/pages/api';
 
 export function exportFile(filename: string, data: object | string) {
   const json = typeof data !== 'string';
   const text = json ? JSON.stringify(data, null, 2) : data;
-  const url = URL.createObjectURL(new Blob([text], { type: json ? 'application/json' : 'text/plain' }));
+  const url = URL.createObjectURL(
+    new Blob([text], { type: json ? 'application/json' : 'text/plain' }),
+  );
   const link = document.createElement('a');
   link.href = url;
   link.download = filename;
@@ -27,12 +29,16 @@ function ExportStyle({ style }: { style: SavedStyle }) {
   return (
     <form
       className="stack"
-      onSubmit={(e) => {
+      onSubmit={e => {
         e.preventDefault();
         const format = new FormData(e.currentTarget).get('format');
         try {
           if (format === 'json') exportFile(`${draft.name}.json`, draft);
-          else exportFile(`${draft.name}.${extension}`, userStyle(draft, style.code));
+          else
+            exportFile(
+              `${draft.name}.${extension}`,
+              userStyle(draft, style.code),
+            );
         } catch (error) {
           report(error);
         }
@@ -54,7 +60,7 @@ function ExportStyle({ style }: { style: SavedStyle }) {
             required={key === 'name'}
             type={key.toLowerCase().endsWith('url') ? 'url' : 'text'}
             value={draft[key] ?? ''}
-            onChange={(e) => setDraft({ ...draft, [key]: e.target.value })}
+            onChange={e => setDraft({ ...draft, [key]: e.target.value })}
           />
         </label>
       ))}
@@ -65,24 +71,35 @@ function ExportStyle({ style }: { style: SavedStyle }) {
         </select>
         <Button htmlType="submit">{t('export')}</Button>
       </div>
-      <Button htmlType="button" onClick={() => exportFile(`${style.name}.backup.json`, style)}>
+      <Button
+        htmlType="button"
+        onClick={() => exportFile(`${style.name}.backup.json`, style)}
+      >
         {t('backupStyle')}
       </Button>
     </form>
   );
 }
 
-export default function StyleCard({ style, update, busy }: { style: SavedStyle; update: () => void; busy: boolean }) {
+export default function StyleCard({
+  style,
+  update,
+  busy,
+}: {
+  style: SavedStyle;
+  update: () => void;
+  busy: boolean;
+}) {
   const { id, name, enabled, sections } = style;
   const [expanded, setExpanded] = useState(false);
   const scopes = Array.from(
     new Set(
-      sections.flatMap((s) => [
+      sections.flatMap(s => [
         ...s.urls,
         ...s.urlPrefixes,
         ...s.domains,
         ...s.regexps,
-        ...s.exclude.map((x) => `− ${x}`),
+        ...s.exclude.map(x => `− ${x}`),
       ]),
     ),
   );
@@ -94,7 +111,9 @@ export default function StyleCard({ style, update, busy }: { style: SavedStyle; 
         <Switch
           aria-label={name}
           checked={enabled}
-          onChange={(value) => request({ action: 'toggle', id, enabled: value }).catch(report)}
+          onChange={value =>
+            request({ action: 'toggle', id, enabled: value }).catch(report)
+          }
         />
       }
     >
@@ -103,7 +122,9 @@ export default function StyleCard({ style, update, busy }: { style: SavedStyle; 
           {[
             style.author,
             style.type.toUpperCase(),
-            style.lastModified ? new Date(style.lastModified).toLocaleString() : '',
+            style.lastModified
+              ? new Date(style.lastModified).toLocaleString()
+              : '',
           ]
             .filter(Boolean)
             .join(' · ')}
@@ -130,8 +151,10 @@ export default function StyleCard({ style, update, busy }: { style: SavedStyle; 
                 <strong>
                   {t('styleScope')} · {scopes.length}
                 </strong>
-                <ul style={{ listStyle: 'none', padding: 0, margin: '8px 0 0' }}>
-                  {scopes.map((scope) => (
+                <ul
+                  style={{ listStyle: 'none', padding: 0, margin: '8px 0 0' }}
+                >
+                  {scopes.map(scope => (
                     <li key={scope}>{scope}</li>
                   ))}
                 </ul>
@@ -178,7 +201,12 @@ export default function StyleCard({ style, update, busy }: { style: SavedStyle; 
           <div style={{ minHeight: 40 }}>*</div>
         )}
         {style.url && /^https?:\/\//i.test(style.url) && (
-          <a href={style.url} target="_blank" rel="noreferrer" title={style.url}>
+          <a
+            href={style.url}
+            target="_blank"
+            rel="noreferrer"
+            title={style.url}
+          >
             {t('homepage')}
           </a>
         )}
@@ -188,12 +216,17 @@ export default function StyleCard({ style, update, busy }: { style: SavedStyle; 
             <Switch
               aria-label={`${name} · ${t('autoUpdateLabel')}`}
               checked={!!style.autoUpdate}
-              onChange={(enabled) => request({ action: 'autoUpdate', id, enabled }).catch(report)}
+              onChange={enabled =>
+                request({ action: 'autoUpdate', id, enabled }).catch(report)
+              }
             />
           </div>
         )}
         <div className="tools">
-          <Button icon={<IconEdit />} onClick={() => location.assign(`?action=edit&id=${id}`)}>
+          <Button
+            icon={<IconEdit />}
+            onClick={() => location.assign(`?action=edit&id=${id}`)}
+          >
             {t('editStyleLabel')}
           </Button>
           {style.updateUrl && (
@@ -202,18 +235,23 @@ export default function StyleCard({ style, update, busy }: { style: SavedStyle; 
             </Button>
           )}
           {Object.keys(style.advanced.item).length > 0 && (
-            <Button onClick={() => location.assign(`?action=edit&id=${id}#advanced`)}>{t('advancedTitle')}</Button>
+            <Button
+              onClick={() => location.assign(`?action=edit&id=${id}#advanced`)}
+            >
+              {t('advancedTitle')}
+            </Button>
           )}
           <Button
             type="danger"
             icon={<IconDelete />}
             aria-label={t('deleteStyleLabel')}
             onClick={() => {
-              if (confirm(`${name}\n${t('deleteStyleConfirm')}`)) void request({ action: 'remove', id }).catch(report);
+              if (confirm(`${name}\n${t('deleteStyleConfirm')}`))
+                void request({ action: 'remove', id }).catch(report);
             }}
           />
         </div>
-        <details onToggle={(e) => setExpanded(e.currentTarget.open)}>
+        <details onToggle={e => setExpanded(e.currentTarget.open)}>
           <summary>{t('export')}</summary>
           {expanded && <ExportStyle key={style.lastModified} style={style} />}
         </details>

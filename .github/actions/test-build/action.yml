@@ -1,0 +1,13 @@
+name: "Test Build"
+description: "Download dist and run build tests"
+runs:
+  using: "composite"
+  steps:
+    - name: Download bundle
+      uses: actions/download-artifact@v7
+      with:
+        name: dist
+        path: ${{ github.workspace }}
+    - name: Test build
+      shell: bash
+      run: npm run test:build

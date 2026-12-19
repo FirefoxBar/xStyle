@@ -1,20 +1,27 @@
 import { compile, parseStyleJSON } from '../../../share/core/compiler';
 import { preferences } from '../../../share/core/prefs';
+import { revision } from '../../../share/core/recovery';
 import { matchImports } from '../../../share/core/styles';
 import type { Management } from '../../../share/pages/api';
 import { replaceStyles, stylesTransaction } from './db';
-import { revision } from '../../../share/core/recovery';
 import { download } from './remote';
 import { check, load, update } from './update';
 
 export async function parseFile(text: string, filename: string) {
-  if (/\.json$/i.test(filename) || (/^\s*[[{]/.test(text) && !/\.(css|less|s[ac]ss)$/i.test(filename))) {
+  if (
+    /\.json$/i.test(filename) ||
+    (/^\s*[[{]/.test(text) && !/\.(css|less|s[ac]ss)$/i.test(filename))
+  ) {
     const data = JSON.parse(text);
     const styles = Array.isArray(data) ? data : [data];
     if (styles[0]?.settings && !styles[0].name && !styles[0].id) styles.shift();
-    return Promise.all(styles.map((style) => parseStyleJSON(style)));
+    return Promise.all(styles.map(style => parseStyleJSON(style)));
   }
-  const type = /\.less$/i.test(filename) ? 'less' : /\.s[ac]ss$/i.test(filename) ? 'sass' : 'css';
+  const type = /\.less$/i.test(filename)
+    ? 'less'
+    : /\.s[ac]ss$/i.test(filename)
+      ? 'sass'
+      : 'css';
   const style = await compile(text, { type });
   style.name ||= filename.replace(/\.(?:user\.)?(?:css|less|s[ac]ss)$/i, '');
   return [style];
@@ -31,16 +38,21 @@ export async function manage(message: Management, changed: () => void) {
     case 'preview':
       return (await compile(message.style.code, message.style)).sections;
     case 'list':
-      return { styles: await stylesTransaction(), settings: await preferences() };
+      return {
+        styles: await stylesTransaction(),
+        settings: await preferences(),
+      };
     case 'settings':
       await preferences(message.patch);
       return;
     case 'parse':
       return parseFile(message.text, message.filename);
     case 'import': {
-      const batch = await Promise.all(message.styles.map((s) => parseStyleJSON(s)));
+      const batch = await Promise.all(
+        message.styles.map(s => parseStyleJSON(s)),
+      );
       await replaceStyles(
-        (styles) => matchImports(batch, styles),
+        styles => matchImports(batch, styles),
         (store, matches) => {
           for (const [index, style] of batch.entries()) {
             const existing = matches[index];
@@ -52,10 +64,13 @@ export async function manage(message: Management, changed: () => void) {
       break;
     }
     case 'save': {
-      const style = await parseStyleJSON({ ...message.style, lastModified: Date.now() });
+      const style = await parseStyleJSON({
+        ...message.style,
+        lastModified: Date.now(),
+      });
       let write: IDBRequest<IDBValidKey>;
       await replaceStyles(
-        (styles) => [styles.find((s) => s.id === message.id)],
+        styles => [styles.find(s => s.id === message.id)],
         (store, [current]) => {
           if (message.id == null) write = store.add(style);
           else {
@@ -72,7 +87,7 @@ export async function manage(message: Management, changed: () => void) {
       if (!record) throw new Error('找不到要還原的版本');
       const { style } = record;
       await replaceStyles(
-        (styles) => [styles.find((s) => s.id === style.id)],
+        styles => [styles.find(s => s.id === style.id)],
         (store, [current]) => {
           if (message.deleted && current) throw new Error('樣式已還原');
           store.put({ ...style, lastModified: Date.now() });
@@ -82,7 +97,7 @@ export async function manage(message: Management, changed: () => void) {
     }
     case 'remove':
       await replaceStyles(
-        (styles) => [styles.find((s) => s.id === message.id)],
+        styles => [styles.find(s => s.id === message.id)],
         (store, [style]) => {
           if (!style) throw new Error('找不到樣式');
           store.delete(style.id);
@@ -92,9 +107,10 @@ export async function manage(message: Management, changed: () => void) {
     case 'autoUpdate':
     case 'toggle':
       await stylesTransaction((store, styles) => {
-        const style = styles.find((s) => s.id === message.id);
+        const style = styles.find(s => s.id === message.id);
         if (!style) throw new Error('找不到樣式');
-        if (message.action === 'autoUpdate') store.put({ ...style, autoUpdate: message.enabled });
+        if (message.action === 'autoUpdate')
+          store.put({ ...style, autoUpdate: message.enabled });
         else store.put({ ...style, enabled: message.enabled });
       });
       break;

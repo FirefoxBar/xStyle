@@ -3,7 +3,12 @@ import { css } from '@emotion/css';
 import { useState } from 'react';
 import type { Settings } from '@/share/core/types';
 import { t } from '@/share/pages/api';
-import { rebind, shortcutKey, type Shortcut, type Shortcuts } from './shortcuts';
+import {
+  rebind,
+  type Shortcut,
+  type Shortcuts,
+  shortcutKey,
+} from './shortcuts';
 
 const table = css`
   width: 100%;
@@ -42,7 +47,10 @@ export default function ShortcutTable({
   function change(row: Shortcut, key?: string) {
     const result = rebind(bindings, row, key);
     if (result.conflict) {
-      setWarning({ id: row.id, message: `${t('shortcutConflict')}: ${t(result.conflict)}` });
+      setWarning({
+        id: row.id,
+        message: `${t('shortcutConflict')}: ${t(result.conflict)}`,
+      });
       return;
     }
     setRecording(undefined);
@@ -75,14 +83,18 @@ export default function ShortcutTable({
           </tr>
         </thead>
         <tbody>
-          {rows.map((row) => {
+          {rows.map(row => {
             if (!update && !row.keys.length) return null;
             const active = recording === row.id;
             const action = active ? t('helpKeyMapHotkey') : t('changeShortcut');
             return (
               <tr key={row.id}>
                 <th scope="row">{t(row.id)}</th>
-                <td>{row.keys.length ? row.keys.map((key) => <kbd key={key}>{key}</kbd>) : t('unassigned')}</td>
+                <td>
+                  {row.keys.length
+                    ? row.keys.map(key => <kbd key={key}>{key}</kbd>)
+                    : t('unassigned')}
+                </td>
                 {update && (
                   <td>
                     <div className="tools">
@@ -90,7 +102,7 @@ export default function ShortcutTable({
                         htmlType="button"
                         aria-label={`${action} · ${t(row.id)}`}
                         theme={active ? 'solid' : 'light'}
-                        onClick={(e) => {
+                        onClick={e => {
                           e.currentTarget.focus();
                           setRecording(active ? undefined : row.id);
                           setWarning(undefined);
@@ -99,17 +111,30 @@ export default function ShortcutTable({
                           setRecording(undefined);
                           setWarning(undefined);
                         }}
-                        onKeyDown={(e) => {
-                          if (!active || e.key === 'Tab' || e.nativeEvent.isComposing) return;
+                        onKeyDown={e => {
+                          if (
+                            !active ||
+                            e.key === 'Tab' ||
+                            e.nativeEvent.isComposing
+                          )
+                            return;
                           e.preventDefault();
                           if (e.key === 'Escape') {
                             setRecording(undefined);
                             setWarning(undefined);
                             return;
                           }
-                          if (e.repeat || ['Control', 'Alt', 'Meta', 'Shift'].includes(e.key)) return;
+                          if (
+                            e.repeat ||
+                            ['Control', 'Alt', 'Meta', 'Shift'].includes(e.key)
+                          )
+                            return;
                           const key = shortcutKey(e.nativeEvent);
-                          if (!key) return setWarning({ id: row.id, message: t('shortcutInvalid') });
+                          if (!key)
+                            return setWarning({
+                              id: row.id,
+                              message: t('shortcutInvalid'),
+                            });
                           change(row, key);
                         }}
                       >
@@ -124,7 +149,10 @@ export default function ShortcutTable({
                         {t('resetShortcut')}
                       </Button>
                     </div>
-                    <div role="status" style={{ color: 'var(--semi-color-danger)' }}>
+                    <div
+                      role="status"
+                      style={{ color: 'var(--semi-color-danger)' }}
+                    >
                       {warning?.id === row.id && warning.message}
                     </div>
                   </td>

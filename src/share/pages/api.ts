@@ -3,11 +3,23 @@ import type { BasicStyle, SavedStyle, Settings } from '../core/types';
 
 export type Applied = { id: number; css: string; origin: 'AUTHOR' };
 export type Preview = Pick<SavedStyle, 'id' | 'sections'>;
-export type FrameRequest = { action: 'apply'; html: boolean; applied: Applied[]; preview?: Preview };
+export type FrameRequest = {
+  action: 'apply';
+  html: boolean;
+  applied: Applied[];
+  preview?: Preview;
+};
 export type Comparison = { old: SavedStyle; next: BasicStyle };
-export type InstallSource = { code: string; name?: string; url?: string; md5Url?: string };
+export type InstallSource = {
+  code: string;
+  name?: string;
+  url?: string;
+  md5Url?: string;
+};
 export type InstallRequest =
-  { action: 'install'; source: InstallSource } | { action: 'freestyler'; name?: string } | { action: 'usoInstalled' };
+  | { action: 'install'; source: InstallSource }
+  | { action: 'freestyler'; name?: string }
+  | { action: 'usoInstalled' };
 export type Management =
   | { action: 'list' }
   | { action: 'download'; source: InstallSource }
@@ -46,8 +58,14 @@ type Result<T> = T extends FrameRequest
                 ? BasicStyle[]
                 : void;
 
-export async function request<T extends Management | FrameRequest | InstallRequest>(message: T): Promise<Result<T>> {
-  const response = (await browser.runtime.sendMessage(message)) as { ok: boolean; error?: string; value: Result<T> };
+export async function request<
+  T extends Management | FrameRequest | InstallRequest,
+>(message: T): Promise<Result<T>> {
+  const response = (await browser.runtime.sendMessage(message)) as {
+    ok: boolean;
+    error?: string;
+    value: Result<T>;
+  };
   if (!response?.ok) throw new Error(response?.error ?? 'xStyle：背景未回應');
   return response.value;
 }

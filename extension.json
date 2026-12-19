@@ -1,20 +1,41 @@
 {
-	"dist": "HeaderEditor-{VER}",
-	"autobuild": {
-		"xpi": true,
-		"amo": true,
-		"cws": true,
-		"crx": true
-	},
-  "firefox": {
-    "xpi": "xstyle@addon.firefoxcn.net",
-    "amo": "xstyle-amo@addon.firefoxcn.net"
+  "dist": "xStyle-{VER}",
+  "auto": {
+    "amo": true,
+    "cws": true,
+    "crx": true,
+    "xpi": true
   },
-	"chrome": {
-		"id": "eningockdidmgiojffjmkdblpjocbhgh",
-		"crx": "hncgkmhphmncjohllpoleelnibpmccpj"
-	},
-	"github": {
-		"enable": true
-	}
+  "crx": [
+    {
+      "browser": "chrome_v3",
+      "id": "dbbjndgnfkbjmciadekfomemdiledmam",
+      "priv_key": "CRX_PRIV_KEY",
+      "min_version": "109.0.0"
+    }
+  ],
+  "cws": [
+    {
+      "browser": "chrome_v3",
+      "id": "hncgkmhphmncjohllpoleelnibpmccpj",
+      "public_key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAksuuyPM5L9R5NoXf8sGDEbu2RQ58587qGckJetNTNFJr9Unx3OFVa1VhQg0U40PsBZ6jxNMpNMdIqZPu7bwxU+Gs8YfJBFsgSMS/Z4QaGIRXPscDlRpu02K701GQB7u2KY5s1oR3KA9xK8YgQy2udGzcDpdrO8rPFQVQ0hS+sUOUr3FDFHrfNJCXc0fOGEZbn2sObwO5k+hLQnJq8x3YTSH19Wssb/5WKYr6TpYj9UHG2TGll0nuaN9UAJYkjzGo0P90sn/P4yOn6I8p1/b3sRjHY3uqDe5vVqC3XyRhY7NCZmcuaMt2swEgDt4JRcjFDYBLcDX3CfiiFkBogcMKUQIDAQAB"
+    }
+  ],
+  "amo": [
+    {
+      "browser": "firefox_v3",
+      "id": "xstyle-amo@addon.firefoxcn.net",
+      "min_version": "128.0"
+    }
+  ],
+  "xpi": [
+    {
+      "browser": "firefox_v3",
+      "id": "xstyle@addon.firefoxcn.net",
+      "min_version": "128.0"
+    }
+  ],
+  "github": {
+    "enable": true
+  }
 }

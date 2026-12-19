@@ -1,5 +1,5 @@
-import test from 'node:test';
 import assert from 'node:assert/strict';
+import test from 'node:test';
 import { compile, parseStyleJSON } from '../src/share/core/compiler';
 import { sectionAppliesToUrl } from '../src/share/core/styles';
 import { shareStyle, userStyle } from '../src/share/core/userstyle';
@@ -30,7 +30,10 @@ test('UserCSS 變數保留預設、單位、範圍及個人值，匯出不帶個
   assert.match(style.sections[0]!.code, /--flag: 1/);
   const shared = await compile(userStyle(shareStyle(style)));
   assert.match(shared.sections[0]!.code, /--gap: 4px/);
-  await assert.rejects(parseStyleJSON({ sourceCode, exclusions: ['https://example.com/'] }), /Stylus/);
+  await assert.rejects(
+    parseStyleJSON({ sourceCode, exclusions: ['https://example.com/'] }),
+    /Stylus/,
+  );
   await assert.rejects(parseStyleJSON(style, { gap: '88' }), /範圍/);
 });
 
@@ -65,7 +68,11 @@ test('UserStyle 再匯入保留定義與來源，不夾帶個人圖片及已選�
 ==/UserStyle== */
 body{background:url(/*[[bg]]*/)} /*[[layout]]*/`);
   style.advanced.saved.bg = 'data:image/png;base64,private';
-  style.advanced.item.caption = { type: 'text', title: '"文字"', default: '"Hi"' };
+  style.advanced.item.caption = {
+    type: 'text',
+    title: '"文字"',
+    default: '"Hi"',
+  };
   style.updateUrl = 'https://example.com/style.css';
   const local = await parseStyleJSON({ ...style, code: userStyle(style) });
   assert.match(JSON.stringify(local.sections), /private/);
@@ -97,8 +104,14 @@ test('精準網址不外溢，原始碼的順序及條件不遺失', async () =>
   assert.equal(sectionAppliesToUrl(sections[1], 'https://b.example/'), false);
   assert.equal(sectionAppliesToUrl(sections[2], 'https://b.example/'), true);
   assert.equal(sectionAppliesToUrl(sections[2], 'https://a.example/'), false);
-  assert.equal(sectionAppliesToUrl(sections[2], 'https://b.example/private'), false);
-  await assert.rejects(compile('@-moz-document foo("x"){body{color:red}}'), /無效/);
+  assert.equal(
+    sectionAppliesToUrl(sections[2], 'https://b.example/private'),
+    false,
+  );
+  await assert.rejects(
+    compile('@-moz-document foo("x"){body{color:red}}'),
+    /無效/,
+  );
   await assert.rejects(compile('@-moz-document regexp("("){body{color:red}}'));
 });
 
@@ -117,22 +130,42 @@ body{color:/*[[accent]]*/; /*[[layout]]*/}`;
   assert.equal(style.name, 'Demo');
   assert.equal(style.updateUrl, 'https://a.example/a.css');
   assert.match(style.sections[0]!.code, /#ff0000; width:100%/);
-  assert.match((await parseStyleJSON(style, { accent: 'blue' })).sections[0]!.code, /color:blue/);
-  await assert.rejects(parseStyleJSON(style, { accent: '/*[[accent]]*/' }), /循環/);
+  assert.match(
+    (await parseStyleJSON(style, { accent: 'blue' })).sections[0]!.code,
+    /color:blue/,
+  );
+  await assert.rejects(
+    parseStyleJSON(style, { accent: '/*[[accent]]*/' }),
+    /循環/,
+  );
 });
 
 test('接受無進階設定的 JSON 及舊片段，拒絕無效範圍', async () => {
-  const simple = await parseStyleJSON({ name: 'Demo', code: 'body{color:red}' });
+  const simple = await parseStyleJSON({
+    name: 'Demo',
+    code: 'body{color:red}',
+  });
   assert.equal(simple.sections.length, 1);
-  const legacy = await parseStyleJSON({ name: 'Demo', sections: [{ code: simple.code, domains: ['a.example'] }] });
+  const legacy = await parseStyleJSON({
+    name: 'Demo',
+    sections: [{ code: simple.code, domains: ['a.example'] }],
+  });
   assert.deepEqual(legacy.sections[0]!.domains, ['a.example']);
-  await assert.rejects(parseStyleJSON({ name: 'Demo', sections: [{ code: simple.code, domain: 'x' }] }));
+  await assert.rejects(
+    parseStyleJSON({
+      name: 'Demo',
+      sections: [{ code: simple.code, domain: 'x' }],
+    }),
+  );
 });
 
 test('Less 與 SCSS 以本機套件編譯', async () => {
   for (const type of ['less', 'sass'] as const) {
     const prefix = type === 'less' ? '@' : '$';
-    const result = await compile(`${prefix}color:red; body{color:${prefix}color}`, { type });
+    const result = await compile(
+      `${prefix}color:red; body{color:${prefix}color}`,
+      { type },
+    );
     assert.match(result.sections[0]!.code, /color:\s*red/);
     await assert.rejects(compile('@import "https://example.com";', { type }));
   }

@@ -1,6 +1,6 @@
 # xStyle 的 Manifest V3 升級評估
 
-評估日期：2026-12-19。目標為桌面版 Chrome 一般安裝通路與 Firefox，保留舊使用者的樣式、設定與適用範圍。本文保留接手時的技術評估，實作進度見下方 WXT 遷移方案，瀏覽器驗收待辦。既有缺陷與重現條件見[開發進度與未完成項目](DEVELOPMENT_STATUS.md)。
+評估日期：2026-12-19。目標為桌面版 Chrome 一般安裝通路與 Firefox，保留舊使用者的樣式、設定與適用範圍。本文保留接手時的技術評估，實作進度見下方 rsbuild 遷移方案，瀏覽器驗收待辦。既有缺陷與重現條件見[開發進度與未完成項目](DEVELOPMENT_STATUS.md)。
 
 **可行，建議以 `dev` 為維護基礎，工作量大。** [Chrome 139 起已全面停用 MV2](https://developer.chrome.com/docs/extensions/develop/migrate/mv2-deprecation-timeline)，一般使用者要繼續在 Chrome 使用就必須升級。最需要先證實的三件事是：舊資料能否無損讀取、嚴格內容安全政策下能否正確套用及移除樣式、背景停止再啟動後能否完成編譯與更新。
 
@@ -14,11 +14,11 @@
 
 建議將「恢復既有功能」與「平台相容」分開估工。例如 `remoteUpdate` 下載後沒有儲存，是現有缺口；把四小時計時器改成可喚醒背景的排程，才是 MV3 的工作。兩者都完成後才能交付自動更新。
 
-## WXT 遷移方案
+## rsbuild 遷移方案
 
-**方案已確認。** 以 `dev` 為基礎，直接在 MV3 架構下完成原作者的重構，以 `3.1.2` 作為舊資料與功能相容性的對照。以 WXT 與 Vite 取代 ice.js 和 Webpack，沿用 React、Semi UI 及既有介面設計。
+**方案已確認。** 以 `dev` 為基礎，直接在 MV3 架構下完成原作者的重構，以 `3.1.2` 作為舊資料與功能相容性的對照。以 rsbuild 取代 ice.js 和 Webpack，沿用 React、Semi UI 及既有介面設計。
 
-- 建置：`wxt.config.ts` 管理雙平台 MV3 清單、快捷鍵、圖示及識別資料；以 `src/entrypoints/` 為入口，九套語系由 `public/_locales/` 複製。操作方式見 [README](../README.md#開發與建置)。
+- 建置：`rsbuild.config.ts` 與 `scripts/browser-config/` 管理雙平台 MV3 清單、快捷鍵、圖示及識別資料；以 `src/pages/` 為入口，九套語系由 `locales/` 複製為 `_locales/`。操作方式見 [README](../README.md#開發與建置)。
 - 資料：沿用 `xstyle` 第 4 版的 `styles`，讀取時補齊缺欄，保留原始記錄。偏好優先讀取 `sync.settings`，已有本機設定或無法使用同步儲存時支援 `local.settings`。由擴充套件頁面補回舊 `localStorage` 的缺值，保留原值。管理操作透過單次訊息回應，確認交易完成才通知其他畫面。
 - 網址比對：精準網址、前綴、含子網域的網域與完整正規表示式採聯集，排除條件優先；沿用舊版 `domain ("example.com")` 等含空白的寫法，不支援的頁面不套用。必要測試為舊資料讀取、交易與適用範圍，另由使用者驗收兩端瀏覽器。
 - 編譯：PostCSS 依原始順序切分全域與 `@-moz-document` 片段。接受 CSS、Less、Sass 的 SCSS 語法、xStyle UserStyle 標頭與 JSON。進階選項支援文字、色彩、下拉選單及圖片，保留原始碼供再次編譯。拒絕無法解析的範圍、循環替換與外部編譯器匯入；移除 `cssnano`，不壓縮使用者樣式。
@@ -37,7 +37,7 @@
 
 | 項目             | 建議處理方式                                                                                          | 需要確認的部分                                                                                                                    |
 | ---------------- | ----------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| 擴充套件與建置   | 採用 WXT、Vite、`@wxt-dev/module-react`。由 WXT 管理入口、產生清單並分別建置 Chrome 與 Firefox 套件。 | 取代 `build.config.js` 與 `scripts/webpack/` 的入口、靜態資源及清單處理。React 與 ReactDOM 隨介面打包，移除對外部全域變數的依賴。 |
+| 擴充套件與建置   | 採用 rsbuild、`@rsbuild/plugin-react` 與 `scripts/browser-config/` 清單產生器。由設定管理入口、產生清單並分別建置 Chrome 與 Firefox 套件。 | 取代 `build.config.js` 與 `scripts/webpack/` 的入口、靜態資源及清單處理。React 與 ReactDOM 隨介面打包，移除對外部全域變數的依賴。 |
 | 使用者介面       | 保留 React、ReactDOM、Semi UI、Semi Icons，沿用彈出視窗、樣式清單及語系元件。                         | 選用相容版本一併升級 React、型別與元件庫。驗證表格、開關、深色模式及多語系，不另換 UI 元件庫。                                    |
 | 編輯器與樣式編譯 | 沿用已選用的 CodeMirror 6、PostCSS、Less 與 Sass。                                                    | 已接上編輯器並移除 `cssnano`，仍需在瀏覽器驗證編輯、進階選項與套用效果。                                                          |
 | 資料與語系       | 保留 IndexedDB、瀏覽器的 `storage` 與 `i18n` API。                                                    | 沿用 `xstyle` 資料庫、`settings` 偏好及九套語系；這次框架遷移不另換資料格式或引入資料庫套件。                                     |
@@ -45,37 +45,37 @@
 
 ### 七個既有入口如何移轉
 
-建議將 WXT 的 `srcDir` 設為 `src`，入口集中在 `src/entrypoints/`。入口負責宣告執行環境與啟動時機，既有的畫面、解析與資料存取邏輯可留在原模組。以下左欄名稱對應 `src/pages/` 下的目錄。
+入口集中在 `src/pages/`，既有的畫面、解析與資料存取邏輯留在原模組。以下左欄名稱對應 `src/pages/` 下的目錄。
 
-| 現有入口              | 建議的 WXT 入口或執行位置                | 移轉重點                                                                                                                    |
-| --------------------- | ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| `background`          | `background.ts`                          | 在 `defineBackground` 內同步註冊事件，移開匯入模組時就存取背景頁或 DOM 的操作。兩端共用事件邏輯。                           |
-| `popup`、`options`    | `popup/index.html`、`options/index.html` | 分別掛載既有 React 畫面。統一使用產出的 `popup.html` 與 `options.html`，核對右鍵選單、快捷鍵及新增、編輯連結。              |
-| `inject-apply`        | `apply.content.ts`                       | 在獲授權的頁框於 `document_start` 啟動，通知背景比對網址及套用樣式。                                                        |
-| `inject-install`      | `install.content.ts`                     | 限定支援的安裝網站，保留安裝事件與連結，交由背景驗證下載來源。                                                              |
-| `inject-cloud`        | `cloud.content.ts`                       | 僅在保留雲端登入且完成背景接收流程時，才對指定回呼頁註冊。                                                                  |
+| 現有入口              | 建議的入口或執行位置                      | 移轉重點                                                                                                                    |
+| --------------------- | ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `background`          | `src/pages/background/index.ts`           | 在模組頂層同步註冊事件，移開匯入模組時就存取背景頁或 DOM 的操作。兩端共用事件邏輯。                                         |
+| `popup`、`options`    | `src/pages/popup/index.tsx`、`src/pages/options/index.tsx` | 分別掛載既有 React 畫面，由 rsbuild 產生 `popup.html` 與 `options.html`，核對右鍵選單、快捷鍵及新增、編輯連結。 |
+| `inject-apply`        | `src/pages/content-apply/index.ts`        | 在獲授權的頁框於 `document_start` 啟動，通知背景比對網址及套用樣式。                                                        |
+| `inject-install`      | `src/pages/content-install/index.ts`      | 限定支援的安裝網站，保留安裝事件與連結，交由背景驗證下載來源。                                                              |
+| `inject-cloud`        | `cloud.content.ts`                        | 僅在保留雲端登入且完成背景接收流程時，才對指定回呼頁註冊。                                                                  |
 | `worker-style-parser` | 由背景或擴充套件頁面載入的編譯模組       | 先驗證能否在背景直接編譯；若需頁面環境，再採下文的 Worker 方案。移除對 `/assets/js/worker-style-parser.js` 固定路徑的依賴。 |
 
 ### 建置與驗收
 
-在 `wxt.config.ts` 集中設定共用權限、快捷鍵、語系及各通路識別資料，由入口宣告背景、頁面及內容腳本。將 `src/_locales/` 的語系檔納入 `public/_locales/`，沿用 `public/images/`，核對輸出清單中的實際路徑。僅限指定的 Chrome 同 ID 測試建置使用[原商店公鑰](#各通路身分核對)。
+在 `rsbuild.config.ts` 與 `scripts/browser-config/` 集中設定共用權限、快捷鍵、語系及各通路識別資料，由設定宣告背景、頁面及內容腳本。將 `locales/` 的語系檔複製為 `_locales/`，沿用 `public/images/`，核對輸出清單中的實際路徑。僅限指定的 Chrome 同 ID 測試建置使用[原商店公鑰](#各通路身分核對)。
 
-WXT 預設為桌面版 Firefox 產生 MV2。下列指令明確指定兩端的 MV3 目標。
+下列指令分別建置兩端的 MV3 目標。
 
 ```powershell
-pnpm exec wxt build -b chrome --mv3
-pnpm exec wxt build -b firefox --mv3
+pnpm build:chrome_v3
+pnpm build:firefox_v3
 ```
 
-已用 pnpm 鎖檔安裝並通過型別檢查、ESLint、單元測試和雙平台建置。`pnpm test:build` 檢查一般建置的清單、九套語系及背景啟動，在模擬的 API 和 IndexedDB 上測試 CSS、Less、SCSS、重複匯入及頁框套用與移除。Chrome 同 ID 產物另經公鑰換算核對。Firefox 建置仍提示 AMO 新送審的 `data_collection_permissions` 要求；這次只產生本機載入目錄，未簽署或送審。
+已用 pnpm 鎖檔安裝並通過型別檢查、Biome、單元測試和雙平台建置。`pnpm test:build` 檢查一般建置的清單、九套語系及背景啟動，在模擬的 API 和 IndexedDB 上測試 CSS、Less、SCSS、重複匯入及頁框套用與移除。Chrome 同 ID 產物另經公鑰換算核對。Firefox 建置已宣告 `data_collection_permissions`，未簽署或送審。
 
 實機驗收分成以下三類：
 
 1. **建置遷移**：從鎖檔安裝後，兩個輸出目錄可直接載入，清單均為 MV3。Chrome 使用 `background.service_worker`，Firefox 使用 `background.scripts`。兩端都能顯示 Semi UI 畫面、圖示與翻譯，開發建置不會簽署或上傳。
-2. **MV3 相容性**：檢查既有 `webextension-polyfill` 的非同步訊息回應能否在兩端運作。背景重啟、CSS 套用與移除、複雜樣式編譯、定時更新及舊資料遷移，依下文的[驗收條件](#驗收與決策)逐項測試。WXT 只負責其中的入口與建置設定。
+2. **MV3 相容性**：檢查既有 `webextension-polyfill` 的非同步訊息回應能否在兩端運作。背景重啟、CSS 套用與移除、複雜樣式編譯、定時更新及舊資料遷移，依下文的[驗收條件](#驗收與決策)逐項測試。rsbuild 只負責其中的入口與建置設定。
 3. **原作者未完成的功能**：依[現況盤點](DEVELOPMENT_STATUS.md)修復網址比對與解析，再完成編輯器、管理操作、匯入匯出和更新。雲端同步及 GhostText 是否納入發布，仍需確認服務可用性與發布範圍。
 
-參考：[WXT 與 React](https://wxt.dev/guide/essentials/frontend-frameworks.html)、[入口與輸出路徑](https://wxt.dev/guide/essentials/entrypoints.html)、[清單設定](https://wxt.dev/guide/essentials/config/manifest.html)、[靜態資源](https://wxt.dev/guide/essentials/assets.html)、[瀏覽器及清單版本](https://wxt.dev/guide/essentials/target-different-browsers.html)、[瀏覽器 API 與相容性](https://wxt.dev/guide/essentials/extension-apis.html)。
+參考：[rsbuild 設定](https://rsbuild.dev/config/)、[多環境建置](https://rsbuild.dev/config/environments)、[HTML 入口](https://rsbuild.dev/guide/basic/html-template)、[靜態資源](https://rsbuild.dev/guide/assets/static-assets)、[瀏覽器 API 與相容性](https://developer.mozilla.org/en-US/docs/Mozilla/Add-ons/WebExtensions)。
 
 ## 平台差異與權限
 

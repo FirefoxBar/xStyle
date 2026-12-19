@@ -1,8 +1,9 @@
 node_modules/
-.output/
-.wxt/
 coverage/
 dist/
+dist_*/
+.output/
+.wxt/
 .idea/
 dist-merge/
 .theia/
@@ -42,7 +43,9 @@ Thumbs.db
 
 encrypt
 
-.ice
-.eslintcache
-.vscode
+# Profile
+.rspack-profile-*/
 temp
+manifest.json
+tests/**/config.json
+.workbuddy

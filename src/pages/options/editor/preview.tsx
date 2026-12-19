@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
 import Button from '@douyinfe/semi-ui/lib/es/button';
+import { useEffect, useRef, useState } from 'react';
 import browser, { type Runtime, type Tabs } from 'webextension-polyfill';
 import { canStyle } from '@/share/core/styles';
 import type { BasicStyle } from '@/share/core/types';
@@ -24,9 +24,12 @@ export default function Preview({
   useEffect(() => () => picker.current?.disconnect(), []);
   async function pick() {
     const home = await browser.tabs.getCurrent();
-    const tab = tabs.find((tab) => String(tab.id) === target);
+    const tab = tabs.find(tab => String(tab.id) === target);
     if (!home?.id || !tab?.id) return;
-    const connection = browser.tabs.connect(tab.id, { name: 'pick', frameId: 0 });
+    const connection = browser.tabs.connect(tab.id, {
+      name: 'pick',
+      frameId: 0,
+    });
     picker.current = connection;
     setPicking(true);
     setStatus('');
@@ -35,25 +38,33 @@ export default function Preview({
       setPicking(false);
       setStatus(t('xStyleUnavailableForURL'));
     });
-    connection.onMessage.addListener((data) => {
+    connection.onMessage.addListener(data => {
       picker.current = undefined;
       connection.disconnect();
       setPicking(false);
       const result = data as { selector: string; url: string } | null;
-      if (result) insert(result.selector, limit ? new URL(result.url) : undefined);
-      void activate(home).catch((error) => setStatus(String(error)));
+      if (result)
+        insert(result.selector, limit ? new URL(result.url) : undefined);
+      void activate(home).catch(error => setStatus(String(error)));
     });
     await activate(tab);
   }
   async function activate(tab: Tabs.Tab) {
     await browser.tabs.update(tab.id!, { active: true });
-    if (tab.windowId != null) await browser.windows.update(tab.windowId, { focused: true });
+    if (tab.windowId != null)
+      await browser.windows.update(tab.windowId, { focused: true });
   }
   useEffect(() => {
     async function list() {
-      const pages = (await browser.tabs.query({})).filter((tab) => tab.id != null && canStyle(tab.url));
+      const pages = (await browser.tabs.query({})).filter(
+        tab => tab.id != null && canStyle(tab.url),
+      );
       setTabs(pages);
-      setTarget((current) => (pages.some((tab) => String(tab.id) === current) ? current : String(pages[0]?.id ?? '')));
+      setTarget(current =>
+        pages.some(tab => String(tab.id) === current)
+          ? current
+          : String(pages[0]?.id ?? ''),
+      );
     }
     void list();
     window.addEventListener('focus', list);
@@ -65,7 +76,7 @@ export default function Preview({
       setStatus(t('xStyleUnavailableForURL'));
       setPort(undefined);
     });
-    port.onMessage.addListener((data) => {
+    port.onMessage.addListener(data => {
       const { error, matched } = data as { error?: string; matched: boolean };
       setStatus(error || (matched ? '' : t('previewInactive')));
     });
@@ -76,10 +87,10 @@ export default function Preview({
     let stale = false;
     const timer = setTimeout(() => {
       request({ action: 'preview', style: draft })
-        .then((sections) => {
+        .then(sections => {
           if (!stale) port.postMessage({ id: id ?? 0, sections });
         })
-        .catch((error) => {
+        .catch(error => {
           if (!stale) setStatus(String(error));
         });
     }, 250);
@@ -95,9 +106,9 @@ export default function Preview({
         style={{ maxInlineSize: 'min(55vw, 420px)' }}
         value={target}
         disabled={!!port || picking}
-        onChange={(e) => setTarget(e.target.value)}
+        onChange={e => setTarget(e.target.value)}
       >
-        {tabs.map((tab) => (
+        {tabs.map(tab => (
           <option key={tab.id} value={tab.id}>
             {tab.title} · {tab.url}
           </option>
@@ -108,7 +119,14 @@ export default function Preview({
         disabled={!target && !port}
         onClick={() => {
           setStatus('');
-          setPort(port ? undefined : browser.tabs.connect(Number(target), { name: 'preview', frameId: 0 }));
+          setPort(
+            port
+              ? undefined
+              : browser.tabs.connect(Number(target), {
+                  name: 'preview',
+                  frameId: 0,
+                }),
+          );
         }}
       >
         {t(port ? 'stopPreview' : 'livePreview')}
@@ -121,7 +139,7 @@ export default function Preview({
             picker.current?.disconnect();
             setPicking(false);
           } else
-            void pick().catch((error) => {
+            void pick().catch(error => {
               picker.current?.disconnect();
               setPicking(false);
               setStatus(String(error));
@@ -131,7 +149,12 @@ export default function Preview({
         {t(picking ? 'confirmStop' : 'pickElement')}
       </Button>
       <label>
-        <input type="checkbox" checked={limit} disabled={picking} onChange={(e) => setLimit(e.target.checked)} />
+        <input
+          type="checkbox"
+          checked={limit}
+          disabled={picking}
+          onChange={e => setLimit(e.target.checked)}
+        />
         {t('limitSite')}
       </label>
       <span role="status">{status}</span>

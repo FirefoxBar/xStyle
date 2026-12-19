@@ -1,114 +1,59 @@
-import { readFile, readdir, stat } from 'fs/promises';
-import { join } from 'path';
-import { createHash } from 'crypto';
-import publishRelease from 'publish-release';
-import { extension, path as _path, version } from './config.mjs';
+import { join } from 'node:path';
+import { extension, getDistPath, releasePath, scriptRoot } from './config.mjs';
 
-async function hashFile(filePath) {
-  const buffer = await readFile(filePath);
-  const fsHash = createHash('sha256');
-  fsHash.update(buffer);
-  return fsHash.digest('hex');
-}
-
-function publishReleasePromise(options) {
-  return new Promise((resolve, reject) => {
-    publishRelease(options, (err, release) => {
-      if (err) {
-        reject(err);
-      } else {
-        resolve(release.html_url);
-      }
-    });
-  });
-}
-
-async function publishUpdate(params) {
-  const token = process.env.SERVER_TOKEN;
-  if (!token) {
-    return;
-  }
-  const query = new URLSearchParams(params);
-  query.append('name', 'xstyle');
-  query.append('token', token);
-
-  const resp = await fetch('https://ext.firefoxcn.net/api/update.php?' + query.toString());
-  return await resp.text();
-}
-
-async function main() {
+export const run = async ({ getVersion, readJSON, release }) => {
   if (!extension.github.enable) {
     return;
   }
-  const repo = process.env.GITHUB_REPOSITORY;
-  if (!repo) {
-    console.log('GITHUB_REPOSITORY not found');
-    return;
-  }
-  if (!process.env.GITHUB_TOKEN) {
-    console.log('GITHUB_TOKEN not found');
+
+  const tagName = process.env.INPUT_RELEASE_TAG || process.env.GITHUB_REF_NAME;
+  if (!tagName) {
     return;
   }
 
-  const assets = [];
+  const browserConfig = await readJSON(
+    join(scriptRoot, 'browser-config/browser.config.json'),
+  );
+  const browserList = Object.keys(browserConfig);
 
-  const dirContent = await readdir(_path.release);
-  for (const file of dirContent) {
-    if (!file.endsWith('.xpi') && !file.endsWith('.crx')) {
-      continue;
-    }
-    const fullPath = join(_path.release, file);
-    const idFilePath = join(_path.release, file + '-id.txt');
-    const statResult = await stat(fullPath);
-    if (statResult.isFile()) {
-      const fileHash = await hashFile(fullPath);
-      const id = await readFile(idFilePath, {
-        encoding: 'utf8',
-      });
-      assets.push({
-        id,
-        name: file,
-        path: fullPath,
-        hash: fileHash,
-      });
+  let version = '';
+  for (const browser of browserList) {
+    const path = getDistPath(browser);
+    try {
+      version = await getVersion(path);
+      console.log(`Get version from ${path}`);
+      break;
+    } catch (_) {
+      // ignore
     }
   }
 
-  // Get git names
-  const gitName = repo.split('/');
-  const tagName = process.env.GITHUB_REF_NAME;
-  await publishReleasePromise({
-    token: process.env.GITHUB_TOKEN,
-    owner: gitName[0],
-    repo: gitName[1],
-    tag: tagName,
-    name: version,
-    notes: assets.map(item => `> ${item.name} SHA256: ${item.hash} \n`).join('\n'),
-    draft: false,
-    prerelease: false,
-    reuseRelease: false,
-    reuseDraftOnly: false,
-    skipAssetsCheck: false,
-    skipDuplicatedAssets: false,
-    skipIfPublished: true,
-    editRelease: false,
-    deleteEmptyTag: false,
-    assets: assets.map(item => item.path),
+  if (!version) {
+    console.log('version not found');
+    return;
+  }
+
+  return await release({
+    ghApi: process.env.GITHUB_API_URL,
+    ghRepo: process.env.GITHUB_REPOSITORY,
+    ghToken: process.env.GITHUB_TOKEN,
+    ghAppId: process.env.GITHUB_APP_ID,
+    ghAppPrivateKey: process.env.GITHUB_APP_PRIVATE_KEY,
+    version,
+    browserConfig,
+    tagName,
+    releasePath,
+    extName: 'xstyle',
+    getDescription: ({ current }) => {
+      const desc = '> Manifest V3 build for Chrome and Firefox.';
+      if (typeof current === 'object' && current.body) {
+        if (current.body.includes(desc)) {
+          return;
+        } else {
+          return `${current.body}\n\n${desc}`;
+        }
+      }
+      return desc;
+    },
   });
-
-  // update "update info" file
-  for (const it of assets) {
-    const url = `https://github.com/${repo}/releases/download/${tagName}/${it.name}`;
-    const browser = it.name.endsWith('.xpi') ? 'gecko' : 'chrome';
-    const result = await publishUpdate({
-      id: it.id,
-      ver: version,
-      url,
-      browser,
-      hash: it.hash,
-    });
-    console.log('Publish update info ', it.name, result);
-  }
-}
-
-main();
+};

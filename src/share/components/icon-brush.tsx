@@ -1,8 +1,12 @@
-/* eslint max-len: 0 */
-import React from 'react';
-
 const IconBrush = () => (
-  <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="https://www.w3.org/2000/svg">
+  <svg
+    width="16"
+    height="16"
+    viewBox="0 0 16 16"
+    fill="none"
+    xmlns="https://www.w3.org/2000/svg"
+  >
+    <title>Brush</title>
     <path
       fillRule="evenodd"
       clipRule="evenodd"

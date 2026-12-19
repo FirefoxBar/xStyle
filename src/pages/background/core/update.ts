@@ -7,24 +7,37 @@ import { download, remoteUrl } from './remote';
 export async function load(value: string) {
   const url = remoteUrl(value);
   const origins = [`${url.protocol}//${url.hostname}/*`];
-  if (!(await browser.permissions.contains({ origins }))) throw new Error(`缺少網站權限：${url.origin}`);
-  const response = await fetch(url, { credentials: 'omit', redirect: 'error', signal: AbortSignal.timeout(20000) });
+  if (!(await browser.permissions.contains({ origins })))
+    throw new Error(`缺少網站權限：${url.origin}`);
+  const response = await fetch(url, {
+    credentials: 'omit',
+    redirect: 'error',
+    signal: AbortSignal.timeout(20000),
+  });
   if (!response.ok) throw new Error(`${url.origin}：HTTP ${response.status}`);
   return response.text();
 }
 
 export async function check(id: number, automatic = false) {
-  const old = (await stylesTransaction()).find((style) => style.id === id);
+  const old = (await stylesTransaction()).find(style => style.id === id);
   if (!old?.updateUrl || (automatic && !old.autoUpdate)) return;
-  const next = await download({ code: old.updateUrl, url: old.url, md5Url: old.md5Url, name: old.name }, load, old);
+  const next = await download(
+    { code: old.updateUrl, url: old.url, md5Url: old.md5Url, name: old.name },
+    load,
+    old,
+  );
   if (next) return { old, next };
 }
 
-export async function update({ old, next }: Comparison, changed: () => void, automatic = false) {
+export async function update(
+  { old, next }: Comparison,
+  changed: () => void,
+  automatic = false,
+) {
   const { id } = old;
   let updated = false;
   await replaceStyles(
-    (styles) => [styles.find((style) => style.id === id)],
+    styles => [styles.find(style => style.id === id)],
     (store, [current]) => {
       if (
         !current ||
@@ -34,7 +47,13 @@ export async function update({ old, next }: Comparison, changed: () => void, aut
       )
         throw new Error(`更新期間樣式已變更：${old.name}`);
       if (automatic && !current.autoUpdate) return;
-      store.put({ ...current, ...next, id, enabled: current.enabled, autoUpdate: current.autoUpdate });
+      store.put({
+        ...current,
+        ...next,
+        id,
+        enabled: current.enabled,
+        autoUpdate: current.autoUpdate,
+      });
       updated = true;
     },
   );
@@ -54,7 +73,10 @@ export async function schedule() {
     return;
   }
   if (!(await browser.alarms.get(periodic)))
-    browser.alarms.create(periodic, { delayInMinutes: 1, periodInMinutes: 240 });
+    browser.alarms.create(periodic, {
+      delayInMinutes: 1,
+      periodInMinutes: 240,
+    });
   if ((await browser.storage.local.get('pendingUpdates')).pendingUpdates)
     browser.alarms.create(resume, { delayInMinutes: 1 });
 }
@@ -77,8 +99,8 @@ export async function runUpdates(name: string, changed: () => void) {
     }
     while (ids.length && (await preferences())['auto-update']) {
       await check(ids[0]!, true)
-        .then((result) => result && update(result, changed, true))
-        .catch((error) => console.warn(`xStyle：樣式 ${ids[0]} 更新失敗`, error));
+        .then(result => result && update(result, changed, true))
+        .catch(error => console.warn(`xStyle：樣式 ${ids[0]} 更新失敗`, error));
       ids.shift();
       await browser.storage.local.set({ pendingUpdates: ids });
     }

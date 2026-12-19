@@ -1,8 +1,8 @@
+import type { Extension } from '@codemirror/state';
 import Button from '@douyinfe/semi-ui/lib/es/button';
 import CodeMirror from '@uiw/react-codemirror';
-import type { Extension } from '@codemirror/state';
 import { report } from '@/share/components/semi-locale';
-import type { BasicStyle, AdvancedItem } from '@/share/core/types';
+import type { AdvancedItem, BasicStyle } from '@/share/core/types';
 import { t } from '@/share/pages/api';
 
 type Advanced = BasicStyle['advanced'];
@@ -15,11 +15,21 @@ function nextKey(values: object) {
 
 function rename<T>(values: Record<string, T>, key: string, name?: string) {
   return Object.fromEntries(
-    Object.entries(values).flatMap(([k, v]) => (k !== key ? [[k, v]] : name ? [[name, v]] : [])),
+    Object.entries(values).flatMap(([k, v]) =>
+      k !== key ? [[k, v]] : name ? [[name, v]] : [],
+    ),
   );
 }
 
-function KeyInput({ name, values, update }: { name: string; values: object; update: (name: string) => void }) {
+function KeyInput({
+  name,
+  values,
+  update,
+}: {
+  name: string;
+  values: object;
+  update: (name: string) => void;
+}) {
   return (
     <label>
       {t('advancedName')}{' '}
@@ -29,11 +39,14 @@ function KeyInput({ name, values, update }: { name: string; values: object; upda
         defaultValue={name}
         onInput={({ currentTarget: input }) =>
           input.setCustomValidity(
-            input.value !== name && Object.hasOwn(values, input.value) ? `${t('advancedName')}：${input.value}` : '',
+            input.value !== name && Object.hasOwn(values, input.value)
+              ? `${t('advancedName')}：${input.value}`
+              : '',
           )
         }
         onBlur={({ target }) => {
-          if (target.value !== name && target.reportValidity()) update(target.value);
+          if (target.value !== name && target.reportValidity())
+            update(target.value);
         }}
       />
     </label>
@@ -48,8 +61,12 @@ interface Props {
   theme: 'dark' | 'light' | Extension;
 }
 
-export function AdvancedValues({ advanced: { item, saved }, change }: Pick<Props, 'advanced' | 'change'>) {
-  const set = (key: string, value: string) => change({ item, saved: { ...saved, [key]: value } });
+export function AdvancedValues({
+  advanced: { item, saved },
+  change,
+}: Pick<Props, 'advanced' | 'change'>) {
+  const set = (key: string, value: string) =>
+    change({ item, saved: { ...saved, [key]: value } });
   return (
     <>
       {Object.keys(item).length > 0 && (
@@ -68,15 +85,19 @@ export function AdvancedValues({ advanced: { item, saved }, change }: Pick<Props
                     <label>
                       {field.title}{' '}
                       <select
-                        value={Object.hasOwn(field.option, current) ? current : ''}
-                        onChange={(e) => set(key, e.target.value)}
+                        value={
+                          Object.hasOwn(field.option, current) ? current : ''
+                        }
+                        onChange={e => set(key, e.target.value)}
                       >
                         {Object.entries(field.option).map(([name, o]) => (
                           <option value={name} key={name}>
                             {o.title}
                           </option>
                         ))}
-                        {field.type === 'image' && <option value="">{t('advancedEnterURL')}</option>}
+                        {field.type === 'image' && (
+                          <option value="">{t('advancedEnterURL')}</option>
+                        )}
                       </select>
                     </label>
                     {field.type === 'image' && (
@@ -86,7 +107,7 @@ export function AdvancedValues({ advanced: { item, saved }, change }: Pick<Props
                             aria-label={t('advancedEnterURL')}
                             required
                             value={current}
-                            onChange={(e) => set(key, e.target.value)}
+                            onChange={e => set(key, e.target.value)}
                           />
                         )}
                         <label>
@@ -94,11 +115,12 @@ export function AdvancedValues({ advanced: { item, saved }, change }: Pick<Props
                           <input
                             type="file"
                             accept="image/*"
-                            onChange={(e) => {
+                            onChange={e => {
                               const file = e.target.files?.[0];
                               if (!file) return;
                               const reader = new FileReader();
-                              reader.onload = () => set(key, String(reader.result));
+                              reader.onload = () =>
+                                set(key, String(reader.result));
                               reader.onerror = () => report(reader.error);
                               reader.readAsDataURL(file);
                             }}
@@ -116,7 +138,7 @@ export function AdvancedValues({ advanced: { item, saved }, change }: Pick<Props
                       max={field.numeric?.max ?? undefined}
                       step={field.numeric?.step ?? undefined}
                       value={current}
-                      onChange={(e) => set(key, e.target.value)}
+                      onChange={e => set(key, e.target.value)}
                     />
                     {field.numeric && (
                       <output>
@@ -127,8 +149,10 @@ export function AdvancedValues({ advanced: { item, saved }, change }: Pick<Props
                     {field.type === 'color' && (
                       <input
                         type="color"
-                        value={/^#[\da-f]{6}$/i.test(current) ? current : '#000000'}
-                        onChange={(e) => set(key, e.target.value)}
+                        value={
+                          /^#[\da-f]{6}$/i.test(current) ? current : '#000000'
+                        }
+                        onChange={e => set(key, e.target.value)}
                       />
                     )}
                   </label>
@@ -149,9 +173,16 @@ export function AdvancedValues({ advanced: { item, saved }, change }: Pick<Props
   );
 }
 
-export default function AdvancedOptions({ advanced: { item, saved }, change, limit, extensions, theme }: Props) {
+export default function AdvancedOptions({
+  advanced: { item, saved },
+  change,
+  limit,
+  extensions,
+  theme,
+}: Props) {
   const count = Object.values(item).reduce(
-    (n, field) => n + (field.type === 'dropdown' ? Object.keys(field.option).length : 0),
+    (n, field) =>
+      n + (field.type === 'dropdown' ? Object.keys(field.option).length : 0),
     0,
   );
   function add(type: AdvancedItem['type']) {
@@ -159,7 +190,11 @@ export default function AdvancedOptions({ advanced: { item, saved }, change, lim
     const field: AdvancedItem =
       type === 'text' || type === 'color'
         ? { type, title: name, default: type === 'color' ? '#000000' : '' }
-        : { type, title: name, option: { item1: { title: 'item1', value: '' } } };
+        : {
+            type,
+            title: name,
+            option: { item1: { title: 'item1', value: '' } },
+          };
     change({ item: { ...item, [name]: field }, saved });
   }
   return (
@@ -179,11 +214,20 @@ export default function AdvancedOptions({ advanced: { item, saved }, change, lim
                 <KeyInput
                   name={key}
                   values={item}
-                  update={(name) => change({ item: rename(item, key, name), saved: rename(saved, key, name) })}
+                  update={name =>
+                    change({
+                      item: rename(item, key, name),
+                      saved: rename(saved, key, name),
+                    })
+                  }
                 />
                 <label>
                   {t('advancedDisplayName')}{' '}
-                  <input required value={field.title} onChange={(e) => put({ ...field, title: e.target.value })} />
+                  <input
+                    required
+                    value={field.title}
+                    onChange={e => put({ ...field, title: e.target.value })}
+                  />
                 </label>
                 {'default' in field && (
                   <label>
@@ -191,10 +235,12 @@ export default function AdvancedOptions({ advanced: { item, saved }, change, lim
                     <input
                       required={field.type === 'color'}
                       value={field.default}
-                      onChange={(e) =>
+                      onChange={e =>
                         put(
                           { ...field, default: e.target.value },
-                          saved[key] === field.default ? rename(saved, key) : saved,
+                          saved[key] === field.default
+                            ? rename(saved, key)
+                            : saved,
                         )
                       }
                     />
@@ -203,7 +249,12 @@ export default function AdvancedOptions({ advanced: { item, saved }, change, lim
                 <Button
                   htmlType="button"
                   type="danger"
-                  onClick={() => change({ item: rename(item, key), saved: rename(saved, key) })}
+                  onClick={() =>
+                    change({
+                      item: rename(item, key),
+                      saved: rename(saved, key),
+                    })
+                  }
                 >
                   {t('advancedDelete')}
                 </Button>
@@ -211,22 +262,37 @@ export default function AdvancedOptions({ advanced: { item, saved }, change, lim
               {'option' in field && (
                 <>
                   {Object.entries(field.option).map(([name, o]) => {
-                    const replace = (value: typeof o) => put({ ...field, option: { ...field.option, [name]: value } });
+                    const replace = (value: typeof o) =>
+                      put({
+                        ...field,
+                        option: { ...field.option, [name]: value },
+                      });
                     return (
                       <div className="tools" key={name}>
                         <KeyInput
                           name={name}
                           values={field.option}
-                          update={(next) =>
+                          update={next =>
                             put(
-                              { ...field, option: rename(field.option, name, next) },
-                              saved[key] === name ? { ...saved, [key]: next } : saved,
+                              {
+                                ...field,
+                                option: rename(field.option, name, next),
+                              },
+                              saved[key] === name
+                                ? { ...saved, [key]: next }
+                                : saved,
                             )
                           }
                         />
                         <label>
                           {t('advancedDisplayName')}{' '}
-                          <input required value={o.title} onChange={(e) => replace({ ...o, title: e.target.value })} />
+                          <input
+                            required
+                            value={o.title}
+                            onChange={e =>
+                              replace({ ...o, title: e.target.value })
+                            }
+                          />
                         </label>
                         {field.type === 'dropdown' && count <= limit ? (
                           <CodeMirror
@@ -235,12 +301,17 @@ export default function AdvancedOptions({ advanced: { item, saved }, change, lim
                             extensions={extensions}
                             theme={theme}
                             value={o.value}
-                            onChange={(value) => replace({ ...o, value })}
+                            onChange={value => replace({ ...o, value })}
                           />
                         ) : (
                           <label>
                             {t('sectionCode')}{' '}
-                            <textarea value={o.value} onChange={(e) => replace({ ...o, value: e.target.value })} />
+                            <textarea
+                              value={o.value}
+                              onChange={e =>
+                                replace({ ...o, value: e.target.value })
+                              }
+                            />
                           </label>
                         )}
                         <Button
@@ -262,7 +333,13 @@ export default function AdvancedOptions({ advanced: { item, saved }, change, lim
                     htmlType="button"
                     onClick={() => {
                       const name = nextKey(field.option);
-                      put({ ...field, option: { ...field.option, [name]: { title: name, value: '' } } });
+                      put({
+                        ...field,
+                        option: {
+                          ...field.option,
+                          [name]: { title: name, value: '' },
+                        },
+                      });
                     }}
                   >
                     {t('advancedAdd')}
@@ -273,7 +350,7 @@ export default function AdvancedOptions({ advanced: { item, saved }, change, lim
           );
         })}
         <div className="tools">
-          {(['text', 'color', 'dropdown', 'image'] as const).map((type) => (
+          {(['text', 'color', 'dropdown', 'image'] as const).map(type => (
             <Button key={type} htmlType="button" onClick={() => add(type)}>
               {t(`advancedAdd${type[0]!.toUpperCase() + type.slice(1)}`)}
             </Button>
