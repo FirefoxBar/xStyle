@@ -9,6 +9,51 @@ import { defaults } from '../src/share/core/types';
 import { palettes } from '../src/pages/options/editor/palettes';
 import { editorTheme } from '../src/pages/options/editor/theme';
 import { issues, beautify } from '../src/pages/options/editor/tools';
+import { rebind, shortcutKey, shortcuts } from '../src/pages/options/editor/shortcuts';
+
+test('快捷鍵依平台及鍵盤配置分開，改鍵或重設都會檢查衝突', () => {
+  const base = shortcuts(defaults, false);
+  const row = (id: string, bindings = base) => bindings.rows.find((item) => item.id === id)!;
+  assert.deepEqual(row('styleBeautify').keys, []);
+  assert.equal(rebind(base, row('styleBeautify'), 'Ctrl+J').conflict, 'editGotoLine');
+  const custom = rebind(base, row('editGotoLine'), 'F6').next!;
+  const settings = { ...defaults, 'editor.shortcuts': { [base.profile]: custom } };
+  const changed = shortcuts(settings, false);
+  assert.deepEqual(row('editGotoLine', changed).keys, ['F6']);
+  assert.equal(rebind(changed, row('save'), 'F6').conflict, 'editGotoLine');
+  assert.deepEqual(rebind(changed, row('editGotoLine')).next, {});
+  const reassigned = rebind(changed, row('styleBeautify'), 'Ctrl+J').next!;
+  const current = shortcuts({ ...defaults, 'editor.shortcuts': { [base.profile]: reassigned } }, false);
+  assert.equal(rebind(current, row('editGotoLine')).conflict, 'styleBeautify');
+  assert.deepEqual(row('styleBeautify', current).keys, ['Ctrl+J']);
+  assert.deepEqual(row('editGotoLine', shortcuts(settings, true)).keys, ['Cmd+G', 'Cmd+J', 'Cmd+Alt+G']);
+  const sublime = shortcuts({ ...settings, 'editor.keyMap': 'sublime' }, false);
+  assert.deepEqual(row('editGotoLine', sublime).keys, ['Ctrl+G', 'Ctrl+Alt+G']);
+  assert.equal(rebind(sublime, row('save'), 'Ctrl+Shift+D').conflict, 'copyLineDown');
+  assert.deepEqual(defaults['editor.shortcuts'], {});
+});
+
+test('錄製與執行使用相同按鍵名稱，保留一般輸入、剪貼簿與鍵盤導覽', () => {
+  const event = {
+    key: 's',
+    code: 'KeyS',
+    ctrlKey: true,
+    metaKey: false,
+    altKey: false,
+    shiftKey: false,
+    isComposing: false,
+    getModifierState: () => false,
+  };
+  assert.equal(shortcutKey(event), 'Ctrl+S');
+  assert.equal(shortcutKey({ ...event, ctrlKey: false, metaKey: true }), 'Cmd+S');
+  assert.equal(shortcutKey({ ...event, key: '?', code: 'Slash', shiftKey: true }), 'Ctrl+Shift+/');
+  assert.equal(shortcutKey({ ...event, key: 'F6', code: 'F6', ctrlKey: false }), 'F6');
+  for (const key of ['Control', 'Escape', 'Tab', 'v', 'x', 'c', 'a'])
+    assert.equal(shortcutKey({ ...event, key }), undefined);
+  assert.equal(shortcutKey({ ...event, ctrlKey: false }), undefined);
+  assert.equal(shortcutKey({ ...event, isComposing: true }), undefined);
+  assert.equal(shortcutKey({ ...event, getModifierState: () => true }), undefined);
+});
 
 test('編輯器沿用舊主題，僅預設和未知值跟隨介面', () => {
   for (const dark of [true, false]) {

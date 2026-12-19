@@ -44,6 +44,7 @@ export const defaults = {
   'editor.indentWithTabs': false,
   'editor.smartIndent': true,
   'editor.keyMap': 'default',
+  'editor.shortcuts': {} as Record<string, Record<string, string>>,
   'editor.theme': 'default',
   'editor.initAdvanced': 20,
   'editor.lintDelay': 500,

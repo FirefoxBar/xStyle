@@ -53,8 +53,14 @@ for (const platform of ['chrome', 'firefox']) {
       onAlarm: { addListener: (listener: typeof alarm) => (alarm = listener) },
       clear: (name: string) => (cleared = name),
     };
+    let stored = { settings: { 'auto-update': true } };
     const storage = {
-      sync: { get: async () => ({ settings: { 'auto-update': true } }) },
+      sync: {
+        get: async () => stored,
+        set: async (value: typeof stored) => {
+          stored = value;
+        },
+      },
       local: {
         get: async () => ({ pendingUpdates: pending }),
         remove: async (key: string) => {
@@ -107,6 +113,11 @@ for (const platform of ['chrome', 'firefox']) {
     const denied = await handle({ action: 'list' }, frame);
     assert.equal(denied.ok, false);
     assert.equal(denied.error, '僅限擴充套件頁面');
+    const profile = { 'Ctrl:default': { styleBeautify: 'F6' } };
+    await send({ action: 'settings', patch: { 'editor.shortcuts': profile } });
+    const { settings } = (await send({ action: 'list' })) as Snapshot;
+    assert.deepEqual(settings['editor.shortcuts'], profile);
+    assert.equal(settings['auto-update'], true);
     await alarm({ name: 'resumeUpdates' });
     assert.equal(pending, undefined);
     assert.equal(cleared, 'resumeUpdates');
