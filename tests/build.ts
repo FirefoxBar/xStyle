@@ -143,6 +143,15 @@ for (const platform of ['chrome', 'firefox']) {
     assert.equal(styles.length, 3);
     const result = (await send({ action: 'apply', html: true, applied: [] })) as { applied: Applied[] };
     assert.equal(injected.length, 3);
+    const sections = (await send({
+      action: 'preview',
+      style: { ...styles[0]!, code: 'body{color:blue}' },
+    })) as BasicStyle['sections'];
+    await send({ action: 'apply', html: true, applied: result.applied, preview: { id: styles[0]!.id, sections } });
+    assert.equal(injected.length, 3);
+    assert.match(injected[0]!, /blue/);
+    await send({ action: 'apply', html: true, applied: result.applied });
+    assert.match(injected[0]!, /red/);
     for (const { id } of styles) await send({ action: 'remove', id });
     await send({ action: 'apply', html: true, applied: result.applied });
     assert.equal(injected.length, 0);
@@ -195,5 +204,9 @@ for (const platform of ['chrome', 'firefox']) {
       styles[0]!.name,
     );
     assert.equal((await handle({ action: 'restore', key: 4, deleted: true }, page)).ok, false);
+    const old = restored[0]!;
+    const comparison = { old, next: { ...old, code: 'b{}', lastModified: old.lastModified + 1 } };
+    assert.equal(await send({ action: 'update', comparison }), true);
+    assert.equal((await handle({ action: 'update', comparison }, page)).ok, false);
   });
 }
