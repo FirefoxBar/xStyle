@@ -31,6 +31,17 @@ test('下載更新保留名稱、設定和來源，未變動時略過，拒絕�
   assert.equal(old.code, 'body{color:red}');
 });
 
+test('舊樣式更新允許尾端逗號，仍保留網域與排除條件並拒絕空項目', async () => {
+  const source = { code: 'https://example.org/style.css' };
+  const old = { ...(await download(source, async () => 'body{color:red}'))!, id: 1 };
+  const load = (scope: string) => download(source, async () => `@-moz-document ${scope} \n{body{color:blue}}`, old);
+  const next = await load('domain("a.example"),\ndomain("b.example"), exclude(".*private"),');
+  assert.deepEqual(next?.sections[0]?.domains, ['a.example', 'b.example']);
+  assert.deepEqual(next?.sections[0]?.exclude, ['.*private']);
+  for (const invalid of [',', 'domain("")', 'domain("a.example"),,', 'domain("a.example"), unknown("b")'])
+    await assert.rejects(load(invalid), /樣式範圍/);
+});
+
 test('userstyles.org 的中文選項沿用舊版鍵名與已儲存的值', async () => {
   const source = { code: 'https://userstyles.org/styles/1.css', md5Url: 'https://update.userstyles.org/1.md5' };
   const json = JSON.stringify({

@@ -104,7 +104,9 @@ for (const platform of ['chrome', 'firefox']) {
       assert.ok(result.ok, result.error);
       return result.value;
     }
-    assert.equal((await handle({ action: 'list' }, frame)).ok, false);
+    const denied = await handle({ action: 'list' }, frame);
+    assert.equal(denied.ok, false);
+    assert.equal(denied.error, '僅限擴充套件頁面');
     await alarm({ name: 'resumeUpdates' });
     assert.equal(pending, undefined);
     assert.equal(cleared, 'resumeUpdates');
