@@ -64,6 +64,7 @@ function Preferences({ settings }: { settings: Settings }) {
         [
           ['editor.tabSize', 'cm_tabSize', 1, 16],
           ['editor.fontSize', 'fontSize', 8, 64],
+          ['editor.gt.port', 'GT_port', 1, 65535],
         ] as const
       ).map(([key, label, min, max]) => (
         <label className="row" key={key}>
