@@ -50,13 +50,15 @@ type Result<T> = T extends FrameRequest
         ? Snapshot
         : T extends { action: 'save' }
           ? number
-          : T extends { action: 'download' }
-            ? BasicStyle
-            : T extends { action: 'update' | 'usoInstalled' }
-              ? boolean
-              : T extends { action: 'parse' }
-                ? BasicStyle[]
-                : void;
+          : T extends { action: 'import' }
+            ? number[]
+            : T extends { action: 'download' }
+              ? BasicStyle
+              : T extends { action: 'update' | 'usoInstalled' }
+                ? boolean
+                : T extends { action: 'parse' }
+                  ? BasicStyle[]
+                  : undefined;
 
 export async function request<
   T extends Management | FrameRequest | InstallRequest,

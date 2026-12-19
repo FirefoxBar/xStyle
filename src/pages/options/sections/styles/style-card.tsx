@@ -264,9 +264,7 @@ function StyleCard({
                 theme="light"
                 type="tertiary"
                 icon={<IconSetting />}
-                onClick={() =>
-                  location.assign(`?action=edit&id=${id}#advanced`)
-                }
+                onClick={() => location.assign(`?action=advanced&id=${id}`)}
               >
                 {t('advancedTitle')}
               </Button>

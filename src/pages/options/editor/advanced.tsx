@@ -85,12 +85,13 @@ interface Props {
 export function AdvancedValues({
   advanced: { item, saved },
   change,
-}: Pick<Props, 'advanced' | 'change'>) {
+  id,
+}: Pick<Props, 'advanced' | 'change'> & { id?: string }) {
   const set = (key: string, value: string) =>
     change({ item, saved: { ...saved, [key]: value } });
   if (!Object.keys(item).length) return null;
   return (
-    <div id="advanced" className="stack" style={{ gap: 10 }}>
+    <div id={id} className="stack" style={{ gap: 10 }}>
       {Object.entries(item).map(([key, field]) => {
         const current = Object.hasOwn(saved, key)
           ? saved[key]!
@@ -203,11 +204,6 @@ export default function AdvancedOptions({
   extensions,
   theme,
 }: Props) {
-  const count = Object.values(item).reduce(
-    (n, field) =>
-      n + (field.type === 'dropdown' ? Object.keys(field.option).length : 0),
-    0,
-  );
   function add(type: AdvancedItem['type']) {
     const name = nextKey(item);
     const field: AdvancedItem =
@@ -222,7 +218,6 @@ export default function AdvancedOptions({
   }
   return (
     <div className="stack" style={{ gap: 12 }}>
-      <AdvancedValues advanced={{ item, saved }} change={change} />
       <div className="advanced-defs">
         {Object.entries(item).map(([key, field]) => {
           const put = (next: AdvancedItem, selection = saved) =>
@@ -319,7 +314,8 @@ export default function AdvancedOptions({
                             onChange={title => replace({ ...o, title })}
                           />
                         </AdvField>
-                        {field.type === 'dropdown' && count <= limit ? (
+                        {field.type === 'dropdown' &&
+                        Object.keys(item).length <= limit ? (
                           <div className="adv-field adv-field-code">
                             <span className="adv-label">
                               {t('sectionCode')}

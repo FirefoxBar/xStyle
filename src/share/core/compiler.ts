@@ -173,10 +173,11 @@ export async function compile(
   const item = Object.keys(items).length
     ? items
     : (options.advanced?.item ?? {});
-  const saved = { ...options.advanced?.saved };
+  const previous = options.advanced?.saved ?? {};
+  const saved: Record<string, string> = {};
   const values = new Map<string, string>();
   for (const [key, field] of Object.entries(item)) {
-    const preferred = Object.hasOwn(saved, key) ? saved[key] : undefined;
+    const preferred = Object.hasOwn(previous, key) ? previous[key] : undefined;
     if ('default' in field) {
       saved[key] = preferred ?? field.default;
       if (field.numeric) {

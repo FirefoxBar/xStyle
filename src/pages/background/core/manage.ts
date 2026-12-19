@@ -51,17 +51,19 @@ export async function manage(message: Management, changed: () => void) {
       const batch = await Promise.all(
         message.styles.map(s => parseStyleJSON(s)),
       );
+      const writes: IDBRequest<IDBValidKey>[] = [];
       await replaceStyles(
         styles => matchImports(batch, styles),
         (store, matches) => {
           for (const [index, style] of batch.entries()) {
             const existing = matches[index];
-            if (existing) store.put({ ...style, id: existing.id });
-            else store.add(style);
+            if (existing) writes.push(store.put({ ...style, id: existing.id }));
+            else writes.push(store.add(style));
           }
         },
       );
-      break;
+      changed();
+      return writes.map(write => Number(write.result));
     }
     case 'save': {
       const style = await parseStyleJSON({

@@ -699,20 +699,30 @@ export default function Editor({
             </div>
             {(!isUserCssStyle || hasAdvanced) && (
               <Collapse defaultActiveKey={['advanced']}>
-                <Collapse.Panel header={t('advancedTitle')} itemKey="advanced">
+                <Collapse.Panel
+                  header={
+                    isUserCssStyle
+                      ? t('advancedTitle')
+                      : t('advancedSectionCode')
+                  }
+                  itemKey="advanced"
+                >
                   {isUserCssStyle ? (
                     <AdvancedValues
+                      id="advanced"
                       advanced={draft.advanced}
                       change={advanced => change({ advanced })}
                     />
                   ) : (
-                    <AdvancedOptions
-                      advanced={draft.advanced}
-                      change={advanced => change({ advanced })}
-                      limit={settings['editor.initAdvanced']}
-                      extensions={extensions}
-                      theme={theme}
-                    />
+                    <div id="advanced">
+                      <AdvancedOptions
+                        advanced={draft.advanced}
+                        change={advanced => change({ advanced })}
+                        limit={settings['editor.initAdvanced']}
+                        extensions={extensions}
+                        theme={theme}
+                      />
+                    </div>
                   )}
                 </Collapse.Panel>
               </Collapse>

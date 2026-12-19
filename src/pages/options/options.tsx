@@ -22,6 +22,7 @@ import {
   t,
 } from '@/share/pages/api';
 import Recovery from './recovery';
+import AdvancedSheet from './sections/advanced';
 import Backup from './sections/backup';
 import InstallSheet from './sections/install';
 import OptionsSection from './sections/options';
@@ -54,6 +55,7 @@ function Manage({ data, dark }: { data: Snapshot; dark: boolean }) {
   );
   const [draftWork, setDraftWork] = useState<Draft | null>();
   const [installOpen, setInstallOpen] = useState(action === 'install');
+  const [showAdvanced, setShowAdvanced] = useState(action === 'advanced');
   const [step, setStep] = useState<'download' | 'confirm'>(
     action === 'install' ? 'download' : 'confirm',
   );
@@ -115,6 +117,11 @@ function Manage({ data, dark }: { data: Snapshot; dark: boolean }) {
     setBusy(false);
   }
 
+  function closeAdvanced() {
+    if (action === 'advanced') history.replaceState(null, '', 'options.html');
+    setShowAdvanced(false);
+  }
+
   async function preview(files?: File[]) {
     setBusy(true);
     try {
@@ -164,7 +171,18 @@ function Manage({ data, dark }: { data: Snapshot; dark: boolean }) {
           void browser.tabs
             .sendMessage(from, 'installed', { frameId: 0 })
             .catch(() => {});
-      } else await request({ action: 'import', styles: batch });
+      } else {
+        const ids = await request({ action: 'import', styles: batch });
+        if (
+          ids.length === 1 &&
+          Object.keys(batch[0]?.advanced.item ?? {}).length > 0
+        ) {
+          Toast.success(t('saveComplete'));
+          closeInstall();
+          location.assign(`?action=advanced&id=${ids[0]}`);
+          return;
+        }
+      }
       Toast.success(t('saveComplete'));
       closeInstall();
     } catch (reason) {
@@ -301,6 +319,13 @@ function Manage({ data, dark }: { data: Snapshot; dark: boolean }) {
           }}
         />
         {renderEditor()}
+        {showAdvanced && (
+          <AdvancedSheet
+            key={params.get('id') ?? ''}
+            style={data.styles.find(s => s.id === Number(params.get('id')))}
+            onClose={closeAdvanced}
+          />
+        )}
         <InstallSheet
           visible={installOpen}
           step={step}
