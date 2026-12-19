@@ -1,6 +1,7 @@
-import Button from '@douyinfe/semi-ui/lib/es/button';
+import { IconEdit, IconPlay, IconStop } from '@douyinfe/semi-icons';
 import { useEffect, useRef, useState } from 'react';
 import browser, { type Runtime, type Tabs } from 'webextension-polyfill';
+import { Button, Checkbox, Select, Typography } from '@/share/components/ui';
 import { canStyle } from '@/share/core/styles';
 import type { BasicStyle } from '@/share/core/types';
 import { request, t } from '@/share/pages/api';
@@ -101,21 +102,22 @@ export default function Preview({
   }, [port, draft, id]);
   return (
     <div className="tools">
-      <select
+      <Select
         aria-label={t('targetTab')}
-        style={{ maxInlineSize: 'min(55vw, 420px)' }}
+        style={{ width: 'min(55vw, 420px)', minWidth: 200 }}
         value={target}
         disabled={!!port || picking}
-        onChange={e => setTarget(e.target.value)}
-      >
-        {tabs.map(tab => (
-          <option key={tab.id} value={tab.id}>
-            {tab.title} · {tab.url}
-          </option>
-        ))}
-      </select>
+        onChange={value => setTarget(String(value))}
+        optionList={tabs.map(tab => ({
+          value: String(tab.id),
+          label: `${tab.title} · ${tab.url}`,
+        }))}
+      />
       <Button
         htmlType="button"
+        theme="light"
+        type="tertiary"
+        icon={port ? <IconStop /> : <IconPlay />}
         disabled={!target && !port}
         onClick={() => {
           setStatus('');
@@ -133,6 +135,9 @@ export default function Preview({
       </Button>
       <Button
         htmlType="button"
+        theme="light"
+        type="tertiary"
+        icon={<IconEdit />}
         disabled={!target && !picking}
         onClick={() => {
           if (picking) {
@@ -148,16 +153,18 @@ export default function Preview({
       >
         {t(picking ? 'confirmStop' : 'pickElement')}
       </Button>
-      <label>
-        <input
-          type="checkbox"
-          checked={limit}
-          disabled={picking}
-          onChange={e => setLimit(e.target.checked)}
-        />
+      <Checkbox
+        checked={limit}
+        disabled={picking}
+        onChange={e => setLimit(!!e.target.checked)}
+      >
         {t('limitSite')}
-      </label>
-      <span role="status">{status}</span>
+      </Checkbox>
+      {status && (
+        <Typography.Text type="warning" role="status">
+          {status}
+        </Typography.Text>
+      )}
     </div>
   );
 }

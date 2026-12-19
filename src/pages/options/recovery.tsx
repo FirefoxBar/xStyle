@@ -1,6 +1,19 @@
-import Button from '@douyinfe/semi-ui/lib/es/button';
+import { IconDelete, IconEdit, IconRefresh } from '@douyinfe/semi-icons';
+import { css } from '@emotion/css';
 import { useEffect, useState } from 'react';
+import { withErrorBoundary } from '@/share/components/error-boundary';
+import { confirm } from '@/share/components/modal';
 import { report } from '@/share/components/semi-locale';
+import {
+  Button,
+  Card,
+  Empty,
+  List,
+  Modal,
+  Select,
+  Space,
+  Typography,
+} from '@/share/components/ui';
 import {
   type Draft,
   deleteDraft,
@@ -12,11 +25,24 @@ import {
 import type { SavedStyle } from '@/share/core/types';
 import { request, t } from '@/share/pages/api';
 
-export default function Recovery({ styles }: { styles: SavedStyle[] }) {
+const listCard = css`
+  .semi-card-body {
+    padding: 0;
+  }
+`;
+
+function Recovery({
+  styles,
+  visible,
+}: {
+  styles: SavedStyle[];
+  visible: boolean;
+}) {
   const [pending, setPending] = useState<Draft[]>([]);
   const [history, setHistory] = useState<Revision[]>([]);
   const [selected, setSelected] = useState(0);
   const [busy, setBusy] = useState(false);
+  const [preview, setPreview] = useState<{ title: string; code: string }>();
   async function refresh() {
     const [work, records] = await Promise.all([drafts(), versions()]);
     setPending(work.sort((a, b) => b.time - a.time));
@@ -43,87 +69,181 @@ export default function Recovery({ styles }: { styles: SavedStyle[] }) {
   );
   const title = ({ style, time }: Draft | Revision) =>
     `${style.name || t('addStyleTitle')} · ${new Date(time).toLocaleString()}`;
-  function row(record: Revision, deleted: boolean) {
+  function actions(record: Revision, deleted: boolean) {
     return (
-      <details key={record.key}>
-        <summary>{title(record)}</summary>
-        <div className="tools">
+      <Space wrap spacing={8}>
+        <Button
+          size="small"
+          theme="light"
+          type="tertiary"
+          icon={<IconEdit />}
+          onClick={() =>
+            setPreview({ title: title(record), code: record.style.code })
+          }
+        >
+          {t('viewCode')}
+        </Button>
+        <Button
+          size="small"
+          theme="light"
+          type="tertiary"
+          disabled={busy}
+          onClick={() => {
+            confirm({
+              title: t('restoreVersion'),
+              content: `${t('restoreVersion')} · ${title(record)}?`,
+              onOk: () =>
+                run(request({ action: 'restore', key: record.key, deleted })),
+            });
+          }}
+        >
+          {t('restoreVersion')}
+        </Button>
+        {deleted && (
           <Button
+            size="small"
+            theme="light"
+            type="danger"
+            icon={<IconDelete />}
             disabled={busy}
             onClick={() => {
-              if (confirm(`${t('restoreVersion')} · ${title(record)}?`))
-                run(request({ action: 'restore', key: record.key, deleted }));
+              confirm({
+                title: t('deleteForever'),
+                content: `${t('deleteForever')} · ${title(record)}?`,
+                okButtonProps: { type: 'danger' },
+                onOk: () => run(purge(record.style.id)),
+              });
             }}
           >
-            {t('restoreVersion')}
+            {t('deleteForever')}
           </Button>
-          {deleted && (
-            <Button
-              disabled={busy}
-              type="danger"
-              onClick={() => {
-                if (confirm(`${t('deleteForever')} · ${title(record)}?`))
-                  run(purge(record.style.id));
-              }}
-            >
-              {t('deleteForever')}
-            </Button>
-          )}
-        </div>
-        <pre style={{ whiteSpace: 'pre-wrap' }}>{record.style.code}</pre>
-      </details>
+        )}
+      </Space>
     );
   }
   return (
-    <>
-      <header>
-        <h1>{t('undo')}</h1>
-        <Button disabled={busy} onClick={() => void refresh().catch(report)}>
+    <section
+      className={`section-recovery ${visible ? 'visible' : 'in-visible'}`}
+    >
+      <div className="page-header">
+        <Typography.Title heading={2}>{t('undo')}</Typography.Title>
+        <Button
+          theme="light"
+          type="tertiary"
+          icon={<IconRefresh />}
+          disabled={busy}
+          onClick={() => void refresh().catch(report)}
+        >
           {t('cloudReload')}
         </Button>
-      </header>
-      <h2>
-        {t('drafts')} · {pending.length}
-      </h2>
-      {pending.map(item => (
-        <div className="tools" key={item.key}>
-          <a href={`?action=draft&key=${encodeURIComponent(item.key)}`}>
-            {title(item)}
-          </a>
-          <Button
-            disabled={busy}
-            type="danger"
-            onClick={() => {
-              if (confirm(`${t('deleteForever')} · ${title(item)}?`))
-                run(deleteDraft(item.key));
-            }}
-          >
-            {t('deleteStyleLabel')}
-          </Button>
-        </div>
-      ))}
-      <h2>
-        {t('trash')} · {removed.size}
-      </h2>
-      {[...removed.values()].map(record => row(record, true))}
-      <div className="tools">
-        <h2>
-          {t('revisions')} · {records.length}
-        </h2>
-        <select
-          aria-label={t('styles')}
-          value={selected}
-          onChange={e => setSelected(Number(e.target.value))}
-        >
-          <option value={0}>{t('allStyles')}</option>
-          {styles.map(s => (
-            <option key={s.id} value={s.id}>
-              {s.name}
-            </option>
-          ))}
-        </select>
       </div>
-      {records.map(record => row(record, false))}
-    </>
+      <Card
+        className={pending.length ? listCard : undefined}
+        title={`${t('drafts')} · ${pending.length}`}
+      >
+        {pending.length ? (
+          <List
+            dataSource={pending}
+            renderItem={item => (
+              <List.Item
+                key={item.key}
+                main={
+                  <Typography.Text
+                    link={{
+                      href: `?action=draft&key=${encodeURIComponent(item.key)}`,
+                    }}
+                  >
+                    {title(item)}
+                  </Typography.Text>
+                }
+                extra={
+                  <Button
+                    size="small"
+                    theme="light"
+                    type="danger"
+                    icon={<IconDelete />}
+                    disabled={busy}
+                    onClick={() => {
+                      confirm({
+                        title: t('deleteStyleLabel'),
+                        content: `${t('deleteForever')} · ${title(item)}?`,
+                        okButtonProps: { type: 'danger' },
+                        onOk: () => run(deleteDraft(item.key)),
+                      });
+                    }}
+                  >
+                    {t('deleteStyleLabel')}
+                  </Button>
+                }
+              />
+            )}
+          />
+        ) : (
+          <Empty description={t('noData')} />
+        )}
+      </Card>
+      <Card
+        className={removed.size ? listCard : undefined}
+        title={`${t('trash')} · ${removed.size}`}
+      >
+        {removed.size ? (
+          <List
+            dataSource={[...removed.values()]}
+            renderItem={record => (
+              <List.Item
+                key={record.key}
+                main={<Typography.Text>{title(record)}</Typography.Text>}
+                extra={actions(record, true)}
+              />
+            )}
+          />
+        ) : (
+          <Empty description={t('noData')} />
+        )}
+      </Card>
+      <Card
+        className={records.length ? listCard : undefined}
+        title={`${t('revisions')} · ${records.length}`}
+        headerExtraContent={
+          <Select
+            aria-label={t('styles')}
+            value={selected}
+            style={{ width: 180 }}
+            onChange={value => setSelected(Number(value))}
+            optionList={[
+              { value: 0, label: t('allStyles') },
+              ...styles.map(s => ({ value: s.id, label: s.name })),
+            ]}
+          />
+        }
+      >
+        {records.length ? (
+          <List
+            dataSource={records}
+            renderItem={record => (
+              <List.Item
+                key={record.key}
+                main={<Typography.Text>{title(record)}</Typography.Text>}
+                extra={actions(record, false)}
+              />
+            )}
+          />
+        ) : (
+          <Empty description={t('noData')} />
+        )}
+      </Card>
+      <Modal
+        visible={!!preview}
+        title={preview?.title}
+        footer={null}
+        width={720}
+        onCancel={() => setPreview(undefined)}
+        closeOnEsc
+      >
+        <pre className="code-preview">{preview?.code}</pre>
+      </Modal>
+    </section>
   );
 }
+
+export default withErrorBoundary(Recovery);

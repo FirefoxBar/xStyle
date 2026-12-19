@@ -18,10 +18,14 @@ import {
 } from '@codemirror/search';
 import { Prec } from '@codemirror/state';
 import { keymap } from '@codemirror/view';
-import Button from '@douyinfe/semi-ui/lib/es/button';
-import Checkbox from '@douyinfe/semi-ui/lib/es/checkbox';
-import Modal from '@douyinfe/semi-ui/lib/es/modal';
-import Toast from '@douyinfe/semi-ui/lib/es/toast';
+import {
+  IconAlertCircle,
+  IconHelpCircle,
+  IconPlus,
+  IconSave,
+  IconSearch,
+} from '@douyinfe/semi-icons';
+import { css as emotionCss } from '@emotion/css';
 import { emacs } from '@replit/codemirror-emacs';
 import { showMinimap } from '@replit/codemirror-minimap';
 import { vim } from '@replit/codemirror-vim';
@@ -32,6 +36,19 @@ import CodeMirror, {
   Transaction,
 } from '@uiw/react-codemirror';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  Banner,
+  Button,
+  Card,
+  Checkbox,
+  Input,
+  Modal,
+  Select,
+  SideSheet,
+  Space,
+  Toast,
+  Typography,
+} from '@/share/components/ui';
 import { type Draft, deleteDraft, saveDraft } from '@/share/core/recovery';
 import {
   type BasicStyle,
@@ -64,18 +81,40 @@ const commands = {
   unfoldAll,
 };
 
+const sheetClass = emotionCss`
+  .semi-sidesheet-inner {
+    width: 100vw;
+    max-width: 800px;
+    .semi-collapse {
+      .semi-collapse-header {
+        margin-left: 0;
+        margin-right: 0;
+      }
+      .semi-collapse-content {
+        padding-left: 0;
+        padding-right: 0;
+      }
+    }
+  }
+  .semi-sidesheet-body {
+    padding-top: 16px;
+  }
+`;
+
 export default function Editor({
   work,
   style,
   settings,
   dark,
   domain,
+  onClose,
 }: {
   work?: Draft;
   style?: SavedStyle;
   settings: Settings;
   dark: boolean;
   domain: string;
+  onClose: () => void;
 }) {
   const [draft, setDraft] = useState<BasicStyle>(
     () =>
@@ -235,6 +274,12 @@ export default function Editor({
   useEffect(() => {
     document.title = `${dirty ? '* ' : ''}${draft.name || t('addStyleTitle')} · xStyle`;
   }, [dirty, draft.name]);
+  useEffect(
+    () => () => {
+      document.title = 'xStyle';
+    },
+    [],
+  );
   useEffect(() => {
     if (!dirty) return;
     function warn(e: BeforeUnloadEvent) {
@@ -306,11 +351,12 @@ export default function Editor({
     view.dispatch({ changes: { from: 0, to: doc.length, insert } });
     view.focus();
   }
-  async function save() {
+  async function save(closeAfter = false) {
     if (busy) return;
     if (!draft.code.trim()) return setError(t('fileTypeUnknown'));
     setBusy(true);
     setError('');
+    let ok = false;
     try {
       const code =
         original && !headerPattern.test(draft.code)
@@ -332,301 +378,400 @@ export default function Editor({
       setSaved(draft);
       await deleteDraft(key);
       Toast.success(t('saveComplete'));
+      ok = true;
     } catch (reason) {
       setError(String(reason));
     } finally {
       setBusy(false);
+      if (ok && closeAfter) onClose();
     }
   }
+  const isUserCssStyle = isUserCss(draft.code);
+  const hasAdvanced = Object.keys(draft.advanced.item).length > 0;
   return (
-    <form
-      className="stack"
-      style={{ padding: 24 }}
-      onKeyDownCapture={e => {
-        if (showShortcuts || !(e.target instanceof HTMLElement)) return;
-        const key = shortcutKey(e.nativeEvent);
-        if (!key) return;
-        const action = bindings.rows.find(row => row.keys.includes(key))?.id;
-        const view = e.target.closest('.cm-content')
-          ? EditorView.findFromDOM(e.target)
-          : null;
-        if (!action) {
-          // 已改鍵的指令不可再由 CodeMirror 內建配置觸發。
-          if (view && bindings.rows.some(row => row.original.includes(key))) {
+    <SideSheet
+      placement="right"
+      visible
+      onCancel={onClose}
+      title={id ? t('editStyleHeading') : t('addStyleTitle')}
+      width="100vw"
+      keepDOM={false}
+      className={sheetClass}
+      footer={
+        <div className="sheet-footer">
+          <div className="tools">
+            {dirty && stored === draft && (
+              <Typography.Text type="tertiary" size="small">
+                {t('draftSaved')}
+              </Typography.Text>
+            )}
+            {ghost === 'active' && (
+              <Typography.Text type="success" size="small">
+                {t('GT_connected')}
+              </Typography.Text>
+            )}
+          </div>
+          <Space spacing={8}>
+            <Button
+              theme="light"
+              type="tertiary"
+              disabled={busy}
+              onClick={ghost === 'off' ? connect : disconnect}
+            >
+              GhostText · {t(ghost === 'off' ? 'GT_connect' : 'GT_disconnect')}
+            </Button>
+            <Button
+              theme="light"
+              type="tertiary"
+              disabled={busy}
+              onClick={() => void save(false)}
+            >
+              {t('save')}
+            </Button>
+            <Button
+              theme="solid"
+              type="primary"
+              icon={<IconSave />}
+              loading={busy}
+              onClick={() => void save(true)}
+            >
+              {t('saveAndClose')}
+            </Button>
+          </Space>
+        </div>
+      }
+    >
+      <form
+        className="stack"
+        onSubmit={e => {
+          e.preventDefault();
+          void save(false);
+        }}
+        onKeyDownCapture={e => {
+          if (showShortcuts || !(e.target instanceof HTMLElement)) return;
+          const key = shortcutKey(e.nativeEvent);
+          if (!key) return;
+          const action = bindings.rows.find(row => row.keys.includes(key))?.id;
+          const view = e.target.closest('.cm-content')
+            ? EditorView.findFromDOM(e.target)
+            : null;
+          if (!action) {
+            // 已改鍵的指令不可再由 CodeMirror 內建配置觸發。
+            if (view && bindings.rows.some(row => row.original.includes(key))) {
+              e.preventDefault();
+              e.stopPropagation();
+            }
+            return;
+          }
+          if (action === 'prevEditor' || action === 'nextEditor') {
+            const editors = Array.from(
+              e.currentTarget.querySelectorAll<HTMLElement>(
+                '.cm-content, textarea',
+              ),
+            ).filter(area => area.getClientRects().length);
+            const index = editors.findIndex(area =>
+              area.contains(e.target as Node),
+            );
+            if (index < 0 || editors.length < 2) return;
             e.preventDefault();
             e.stopPropagation();
+            editors[
+              (index + (action === 'prevEditor' ? -1 : 1) + editors.length) %
+                editors.length
+            ]!.focus();
+            return;
           }
-          return;
-        }
-        if (action === 'prevEditor' || action === 'nextEditor') {
-          const editors = Array.from(
-            e.currentTarget.querySelectorAll<HTMLElement>(
-              '.cm-content, textarea',
-            ),
-          ).filter(area => area.getClientRects().length);
-          const index = editors.findIndex(area =>
-            area.contains(e.target as Node),
-          );
-          if (index < 0 || editors.length < 2) return;
+          if (action === 'save') {
+            e.preventDefault();
+            e.stopPropagation();
+            if (!busy && !e.repeat) e.currentTarget.requestSubmit();
+            return;
+          }
+          if (!view) return;
           e.preventDefault();
           e.stopPropagation();
-          editors[
-            (index + (action === 'prevEditor' ? -1 : 1) + editors.length) %
-              editors.length
-          ]!.focus();
-          return;
-        }
-        if (action === 'save') {
-          e.preventDefault();
-          e.stopPropagation();
-          if (!busy && !e.repeat) e.currentTarget.requestSubmit();
-          return;
-        }
-        if (!view) return;
-        e.preventDefault();
-        e.stopPropagation();
-        if (action === 'styleBeautify')
-          void format(view).catch(reason => setError(String(reason)));
-        else commands[action](view);
-      }}
-      onSubmit={e => {
-        e.preventDefault();
-        void save();
-      }}
-    >
-      <header>
-        <h1>{id ? t('editStyleHeading') : t('addStyleTitle')}</h1>
-        <div className="tools">
-          {dirty && stored === draft && (
-            <span role="status">{t('draftSaved')}</span>
-          )}
-          {ghost === 'active' && <span role="status">{t('GT_connected')}</span>}
-          <Button
-            htmlType="button"
-            disabled={busy}
-            onClick={ghost === 'off' ? connect : disconnect}
-          >
-            GhostText · {t(ghost === 'off' ? 'GT_connect' : 'GT_disconnect')}
-          </Button>
-          <Button
-            htmlType="button"
-            onClick={() => location.replace('options.html')}
-          >
-            {t('openManage')}
-          </Button>
-          <Button htmlType="submit" theme="solid" loading={busy}>
-            {t('save')}
-          </Button>
-        </div>
-      </header>
-      {error && <div role="alert">{error}</div>}
-      <div className="tools">
-        <label>
-          {t('styleName')}{' '}
-          <input
-            required
-            value={draft.name}
-            onChange={e => change({ name: e.target.value })}
-          />
-        </label>
-        <select
-          aria-label={t('sectionCode')}
-          value={draft.type}
-          onChange={e => change({ type: e.target.value as BasicStyle['type'] })}
-        >
-          <option value="css">CSS</option>
-          <option value="less">Less</option>
-          <option value="sass">SCSS</option>
-        </select>
-        <Checkbox
-          checked={draft.enabled}
-          onChange={e => change({ enabled: !!e.target.checked })}
-        >
-          {t('enableStyleLabel')}
-        </Checkbox>
-        <Checkbox
-          checked={!!draft.autoUpdate}
-          onChange={e => change({ autoUpdate: !!e.target.checked })}
-        >
-          {t('autoUpdateLabel')}
-        </Checkbox>
-      </div>
-      <div className="tools">
-        <label>
-          {t('styleAuthor')}{' '}
-          <input
-            value={draft.author ?? ''}
-            onChange={e => change({ author: e.target.value })}
-          />
-        </label>
-        <label>
-          Original MD5{' '}
-          <input
-            value={draft.originalMd5 ?? ''}
-            onChange={e => change({ originalMd5: e.target.value })}
-          />
-        </label>
-        {(['url', 'updateUrl', 'md5Url'] as const).map((key, i) => (
-          <label key={key}>
-            {['URL', 'Update URL', 'MD5 URL'][i]}{' '}
-            <input
-              type="url"
-              pattern="https?://.+"
-              required={key === 'updateUrl' && !!draft.autoUpdate}
-              value={draft[key] ?? ''}
-              onChange={e => change({ [key]: e.target.value })}
+          if (action === 'styleBeautify')
+            void format(view).catch(reason => setError(String(reason)));
+          else commands[action](view);
+        }}
+      >
+        {error && <Banner type="danger" description={error} closeIcon={null} />}
+        <Card title={t('basicInfo')}>
+          <div className="stack" style={{ gap: 12 }}>
+            <div className="form-grid">
+              <div className="field">
+                <span className="field-label">{t('styleName')}</span>
+                <div className="field-control">
+                  <Input
+                    aria-label={t('styleName')}
+                    required
+                    value={draft.name}
+                    onChange={name => change({ name })}
+                  />
+                </div>
+              </div>
+              <div className="field">
+                <span className="field-label">{t('styleType')}</span>
+                <div className="field-control">
+                  <Select
+                    aria-label={t('styleType')}
+                    value={draft.type}
+                    onChange={value =>
+                      change({
+                        type: String(value) as BasicStyle['type'],
+                      })
+                    }
+                    optionList={[
+                      { value: 'css', label: 'CSS' },
+                      { value: 'less', label: 'Less' },
+                      { value: 'sass', label: 'SCSS' },
+                    ]}
+                  />
+                </div>
+              </div>
+              <div className="field">
+                <span className="field-label">{t('styleAuthor')}</span>
+                <div className="field-control">
+                  <Input
+                    aria-label={t('styleAuthor')}
+                    value={draft.author ?? ''}
+                    onChange={author => change({ author })}
+                  />
+                </div>
+              </div>
+              <div className="field">
+                <span className="field-label">Original MD5</span>
+                <div className="field-control">
+                  <Input
+                    aria-label="Original MD5"
+                    value={draft.originalMd5 ?? ''}
+                    onChange={originalMd5 => change({ originalMd5 })}
+                  />
+                </div>
+              </div>
+              {(['url', 'updateUrl', 'md5Url'] as const).map((key, i) => (
+                <div className="field" key={key}>
+                  <span className="field-label">
+                    {['URL', 'Update URL', 'MD5 URL'][i]}
+                  </span>
+                  <div className="field-control">
+                    <Input
+                      aria-label={['URL', 'Update URL', 'MD5 URL'][i]}
+                      type="url"
+                      pattern="https?://.+"
+                      required={key === 'updateUrl' && !!draft.autoUpdate}
+                      value={draft[key] ?? ''}
+                      onChange={value => change({ [key]: value })}
+                    />
+                  </div>
+                </div>
+              ))}
+            </div>
+            <Space wrap spacing={16}>
+              <Checkbox
+                checked={draft.enabled}
+                onChange={e => change({ enabled: !!e.target.checked })}
+              >
+                {t('enableStyleLabel')}
+              </Checkbox>
+              <Checkbox
+                checked={!!draft.autoUpdate}
+                onChange={e => change({ autoUpdate: !!e.target.checked })}
+              >
+                {t('autoUpdateLabel')}
+              </Checkbox>
+            </Space>
+          </div>
+        </Card>
+        <Card title={t('livePreview')}>
+          <Preview key={id} id={id} draft={draft} insert={insert} />
+        </Card>
+        {isUserCssStyle ? (
+          hasAdvanced && (
+            <Card title={t('advancedTitle')}>
+              <AdvancedValues
+                advanced={draft.advanced}
+                change={advanced => change({ advanced })}
+              />
+            </Card>
+          )
+        ) : (
+          <Card title={t('advancedTitle')}>
+            <AdvancedOptions
+              advanced={draft.advanced}
+              change={advanced => change({ advanced })}
+              limit={settings['editor.initAdvanced']}
+              extensions={extensions}
+              theme={theme}
             />
-          </label>
-        ))}
-      </div>
-      <Preview key={id} id={id} draft={draft} insert={insert} />
-      {isUserCss(draft.code) ? (
-        <AdvancedValues
-          advanced={draft.advanced}
-          change={advanced => change({ advanced })}
-        />
-      ) : (
-        <AdvancedOptions
-          advanced={draft.advanced}
-          change={advanced => change({ advanced })}
-          limit={settings['editor.initAdvanced']}
-          extensions={extensions}
-          theme={theme}
-        />
-      )}
-      <div className="tools">
-        <label>
-          {t('styleScope')}{' '}
-          <select
-            value={scope}
-            onChange={e => setScope(e.target.value as typeof scope)}
-          >
-            {Object.values(properties).map(kind => (
-              <option key={kind}>{kind}</option>
-            ))}
-          </select>
-        </label>
-        <input
-          aria-label={scope}
-          value={condition}
-          onChange={e => setCondition(e.target.value)}
-          onKeyDown={e => {
-            if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
-              e.preventDefault();
-              if (condition.trim()) insert();
-            }
-          }}
-        />
-        <Button
-          htmlType="button"
-          disabled={!condition.trim()}
-          onClick={() => insert()}
-        >
-          {t('advancedAdd')}
-        </Button>
-      </div>
-      <div className="editor-surface">
-        <div className="tools">
-          {(
-            [
-              'search',
-              'editGotoLine',
-              'undo',
-              'issues',
-              'foldAll',
-              'unfoldAll',
-              'selectNextOccurrence',
-            ] as const
-          ).map(key => (
-            <Button
-              key={key}
-              htmlType="button"
-              onClick={() => {
-                const view = editor.current?.view;
-                if (view) {
-                  view.focus();
-                  commands[key](view);
+          </Card>
+        )}
+        <Card title={t('sectionCode')}>
+          <div className="stack" style={{ gap: 12 }}>
+            <div className="tools">
+              <Select
+                aria-label={t('styleScope')}
+                value={scope}
+                style={{ width: 150 }}
+                onChange={value =>
+                  setScope(
+                    String(
+                      value,
+                    ) as (typeof properties)[keyof typeof properties],
+                  )
                 }
-              }}
-            >
-              {t(key)}
-              {key === 'issues' ? ` · ${problemCount}` : ''}
-            </Button>
-          ))}
-          <Button
-            htmlType="button"
-            onClick={() => {
-              setError('');
-              void format().catch(reason => setError(String(reason)));
-            }}
-          >
-            {t('styleBeautify')}
-          </Button>
-          <Button
-            htmlType="button"
-            aria-haspopup="dialog"
-            onClick={() => setShowShortcuts(true)}
-          >
-            {t('shortcuts')}
-          </Button>
-          <Button
-            htmlType="button"
-            aria-pressed={minimap}
-            theme={minimap ? 'solid' : 'light'}
-            onClick={() => setMinimap(!minimap)}
-          >
-            {t('minimap')}
-          </Button>
-          <Button
-            htmlType="button"
-            onClick={e => {
-              const panel = e.currentTarget.closest('.editor-surface')!;
-              void (
-                document.fullscreenElement
-                  ? document.exitFullscreen()
-                  : panel.requestFullscreen()
-              ).catch(reason => Toast.error(String(reason)));
-            }}
-          >
-            {t('fullScreen')}
-          </Button>
-          <Modal
-            visible={showShortcuts}
-            getPopupContainer={() =>
-              (document.fullscreenElement as HTMLElement) ?? document.body
-            }
-            title={t('shortcuts')}
-            footer={null}
-            closeOnEsc
-            onCancel={() => setShowShortcuts(false)}
-            width="min(540px, 95vw)"
-            bodyStyle={{ maxHeight: '65vh', overflow: 'auto' }}
-          >
-            <ShortcutTable bindings={bindings} />
-          </Modal>
-        </div>
-        <CodeMirror
-          ref={editor}
-          onUpdate={update => {
-            setProblemCount(diagnosticCount(update.state));
-            const ws = socket.current;
-            if (
-              ws?.readyState === WebSocket.OPEN &&
-              (update.docChanged || update.selectionSet) &&
-              !update.transactions.some(tr => tr.annotation(Transaction.remote))
-            ) {
-              ws.send(outgoing(update.state, draft.name, draft.type));
-            }
-          }}
-          value={draft.code}
-          height="65vh"
-          theme={theme}
-          basicSetup={{ indentOnInput: settings['editor.smartIndent'] }}
-          style={{ fontSize: settings['editor.fontSize'] }}
-          extensions={mainExtensions}
-          onChange={code => change({ code })}
-        />
-      </div>
-    </form>
+                optionList={Object.values(properties).map(kind => ({
+                  value: kind,
+                  label: kind,
+                }))}
+              />
+              <Input
+                aria-label={scope}
+                value={condition}
+                style={{ flex: '1 1 220px', minWidth: 180 }}
+                onChange={setCondition}
+                onKeyDown={e => {
+                  if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
+                    e.preventDefault();
+                    if (condition.trim()) insert();
+                  }
+                }}
+              />
+              <Button
+                htmlType="button"
+                theme="light"
+                type="tertiary"
+                icon={<IconPlus />}
+                disabled={!condition.trim()}
+                onClick={() => insert()}
+              >
+                {t('advancedAdd')}
+              </Button>
+            </div>
+            <div className="editor-surface">
+              <div className="tools">
+                {(
+                  [
+                    'search',
+                    'editGotoLine',
+                    'undo',
+                    'issues',
+                    'foldAll',
+                    'unfoldAll',
+                    'selectNextOccurrence',
+                  ] as const
+                ).map(key => (
+                  <Button
+                    key={key}
+                    htmlType="button"
+                    theme="light"
+                    type="tertiary"
+                    icon={
+                      key === 'search' ? (
+                        <IconSearch />
+                      ) : key === 'issues' ? (
+                        <IconAlertCircle />
+                      ) : undefined
+                    }
+                    onClick={() => {
+                      const view = editor.current?.view;
+                      if (view) {
+                        view.focus();
+                        commands[key](view);
+                      }
+                    }}
+                  >
+                    {t(key)}
+                    {key === 'issues' ? ` · ${problemCount}` : ''}
+                  </Button>
+                ))}
+                <Button
+                  htmlType="button"
+                  theme="light"
+                  type="tertiary"
+                  onClick={() => {
+                    setError('');
+                    void format().catch(reason => setError(String(reason)));
+                  }}
+                >
+                  {t('styleBeautify')}
+                </Button>
+                <Button
+                  htmlType="button"
+                  theme="light"
+                  type="tertiary"
+                  icon={<IconHelpCircle />}
+                  aria-haspopup="dialog"
+                  onClick={() => setShowShortcuts(true)}
+                >
+                  {t('shortcuts')}
+                </Button>
+                <Button
+                  htmlType="button"
+                  aria-pressed={minimap}
+                  theme={minimap ? 'solid' : 'light'}
+                  type={minimap ? 'primary' : 'tertiary'}
+                  onClick={() => setMinimap(!minimap)}
+                >
+                  {t('minimap')}
+                </Button>
+                <Button
+                  htmlType="button"
+                  theme="light"
+                  type="tertiary"
+                  onClick={e => {
+                    const panel = e.currentTarget.closest('.editor-surface')!;
+                    void (
+                      document.fullscreenElement
+                        ? document.exitFullscreen()
+                        : panel.requestFullscreen()
+                    ).catch(reason => Toast.error(String(reason)));
+                  }}
+                >
+                  {t('fullScreen')}
+                </Button>
+                <Modal
+                  visible={showShortcuts}
+                  getPopupContainer={() =>
+                    (document.fullscreenElement as HTMLElement) ?? document.body
+                  }
+                  title={t('shortcuts')}
+                  footer={null}
+                  closeOnEsc
+                  onCancel={() => setShowShortcuts(false)}
+                  width="min(540px, 95vw)"
+                  bodyStyle={{ maxHeight: '65vh', overflow: 'auto' }}
+                >
+                  <ShortcutTable bindings={bindings} />
+                </Modal>
+              </div>
+              <CodeMirror
+                ref={editor}
+                onUpdate={update => {
+                  setProblemCount(diagnosticCount(update.state));
+                  const ws = socket.current;
+                  if (
+                    ws?.readyState === WebSocket.OPEN &&
+                    (update.docChanged || update.selectionSet) &&
+                    !update.transactions.some(tr =>
+                      tr.annotation(Transaction.remote),
+                    )
+                  ) {
+                    ws.send(outgoing(update.state, draft.name, draft.type));
+                  }
+                }}
+                value={draft.code}
+                height="65vh"
+                theme={theme}
+                basicSetup={{ indentOnInput: settings['editor.smartIndent'] }}
+                style={{ fontSize: settings['editor.fontSize'] }}
+                extensions={mainExtensions}
+                onChange={code => change({ code })}
+              />
+            </div>
+          </div>
+        </Card>
+      </form>
+    </SideSheet>
   );
 }

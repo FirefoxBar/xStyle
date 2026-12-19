@@ -213,5 +213,15 @@
   "unfoldAll": { "message": "Tout déplier" },
   "minimap": { "message": "Minicarte" },
   "fullScreen": { "message": "Plein écran" },
-  "unsupportedCSS": { "message": "Non pris en charge par ce navigateur" }
+  "unsupportedCSS": { "message": "Non pris en charge par ce navigateur" },
+  "cancel": { "message": "Annuler" },
+  "confirm": { "message": "Confirmer" },
+  "close": { "message": "Fermer" },
+  "apply": { "message": "Appliquer" },
+  "saveAndClose": { "message": "Enregistrer et fermer" },
+  "basicInfo": { "message": "Informations de base" },
+  "styleType": { "message": "Type de style" },
+  "editorTools": { "message": "Outils d’éditeur" },
+  "noData": { "message": "Aucune donnée" },
+  "viewCode": { "message": "Afficher le code" }
 }

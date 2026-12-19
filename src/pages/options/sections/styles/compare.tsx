@@ -1,8 +1,8 @@
 import { MergeView } from '@codemirror/merge';
 import { EditorState } from '@codemirror/state';
 import { EditorView } from '@codemirror/view';
-import Modal from '@douyinfe/semi-ui/lib/es/modal';
 import { useEffect, useRef } from 'react';
+import { Modal } from '@/share/components/modal';
 import type { BasicStyle } from '@/share/core/types';
 import { type Comparison, t } from '@/share/pages/api';
 
@@ -36,7 +36,7 @@ function Diff({ old, next }: Comparison) {
     return () => view.destroy();
   }, [old, next]);
   return (
-    <div ref={container} style={{ maxBlockSize: '65vh', overflow: 'auto' }} />
+    <div ref={container} style={{ maxHeight: '65vh', overflow: 'auto' }} />
   );
 }
 
@@ -53,6 +53,7 @@ export default function Compare({
       onOk={() => decide(true)}
       onCancel={() => decide(false)}
       okText={t('updateOneStyle')}
+      cancelText={t('cancel')}
       closeOnEsc
     >
       <Diff old={old} next={next} />

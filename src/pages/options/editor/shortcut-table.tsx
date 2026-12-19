@@ -1,6 +1,6 @@
-import Button from '@douyinfe/semi-ui/lib/es/button';
 import { css } from '@emotion/css';
 import { useState } from 'react';
+import { Button } from '@/share/components/ui';
 import type { Settings } from '@/share/core/types';
 import { t } from '@/share/pages/api';
 import {
@@ -59,21 +59,6 @@ export default function ShortcutTable({
   }
   return (
     <div style={{ overflowX: 'auto' }}>
-      {update && (
-        <div className="row">
-          <h3>{t('shortcuts')}</h3>
-          <Button
-            htmlType="button"
-            disabled={!Object.keys(custom).length}
-            onClick={() => {
-              setWarning(undefined);
-              update({});
-            }}
-          >
-            {t('resetShortcuts')}
-          </Button>
-        </div>
-      )}
       <table className={table} aria-label={t('shortcuts')}>
         <thead>
           <tr>
@@ -102,6 +87,7 @@ export default function ShortcutTable({
                         htmlType="button"
                         aria-label={`${action} · ${t(row.id)}`}
                         theme={active ? 'solid' : 'light'}
+                        type={active ? 'primary' : 'tertiary'}
                         onClick={e => {
                           e.currentTarget.focus();
                           setRecording(active ? undefined : row.id);
@@ -142,6 +128,8 @@ export default function ShortcutTable({
                       </Button>
                       <Button
                         htmlType="button"
+                        theme="light"
+                        type="tertiary"
                         disabled={!custom[row.id]}
                         aria-label={`${t('resetShortcut')} · ${t(row.id)}`}
                         onClick={() => change(row)}

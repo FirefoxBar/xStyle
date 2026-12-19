@@ -207,5 +207,15 @@
   "unfoldAll": { "message": "Expandir tudo" },
   "minimap": { "message": "Minimapa" },
   "fullScreen": { "message": "Tela cheia" },
-  "unsupportedCSS": { "message": "Sem suporte neste navegador" }
+  "unsupportedCSS": { "message": "Sem suporte neste navegador" },
+  "cancel": { "message": "Cancelar" },
+  "confirm": { "message": "Confirmar" },
+  "close": { "message": "Fechar" },
+  "apply": { "message": "Aplicar" },
+  "saveAndClose": { "message": "Salvar e fechar" },
+  "basicInfo": { "message": "Informações básicas" },
+  "styleType": { "message": "Tipo de estilo" },
+  "editorTools": { "message": "Ferramentas do editor" },
+  "noData": { "message": "Sem dados" },
+  "viewCode": { "message": "Ver código" }
 }

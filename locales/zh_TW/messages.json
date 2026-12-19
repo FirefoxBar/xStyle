@@ -187,5 +187,15 @@
   "unfoldAll": { "message": "全部展開" },
   "minimap": { "message": "小地圖" },
   "fullScreen": { "message": "全螢幕" },
-  "unsupportedCSS": { "message": "目前瀏覽器不支援" }
+  "unsupportedCSS": { "message": "目前瀏覽器不支援" },
+  "cancel": { "message": "取消" },
+  "confirm": { "message": "確定" },
+  "close": { "message": "關閉" },
+  "apply": { "message": "套用" },
+  "saveAndClose": { "message": "儲存並關閉" },
+  "basicInfo": { "message": "基本資訊" },
+  "styleType": { "message": "樣式類型" },
+  "editorTools": { "message": "編輯器工具" },
+  "noData": { "message": "沒有資料" },
+  "viewCode": { "message": "檢視程式碼" }
 }

@@ -1,19 +1,33 @@
-import { IconPlus, IconSearch } from '@douyinfe/semi-icons';
-import Button from '@douyinfe/semi-ui/lib/es/button';
-import Input from '@douyinfe/semi-ui/lib/es/input';
-import Toast from '@douyinfe/semi-ui/lib/es/toast';
+import {
+  IconFolderOpen,
+  IconPlus,
+  IconRefresh,
+  IconSearch,
+} from '@douyinfe/semi-icons';
+import { cx } from '@emotion/css';
 import { useEffect, useRef, useState } from 'react';
+import { withErrorBoundary } from '@/share/components/error-boundary';
 import { report } from '@/share/components/semi-locale';
+import {
+  Button,
+  Empty,
+  Input,
+  Select,
+  Space,
+  Toast,
+  Typography,
+} from '@/share/components/ui';
 import type { SavedStyle } from '@/share/core/types';
 import { type Comparison, request, type Snapshot, t } from '@/share/pages/api';
 import Compare from './compare';
 import StyleCard from './style-card';
 
-export default function Styles({
+function Styles({
   styles,
   settings,
   chooseFile,
-}: Snapshot & { chooseFile: () => void }) {
+  visible,
+}: Snapshot & { chooseFile: () => void; visible: boolean }) {
   const [query, setQuery] = useState('');
   const [progress, setProgress] = useState('');
   const [review, setReview] = useState<
@@ -96,15 +110,17 @@ export default function Styles({
   }
   const remote = styles.filter(s => s.updateUrl);
   return (
-    <>
+    <section className={cx('section-styles', { 'in-visible': !visible })}>
       {review && <Compare {...review} />}
-      <header>
-        <h1>
+      <div className="page-header">
+        <Typography.Title heading={2}>
           {t('manageHeading')} · {list.length}
-        </h1>
-        <div className="tools">
+        </Typography.Title>
+        <Space wrap spacing={8}>
           {busy ? (
             <Button
+              theme="light"
+              type="warning"
               onClick={() => {
                 stop.current = true;
               }}
@@ -112,21 +128,35 @@ export default function Styles({
               {t('confirmStop')} · {progress}
             </Button>
           ) : (
-            <Button disabled={!remote.length} onClick={() => update(remote)}>
+            <Button
+              theme="light"
+              type="tertiary"
+              icon={<IconRefresh />}
+              disabled={!remote.length}
+              onClick={() => update(remote)}
+            >
               {t('updateAllStyles')}
             </Button>
           )}
-          <Button onClick={chooseFile}>{t('installFromFile')}</Button>
+          <Button
+            theme="light"
+            type="tertiary"
+            icon={<IconFolderOpen />}
+            onClick={chooseFile}
+          >
+            {t('installFromFile')}
+          </Button>
           <Button
             icon={<IconPlus />}
             theme="solid"
+            type="primary"
             onClick={() => location.assign('?action=add')}
           >
             {t('addStyleTitle')}
           </Button>
-        </div>
-      </header>
-      <div className="tools">
+        </Space>
+      </div>
+      <div className="toolbar">
         <Input
           prefix={<IconSearch />}
           placeholder={t('search')}
@@ -135,42 +165,45 @@ export default function Styles({
           value={query}
           onChange={setQuery}
           showClear
-          style={{ maxWidth: 320 }}
+          style={{ width: 320, maxWidth: '100%' }}
         />
-        {invalid && <span role="alert">{t('styleBadRegexp')}</span>}
-        <select
+        <Select
           aria-label={t('sortStyles')}
           value={order}
-          onChange={e =>
-            request({
+          style={{ width: 170 }}
+          onChange={value =>
+            void request({
               action: 'settings',
-              patch: { 'manage.sort': e.target.value },
+              patch: { 'manage.sort': String(value) },
             }).catch(report)
           }
-        >
-          {['Id', 'Name', 'Modified', 'Status'].map(key => (
-            <option value={key.toLowerCase()} key={key}>
-              {t(`sortStylesBy${key}`)}
-            </option>
+          optionList={['Id', 'Name', 'Modified', 'Status'].map(key => ({
+            value: key.toLowerCase(),
+            label: t(`sortStylesBy${key}`),
+          }))}
+        />
+        {invalid && (
+          <Typography.Text type="danger" role="alert">
+            {t('styleBadRegexp')}
+          </Typography.Text>
+        )}
+      </div>
+      {list.length ? (
+        <div className="style-grid">
+          {list.map(style => (
+            <StyleCard
+              key={style.id}
+              style={style}
+              busy={busy}
+              update={() => update([style])}
+            />
           ))}
-        </select>
-      </div>
-      <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fill,minmax(min(340px,100%),1fr))',
-          gap: 16,
-        }}
-      >
-        {list.map(style => (
-          <StyleCard
-            key={style.id}
-            style={style}
-            busy={busy}
-            update={() => update([style])}
-          />
-        ))}
-      </div>
-    </>
+        </div>
+      ) : (
+        <Empty description={t('noData')} />
+      )}
+    </section>
   );
 }
+
+export default withErrorBoundary(Styles);

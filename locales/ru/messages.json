@@ -213,5 +213,15 @@
   "unfoldAll": { "message": "Развернуть всё" },
   "minimap": { "message": "Мини-карта" },
   "fullScreen": { "message": "Полный экран" },
-  "unsupportedCSS": { "message": "Не поддерживается этим браузером" }
+  "unsupportedCSS": { "message": "Не поддерживается этим браузером" },
+  "cancel": { "message": "Отмена" },
+  "confirm": { "message": "Подтвердить" },
+  "close": { "message": "Закрыть" },
+  "apply": { "message": "Применить" },
+  "saveAndClose": { "message": "Сохранить и закрыть" },
+  "basicInfo": { "message": "Основная информация" },
+  "styleType": { "message": "Тип стиля" },
+  "editorTools": { "message": "Инструменты редактора" },
+  "noData": { "message": "Нет данных" },
+  "viewCode": { "message": "Показать код" }
 }

@@ -203,5 +203,15 @@
   "unfoldAll": { "message": "Fäll ut alla" },
   "minimap": { "message": "Minikarta" },
   "fullScreen": { "message": "Helskärm" },
-  "unsupportedCSS": { "message": "Stöds inte i denna webbläsare" }
+  "unsupportedCSS": { "message": "Stöds inte i denna webbläsare" },
+  "cancel": { "message": "Avbryt" },
+  "confirm": { "message": "Bekräfta" },
+  "close": { "message": "Stäng" },
+  "apply": { "message": "Tillämpa" },
+  "saveAndClose": { "message": "Spara och stäng" },
+  "basicInfo": { "message": "Grundläggande information" },
+  "styleType": { "message": "Stiltyp" },
+  "editorTools": { "message": "Redigerarverktyg" },
+  "noData": { "message": "Ingen data" },
+  "viewCode": { "message": "Visa kod" }
 }

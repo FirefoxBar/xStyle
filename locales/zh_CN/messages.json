@@ -185,5 +185,15 @@
   "unfoldAll": { "message": "全部展开" },
   "minimap": { "message": "缩略图" },
   "fullScreen": { "message": "全屏" },
-  "unsupportedCSS": { "message": "当前浏览器不支持" }
+  "unsupportedCSS": { "message": "当前浏览器不支持" },
+  "cancel": { "message": "取消" },
+  "confirm": { "message": "确定" },
+  "close": { "message": "关闭" },
+  "apply": { "message": "应用" },
+  "saveAndClose": { "message": "保存并关闭" },
+  "basicInfo": { "message": "基本信息" },
+  "styleType": { "message": "样式类型" },
+  "editorTools": { "message": "编辑器工具" },
+  "noData": { "message": "暂无数据" },
+  "viewCode": { "message": "查看代码" }
 }

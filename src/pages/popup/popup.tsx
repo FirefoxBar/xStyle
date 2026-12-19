@@ -1,22 +1,30 @@
 import {
   IconDelete,
   IconEdit,
+  IconMenu,
   IconPlus,
   IconSearch,
   IconSetting,
 } from '@douyinfe/semi-icons';
-import Button from '@douyinfe/semi-ui/lib/es/button';
-import Dropdown from '@douyinfe/semi-ui/lib/es/dropdown';
-import Switch from '@douyinfe/semi-ui/lib/es/switch';
-import Table from '@douyinfe/semi-ui/lib/es/table';
 import { useEffect, useState } from 'react';
 import browser from 'webextension-polyfill';
-import IconBrush from '@/share/components/icon-brush';
+import { confirm } from '@/share/components/modal';
 import SemiLocale, { report } from '@/share/components/semi-locale';
+import {
+  Button,
+  Dropdown,
+  Empty,
+  Nav,
+  Space,
+  Spin,
+  Switch,
+  Tooltip,
+  Typography,
+} from '@/share/components/ui';
 import { applicableCss, canStyle } from '@/share/core/styles';
-import type { SavedStyle } from '@/share/core/types';
 import { request, type Snapshot, t } from '@/share/pages/api';
 import { domainChoices } from './domains';
+import './popup.css';
 
 function open(query: string) {
   void browser.tabs
@@ -48,169 +56,198 @@ function CurrentTab({ styles, settings }: Snapshot) {
   const choices = domainChoices(domain);
   const list = canStyle(url) ? styles.filter(s => applicableCss(s, url)) : [];
   return (
-    <main
-      className="stack"
-      style={{ width: 360, padding: compact ? 8 : 16, gap: compact ? 6 : 16 }}
-    >
-      <header>
-        <Button
-          icon={<IconBrush />}
-          theme="solid"
-          onClick={() => browser.runtime.openOptionsPage()}
-        >
-          xStyle
-        </Button>
-        <div className="tools">
-          {domain && (
-            <Dropdown
-              trigger="click"
-              render={
-                <Dropdown.Menu>
-                  <Dropdown.Item
-                    onClick={() =>
-                      browser.tabs.create({
-                        url: `https://userstyles.org/styles/browse/all/${query}`,
-                      })
-                    }
-                  >
-                    userstyles.org
-                  </Dropdown.Item>
-                  <Dropdown.Item
-                    onClick={() =>
-                      browser.tabs.create({
-                        url: `https://freestyler.ws/search?q=${query}`,
-                      })
-                    }
-                  >
-                    freestyler.ws
-                  </Dropdown.Item>
-                </Dropdown.Menu>
-              }
-            >
-              <Button aria-label={t('search')} icon={<IconSearch />} />
-            </Dropdown>
-          )}
-          {choices.length > 1 ? (
-            <Dropdown
-              trigger="click"
-              render={
-                <Dropdown.Menu>
-                  {choices.map(host => (
+    <div className="popup-shell">
+      <Nav
+        className="navbar semi-always-dark"
+        selectedKeys={['rules']}
+        onSelect={({ itemKey }) => {
+          if (itemKey === 'setting') {
+            void browser.runtime.openOptionsPage();
+            window.close();
+          }
+        }}
+        header={{
+          logo: <img src="/images/128.png" width="32" alt="" />,
+          text: 'xStyle',
+        }}
+        items={[
+          { itemKey: 'rules', text: t('styles'), icon: <IconMenu /> },
+          { itemKey: 'setting', text: t('openManage'), icon: <IconSetting /> },
+        ]}
+        isCollapsed
+        footer={
+          <div>
+            <Tooltip content={t('disableAllStyles')} position="right">
+              <Switch
+                aria-label={t('disableAllStyles')}
+                checked={!settings.disableAll}
+                onChange={enable =>
+                  void request({
+                    action: 'settings',
+                    patch: { disableAll: !enable },
+                  }).catch(report)
+                }
+                size="small"
+              />
+            </Tooltip>
+          </div>
+        }
+      />
+      <main className="main-content popup-main">
+        <div className="popup-header">
+          <Typography.Title heading={4} ellipsis={{ showTooltip: true }}>
+            {domain || 'xStyle'}
+          </Typography.Title>
+          <Space spacing={4}>
+            {domain && (
+              <Dropdown
+                trigger="click"
+                render={
+                  <Dropdown.Menu>
                     <Dropdown.Item
-                      key={host}
                       onClick={() =>
-                        open(`?action=add&domain=${encodeURIComponent(host)}`)
+                        void browser.tabs.create({
+                          url: `https://userstyles.org/styles/browse/all/${query}`,
+                        })
                       }
                     >
-                      {host}
+                      userstyles.org
                     </Dropdown.Item>
-                  ))}
-                </Dropdown.Menu>
-              }
-            >
-              <Button
-                aria-label={t('addStyleTitle')}
-                title={t('addStyleTitle')}
-                icon={<IconPlus />}
-              />
-            </Dropdown>
-          ) : (
-            <Button
-              aria-label={t('addStyleTitle')}
-              title={t('addStyleTitle')}
-              icon={<IconPlus />}
-              onClick={() => open(`?action=add&domain=${query}`)}
-            />
-          )}
-          <Button
-            aria-label={t('openManage')}
-            title={t('openManage')}
-            icon={<IconSetting />}
-            onClick={() => browser.runtime.openOptionsPage()}
-          />
+                    <Dropdown.Item
+                      onClick={() =>
+                        void browser.tabs.create({
+                          url: `https://freestyler.ws/search?q=${query}`,
+                        })
+                      }
+                    >
+                      freestyler.ws
+                    </Dropdown.Item>
+                  </Dropdown.Menu>
+                }
+              >
+                <Tooltip content={t('search')}>
+                  <Button
+                    theme="borderless"
+                    type="tertiary"
+                    aria-label={t('search')}
+                    icon={<IconSearch />}
+                  />
+                </Tooltip>
+              </Dropdown>
+            )}
+            {choices.length > 1 ? (
+              <Dropdown
+                trigger="click"
+                render={
+                  <Dropdown.Menu>
+                    {choices.map(host => (
+                      <Dropdown.Item
+                        key={host}
+                        onClick={() =>
+                          open(`?action=add&domain=${encodeURIComponent(host)}`)
+                        }
+                      >
+                        {host}
+                      </Dropdown.Item>
+                    ))}
+                  </Dropdown.Menu>
+                }
+              >
+                <Tooltip content={t('addStyleTitle')}>
+                  <Button
+                    theme="borderless"
+                    type="tertiary"
+                    aria-label={t('addStyleTitle')}
+                    icon={<IconPlus />}
+                  />
+                </Tooltip>
+              </Dropdown>
+            ) : (
+              <Tooltip content={t('addStyleTitle')}>
+                <Button
+                  theme="borderless"
+                  type="tertiary"
+                  aria-label={t('addStyleTitle')}
+                  icon={<IconPlus />}
+                  onClick={() => open(`?action=add&domain=${query}`)}
+                />
+              </Tooltip>
+            )}
+          </Space>
         </div>
-      </header>
-      {domain && <h2>{domain}</h2>}
-      {error && <div role="alert">{error}</div>}
-      {url === undefined ? (
-        <progress />
-      ) : !canStyle(url) ? (
-        t('xStyleUnavailableForURL')
-      ) : (
-        <Table<SavedStyle>
-          size={compact ? 'small' : 'middle'}
-          showHeader={false}
-          rowKey="id"
-          pagination={false}
-          dataSource={list}
-          empty={t('popupHaveNoStyle')}
-          columns={[
-            {
-              width: 58,
-              render: (_, s) => (
+        {error && (
+          <div className="popup-notice" role="alert">
+            {error}
+          </div>
+        )}
+        {url === undefined ? (
+          <div className="loading-screen">
+            <Spin />
+          </div>
+        ) : !canStyle(url) ? (
+          <Empty description={t('xStyleUnavailableForURL')} />
+        ) : list.length === 0 ? (
+          <Empty description={t('popupHaveNoStyle')} />
+        ) : (
+          <div className="popup-body">
+            {list.map(s => (
+              <div className="popup-row" key={s.id}>
                 <Switch
+                  size="small"
                   aria-label={s.name}
                   checked={s.enabled}
                   onChange={enabled =>
-                    request({ action: 'toggle', id: s.id, enabled }).catch(
-                      report,
-                    )
+                    void request({
+                      action: 'toggle',
+                      id: s.id,
+                      enabled,
+                    }).catch(report)
                   }
                 />
-              ),
-            },
-            {
-              dataIndex: 'name',
-              render: (_, s) => (
-                <div style={{ overflowWrap: 'anywhere' }}>
-                  {s.name}
-                  {!compact && s.author && (
-                    <div>
-                      <small>{s.author}</small>
-                    </div>
-                  )}
+                <div className="popup-name">
+                  <span>{s.name}</span>
+                  {!compact && s.author && <small>{s.author}</small>}
                 </div>
-              ),
-            },
-            {
-              width: compact ? 54 : 104,
-              render: (_, s) => (
-                <div className="tools">
-                  <Button
-                    aria-label={`${t('editStyleLabel')} ${s.name}`}
-                    icon={<IconEdit />}
-                    onClick={() => open(`?action=edit&id=${s.id}`)}
-                  />
-                  {!compact && (
+                <Space spacing={2}>
+                  <Tooltip content={t('editStyleLabel')}>
                     <Button
-                      type="danger"
-                      aria-label={`${t('deleteStyleLabel')} ${s.name}`}
-                      icon={<IconDelete />}
-                      onClick={() => {
-                        if (confirm(`${s.name}\n${t('deleteStyleConfirm')}`))
-                          void request({ action: 'remove', id: s.id }).catch(
-                            report,
-                          );
-                      }}
+                      theme="borderless"
+                      type="tertiary"
+                      size="small"
+                      aria-label={`${t('editStyleLabel')} ${s.name}`}
+                      icon={<IconEdit />}
+                      onClick={() => open(`?action=edit&id=${s.id}`)}
                     />
+                  </Tooltip>
+                  {!compact && (
+                    <Tooltip content={t('deleteStyleLabel')}>
+                      <Button
+                        theme="borderless"
+                        type="danger"
+                        size="small"
+                        aria-label={`${t('deleteStyleLabel')} ${s.name}`}
+                        icon={<IconDelete />}
+                        onClick={() => {
+                          confirm({
+                            title: t('deleteStyleLabel'),
+                            content: `${s.name} · ${t('deleteStyleConfirm')}`,
+                            okButtonProps: { type: 'danger' },
+                            onOk: () =>
+                              request({ action: 'remove', id: s.id }).catch(
+                                report,
+                              ),
+                          });
+                        }}
+                      />
+                    </Tooltip>
                   )}
-                </div>
-              ),
-            },
-          ]}
-        />
-      )}
-      <div className="row">
-        {t('disableAllStyles')}
-        <Switch
-          aria-label={t('disableAllStyles')}
-          checked={settings.disableAll}
-          onChange={disableAll =>
-            request({ action: 'settings', patch: { disableAll } }).catch(report)
-          }
-        />
-      </div>
-    </main>
+                </Space>
+              </div>
+            ))}
+          </div>
+        )}
+      </main>
+    </div>
   );
 }
 

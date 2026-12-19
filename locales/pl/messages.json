@@ -203,5 +203,15 @@
   "unfoldAll": { "message": "Rozwiń wszystko" },
   "minimap": { "message": "Minimapa" },
   "fullScreen": { "message": "Pełny ekran" },
-  "unsupportedCSS": { "message": "Ta przeglądarka nie obsługuje" }
+  "unsupportedCSS": { "message": "Ta przeglądarka nie obsługuje" },
+  "cancel": { "message": "Anuluj" },
+  "confirm": { "message": "Potwierdź" },
+  "close": { "message": "Zamknij" },
+  "apply": { "message": "Zastosuj" },
+  "saveAndClose": { "message": "Zapisz i zamknij" },
+  "basicInfo": { "message": "Podstawowe informacje" },
+  "styleType": { "message": "Typ stylu" },
+  "editorTools": { "message": "Narzędzia edytora" },
+  "noData": { "message": "Brak danych" },
+  "viewCode": { "message": "Pokaż kod" }
 }

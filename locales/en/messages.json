@@ -205,5 +205,15 @@
   "unfoldAll": { "message": "Unfold all" },
   "minimap": { "message": "Minimap" },
   "fullScreen": { "message": "Full screen" },
-  "unsupportedCSS": { "message": "Unsupported in this browser" }
+  "unsupportedCSS": { "message": "Unsupported in this browser" },
+  "cancel": { "message": "Cancel" },
+  "confirm": { "message": "Confirm" },
+  "close": { "message": "Close" },
+  "apply": { "message": "Apply" },
+  "saveAndClose": { "message": "Save and close" },
+  "basicInfo": { "message": "Basic information" },
+  "styleType": { "message": "Style type" },
+  "editorTools": { "message": "Editor tools" },
+  "noData": { "message": "No data" },
+  "viewCode": { "message": "View code" }
 }

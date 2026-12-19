@@ -14,6 +14,7 @@ import { type ReactNode, useEffect, useState } from 'react';
 import browser from 'webextension-polyfill';
 import { preferences } from '../core/prefs';
 import { request, type Snapshot } from '../pages/api';
+import { Banner, Spin } from './ui';
 import './page.css';
 
 const lang = browser.i18n.getUILanguage();
@@ -69,11 +70,15 @@ export default function SemiLocale({
   return (
     <LocaleProvider locale={locale}>
       {error ? (
-        <p role="alert">{error}</p>
+        <div className="loading-screen">
+          <Banner type="danger" description={error} closeIcon={null} />
+        </div>
       ) : data ? (
         children(data, dark)
       ) : (
-        <progress />
+        <div className="loading-screen">
+          <Spin size="large" />
+        </div>
       )}
     </LocaleProvider>
   );
