@@ -1,6 +1,7 @@
 import { defineContentScript } from 'wxt/utils/define-content-script';
 import browser, { type Runtime } from 'webextension-polyfill';
 import { request, t, type Applied, type Preview } from '../share/pages/api';
+import { pickElement } from '../share/core/picker';
 
 export default defineContentScript({
   matches: ['*://*/*', 'file:///*'],
@@ -30,6 +31,7 @@ export default defineContentScript({
     let pending = Promise.resolve();
     let error: string | undefined;
     let editor: Runtime.Port | undefined;
+    let cancelPick: (() => void) | undefined;
     let preview: Preview | undefined;
     function refresh() {
       pending = pending
@@ -45,7 +47,13 @@ export default defineContentScript({
       return pending;
     }
     browser.runtime.onConnect.addListener((port) => {
-      if (port.name !== 'preview' || !port.sender?.url?.startsWith(browser.runtime.getURL('/options.html'))) return;
+      if (!port.sender?.url?.startsWith(browser.runtime.getURL('/options.html'))) return;
+      if (port.name === 'pick' && window === window.top) {
+        cancelPick?.();
+        cancelPick = pickElement(port);
+        return;
+      }
+      if (port.name !== 'preview') return;
       editor?.disconnect();
       editor = port;
       preview = undefined;

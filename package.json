@@ -20,6 +20,7 @@
     "test:build": "tsx --test tests/build.ts"
   },
   "dependencies": {
+    "@codemirror/autocomplete": "^6.20.4",
     "@codemirror/commands": "^6.11.2",
     "@codemirror/lang-css": "^6.3.1",
     "@codemirror/lang-less": "^6.0.2",
@@ -36,6 +37,7 @@
     "@lezer/highlight": "^1.2.5",
     "@noble/hashes": "^2.5.1",
     "@replit/codemirror-emacs": "^6.1.0",
+    "@replit/codemirror-minimap": "^0.5.2",
     "@replit/codemirror-vim": "^6.4.0",
     "@uiw/react-codemirror": "^4.23.0",
     "ahooks": "^3.9.0",

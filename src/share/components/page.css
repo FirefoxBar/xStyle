@@ -42,6 +42,27 @@ h2 {
   align-content: start;
   gap: 16px;
 }
+.editor-surface {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+}
+.editor-surface:fullscreen {
+  padding: 12px;
+  background: var(--semi-color-bg-0);
+}
+.editor-surface:fullscreen .cm-editor {
+  block-size: 100% !important;
+}
+input[type='color'].cm-swatch {
+  padding: 0;
+  inline-size: 1em;
+  block-size: 1em;
+  margin-inline-end: 0.3em;
+  vertical-align: middle;
+  cursor: pointer;
+}
 input:not([type='checkbox']),
 select {
   font: inherit;
