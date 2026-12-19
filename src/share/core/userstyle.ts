@@ -24,17 +24,19 @@ export function entries(text: string) {
   return result.map((entry) => entry.trim());
 }
 
-export function userStyle(style: BasicStyle, original = style.code, exporting = true) {
+export function shareStyle({ name, author, url, updateUrl, md5Url, originalMd5, type, advanced, code }: BasicStyle) {
+  code = code.replace(headerPattern, '');
+  // 沿用舊版的更新識別值，不用作簽章或完整性驗證。
+  originalMd5 ||= bytesToHex(md5(utf8ToBytes(code)));
+  url ||= `https://ext.firefoxcn.net/xstyle/md5namespace/${originalMd5}`;
+  return { name, author, url, updateUrl, md5Url, originalMd5, type, code, advanced: { item: advanced.item } };
+}
+
+export function userStyle(style: BasicStyle | ReturnType<typeof shareStyle>, original = style.code) {
   const code = style.code.replace(headerPattern, '');
   const lines = ['/* ==UserStyle==', `@type ${style.type}`];
-  const meta = { ...style };
-  if (exporting) {
-    // 沿用舊版的更新識別值，不用作簽章或完整性驗證。
-    meta.originalMd5 ||= bytesToHex(md5(utf8ToBytes(code)));
-    meta.url ||= `https://ext.firefoxcn.net/xstyle/md5namespace/${meta.originalMd5}`;
-  }
   for (const [tag, key] of Object.entries(fields)) {
-    const value = meta[key];
+    const value = style[key];
     if (!value) continue;
     if (/[\r\n]|\*\//.test(value)) throw new Error(`無效的 UserStyle 欄位：${tag}`);
     lines.push(`@${tag} ${value}`);

@@ -186,7 +186,7 @@ export default function Editor({
     try {
       const code =
         style && headerPattern.test(style.code) && !headerPattern.test(draft.code)
-          ? userStyle(draft, style.code, false)
+          ? userStyle(draft, style.code)
           : draft.code;
       const savedId = await request({
         action: 'save',

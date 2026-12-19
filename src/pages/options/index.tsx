@@ -219,7 +219,7 @@ function Manage({ data }: { data: Snapshot }) {
           <>
             <h1>{t('exportAndImport')}</h1>
             <div className="tools">
-              <Button onClick={() => exportFile(data.styles)}>{t('bckpInstStyles')}</Button>
+              <Button onClick={() => exportFile('xStyle.json', data.styles)}>{t('bckpInstStyles')}</Button>
               <Button onClick={chooseFile}>{t('retrieveBckp')}</Button>
             </div>
           </>
