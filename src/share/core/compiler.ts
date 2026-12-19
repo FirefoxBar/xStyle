@@ -24,7 +24,9 @@ function parseSections(css: string) {
     const section = sectionWithDefaults({ code: postcss.root({ nodes: node.nodes }).toString() });
     let rest = node.params.trim();
     do {
-      const match = /^([\w-]+)\s*\(\s*(?:"((?:\\.|[^"\\])*)"|'((?:\\.|[^'\\])*)'|([^\s()'"]+))\s*\)\s*(,|$)/.exec(rest);
+      const match = /^([\w-]+)\s*\(\s*(?:"((?:\\.|[^"\\])*)"|'((?:\\.|[^'\\])*)'|([^\s()'"]+))\s*\)\s*(?:,|$)/.exec(
+        rest,
+      );
       const key = keys.find((k) => properties[k] === match?.[1]);
       if (!match || !key) throw new Error(`無效的樣式範圍：${rest}`);
       const value = (match[2] ?? match[3] ?? match[4]!).replace(/\\(["'\\])/g, '$1');
@@ -32,7 +34,6 @@ function parseSections(css: string) {
       if (key === 'regexps' || key === 'exclude') new RegExp(value);
       section[key].push(value);
       rest = rest.slice(match[0].length).trim();
-      if (match[5] && !rest) throw new Error('缺少樣式範圍');
     } while (rest);
     if (section.code.trim()) sections.push(section);
   }

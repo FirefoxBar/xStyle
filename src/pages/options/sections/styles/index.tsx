@@ -54,7 +54,7 @@ export default function Styles({ styles, settings, chooseFile }: Snapshot & { ch
       try {
         if (await request({ action: 'update', id })) count++;
       } catch (reason) {
-        errors.push(`${name}：${reason}`);
+        errors.push(`${name}：${reason instanceof Error ? reason.message : String(reason)}`);
       }
     }
     if (errors.length) report(errors.join('\n'));

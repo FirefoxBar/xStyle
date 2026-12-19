@@ -87,7 +87,7 @@ export default defineBackground(() => {
   browser.runtime.onMessage.addListener((message: unknown, sender: Runtime.MessageSender) =>
     handle(message as Management | FrameRequest | InstallRequest, sender).then(
       (value) => ({ ok: true, value }),
-      (error) => ({ ok: false, error: String(error) }),
+      (error) => ({ ok: false, error: error instanceof Error ? error.message : String(error) }),
     ),
   );
   browser.runtime.onInstalled.addListener(menus);
