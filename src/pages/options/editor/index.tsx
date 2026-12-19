@@ -21,6 +21,82 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { request, t } from '@/share/pages/api';
 import type { BasicStyle, SavedStyle, Settings } from '@/share/core/types';
 
+function Shortcuts({ map }: { map: string }) {
+  const [key, setKey] = useState('');
+  const [command, setCommand] = useState('');
+  const mod = /Mac/.test(navigator.platform) ? 'Cmd' : 'Ctrl';
+  const rows = [
+    [`${mod}+S`, 'save', t('save')],
+    ['Alt+PageUp', 'prevEditor'],
+    ['Alt+PageDown', 'nextEditor'],
+    [`${mod}+F`, 'openSearchPanel', t('search')],
+    [`${mod}+Z`, 'undo', t('undo')],
+    [`${mod}+G`, 'jumpToLine', t('editGotoLine')],
+    ...(map === 'default' ? [[`${mod}+J`, 'jumpToLine', t('editGotoLine')]] : []),
+    ...(map === 'sublime'
+      ? [
+          [`${mod}+D`, 'selectNextOccurrence'],
+          [`${mod}+L`, 'selectLine'],
+          [`${mod}+Shift+D`, 'copyLineDown'],
+          [`${mod}+Shift+K`, 'deleteLine'],
+          [`${mod}+Shift+/`, 'toggleBlockComment'],
+        ]
+      : []),
+  ];
+  return (
+    <details data-shortcuts>
+      <summary>
+        {t('cm_keyMap')} · {map}
+      </summary>
+      <div className="tools">
+        <input
+          type="search"
+          aria-label={t('helpKeyMapHotkey')}
+          placeholder={t('helpKeyMapHotkey')}
+          value={key}
+          onChange={(e) => setKey(e.target.value)}
+          onKeyDown={(e) => {
+            if (['Tab', 'Escape', 'Backspace', 'Delete'].includes(e.key)) return;
+            e.preventDefault();
+            const parts = [e.ctrlKey && 'Ctrl', e.metaKey && 'Cmd', e.altKey && 'Alt', e.shiftKey && 'Shift'];
+            if (!['Control', 'Meta', 'Alt', 'Shift'].includes(e.key))
+              parts.push(e.code === 'Slash' ? '/' : e.key.length === 1 ? e.key.toUpperCase() : e.key);
+            setKey(parts.filter(Boolean).join('+'));
+            setCommand('');
+          }}
+        />
+        <input
+          type="search"
+          aria-label={t('helpKeyMapCommand')}
+          placeholder={t('helpKeyMapCommand')}
+          value={command}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') e.preventDefault();
+          }}
+          onChange={(e) => {
+            setCommand(e.target.value);
+            setKey('');
+          }}
+        />
+      </div>
+      <dl>
+        {rows.map(([shortcut, name, label]) =>
+          shortcut!.includes(key) && `${name} ${label ?? ''}`.toLowerCase().includes(command.toLowerCase()) ? (
+            <div key={shortcut} className="tools">
+              <dt>
+                <kbd>{shortcut}</kbd>
+              </dt>
+              <dd>
+                {name} {label}
+              </dd>
+            </div>
+          ) : null,
+        )}
+      </dl>
+    </details>
+  );
+}
+
 export default function Editor({
   style,
   settings,
@@ -158,6 +234,7 @@ export default function Editor({
       Prec.high(
         keymap.of([
           { key: 'Mod-g', run: gotoLine },
+          ...(map === 'default' ? [{ key: 'Mod-j', run: gotoLine }] : []),
           ...(settings['editor.smartIndent'] ? [] : [{ key: 'Enter', run: insertNewline }]),
         ]),
       ),
@@ -210,6 +287,18 @@ export default function Editor({
       className="stack"
       style={{ padding: 24 }}
       onKeyDownCapture={(e) => {
+        if (!(e.target instanceof HTMLElement) || e.target.closest('[data-shortcuts]')) return;
+        if (e.altKey && (e.key === 'PageUp' || e.key === 'PageDown')) {
+          const editors = Array.from(e.currentTarget.querySelectorAll<HTMLElement>('.cm-content, textarea')).filter(
+            (area) => area.getClientRects().length,
+          );
+          const index = editors.findIndex((area) => area.contains(e.target as Node));
+          if (index < 0 || editors.length < 2) return;
+          e.preventDefault();
+          e.stopPropagation();
+          editors[(index + (e.key === 'PageUp' ? -1 : 1) + editors.length) % editors.length]!.focus();
+          return;
+        }
         if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
           e.preventDefault();
           if (!busy) e.currentTarget.requestSubmit();
@@ -277,6 +366,7 @@ export default function Editor({
           </label>
         ))}
       </div>
+      <Shortcuts map={settings['editor.keyMap']} />
       <AdvancedOptions
         advanced={draft.advanced}
         change={(advanced) => change({ advanced })}
