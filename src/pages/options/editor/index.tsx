@@ -4,6 +4,16 @@ import AdvancedOptions from './advanced';
 import { headerPattern, userStyle } from '@/share/core/userstyle';
 import { indentUnit } from '@codemirror/language';
 import { css } from '@codemirror/lang-css';
+import { less } from '@codemirror/lang-less';
+import { sass } from '@codemirror/lang-sass';
+import { linter, openLintPanel, diagnosticCount } from '@codemirror/lint';
+import { keymap } from '@codemirror/view';
+import { Prec } from '@codemirror/state';
+import { copyLineDown, deleteLine, insertNewline, selectLine, undo, toggleBlockComment } from '@codemirror/commands';
+import { gotoLine, openSearchPanel, selectNextOccurrence } from '@codemirror/search';
+import { vim } from '@replit/codemirror-vim';
+import { emacs } from '@replit/codemirror-emacs';
+import { beautify, issues } from './tools';
 import Button from '@douyinfe/semi-ui/lib/es/button';
 import Checkbox from '@douyinfe/semi-ui/lib/es/checkbox';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -35,6 +45,9 @@ export default function Editor({
         },
   );
   const [busy, setBusy] = useState(false);
+  const [problemCount, setProblemCount] = useState(0);
+  const theme =
+    settings['editor.theme'] === 'dark' || (settings['editor.theme'] !== 'light' && dark) ? 'dark' : 'light';
   const dirty = useRef(false);
   const [error, setError] = useState('');
   function change(patch: Partial<BasicStyle>) {
@@ -118,15 +131,47 @@ export default function Editor({
   }, []);
   const extensions = useMemo(() => {
     const size = Math.max(1, Math.min(16, settings['editor.tabSize']));
+    const map = settings['editor.keyMap'];
+    const keys =
+      map === 'vim'
+        ? vim()
+        : map === 'emacs' || map === 'emacsy'
+          ? emacs()
+          : map === 'sublime'
+            ? keymap.of([
+                { key: 'Mod-d', run: selectNextOccurrence },
+                { key: 'Mod-l', run: selectLine },
+                { key: 'Mod-Shift-d', run: copyLineDown },
+                { key: 'Mod-Shift-k', run: deleteLine },
+                { key: 'Mod-Shift-/', run: toggleBlockComment },
+              ])
+            : [];
     return [
-      css(),
+      draft.type === 'less' ? less() : draft.type === 'sass' ? sass() : css(),
+      Prec.high(keys),
+      Prec.high(
+        keymap.of([
+          { key: 'Mod-g', run: gotoLine },
+          ...(settings['editor.smartIndent'] ? [] : [{ key: 'Enter', run: insertNewline }]),
+        ]),
+      ),
+      linter((view) => issues(view.state, t('issues')), { delay: Number(settings['editor.lintDelay']) }),
       EditorState.allowMultipleSelections.of(true),
       EditorState.tabSize.of(size),
       indentUnit.of(settings['editor.indentWithTabs'] ? '\t' : ' '.repeat(size)),
       EditorView.contentAttributes.of({ 'aria-label': t('sectionCode') }),
       ...(settings['editor.lineWrapping'] ? [EditorView.lineWrapping] : []),
     ];
-  }, [settings]);
+  }, [settings, draft.type]);
+  async function format() {
+    const view = editor.current?.view;
+    if (!view) return;
+    const doc = view.state.doc;
+    const insert = await beautify(doc.toString(), draft.type, settings);
+    if (view.state.doc !== doc) return;
+    view.dispatch({ changes: { from: 0, to: doc.length, insert } });
+    view.focus();
+  }
   async function save() {
     if (!draft.code.trim()) return setError(t('fileTypeUnknown'));
     disconnect();
@@ -153,6 +198,12 @@ export default function Editor({
     <form
       className="stack"
       style={{ padding: 24 }}
+      onKeyDownCapture={(e) => {
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+          e.preventDefault();
+          if (!busy) e.currentTarget.requestSubmit();
+        }
+      }}
       onSubmit={(e) => {
         e.preventDefault();
         void save();
@@ -215,10 +266,51 @@ export default function Editor({
           </label>
         ))}
       </div>
-      <AdvancedOptions advanced={draft.advanced} change={(advanced) => change({ advanced })} />
+      <AdvancedOptions
+        advanced={draft.advanced}
+        change={(advanced) => change({ advanced })}
+        limit={settings['editor.initAdvanced']}
+        extensions={extensions}
+        theme={theme}
+      />
+      <div className="tools">
+        {(
+          [
+            ['search', openSearchPanel],
+            ['editGotoLine', gotoLine],
+            ['undo', undo],
+            ['issues', openLintPanel],
+          ] as const
+        ).map(([key, command]) => (
+          <Button
+            key={key}
+            htmlType="button"
+            onClick={() => {
+              const view = editor.current?.view;
+              if (view) {
+                view.focus();
+                command(view);
+              }
+            }}
+          >
+            {t(key)}
+            {key === 'issues' ? ` · ${problemCount}` : ''}
+          </Button>
+        ))}
+        <Button
+          htmlType="button"
+          onClick={() => {
+            setError('');
+            void format().catch((reason) => setError(String(reason)));
+          }}
+        >
+          {t('styleBeautify')}
+        </Button>
+      </div>
       <CodeMirror
         ref={editor}
         onUpdate={(update) => {
+          setProblemCount(diagnosticCount(update.state));
           const ws = socket.current;
           if (
             ws?.readyState === WebSocket.OPEN &&
@@ -230,7 +322,8 @@ export default function Editor({
         }}
         value={draft.code}
         height="65vh"
-        theme={dark ? 'dark' : 'light'}
+        theme={theme}
+        basicSetup={{ indentOnInput: settings['editor.smartIndent'] }}
         style={{ fontSize: settings['editor.fontSize'] }}
         extensions={extensions}
         onChange={(code) => change({ code })}

@@ -44,6 +44,7 @@ function Preferences({ settings }: { settings: Settings }) {
           ['compact-popup', 'displayCompactPopup'],
           ['editor.lineWrapping', 'cm_lineWrapping'],
           ['editor.indentWithTabs', 'cm_indentWithTabs'],
+          ['editor.smartIndent', 'cm_smartIndent'],
         ] as const
       ).map(([key, label]) => (
         <div className="row" key={key}>
@@ -60,15 +61,36 @@ function Preferences({ settings }: { settings: Settings }) {
         </select>
       </label>
       <h2>{t('editorSetting')}</h2>
+      <label className="row">
+        {t('cm_theme')}
+        <select value={settings['editor.theme']} onChange={(e) => update({ 'editor.theme': e.target.value })}>
+          <option value="default">◐ Auto</option>
+          <option value="dark">☾ Dark</option>
+          <option value="light">☀ Light</option>
+        </select>
+      </label>
+      <label className="row">
+        {t('cm_keyMap')}
+        <select value={settings['editor.keyMap']} onChange={(e) => update({ 'editor.keyMap': e.target.value })}>
+          {['default', 'vim', 'emacs', 'sublime'].map((name) => (
+            <option key={name} value={name}>
+              {name}
+            </option>
+          ))}
+        </select>
+      </label>
       {(
         [
           ['editor.tabSize', 'cm_tabSize', 1, 16],
           ['editor.fontSize', 'fontSize', 8, 64],
+          ['editor.initAdvanced', 'advancedInitMax', 0, 100],
+          ['editor.lintDelay', 'issues', 100, 10000],
           ['editor.gt.port', 'GT_port', 1, 65535],
         ] as const
       ).map(([key, label, min, max]) => (
         <label className="row" key={key}>
           {t(label)}
+          {key === 'editor.lintDelay' ? ' (ms)' : ''}
           <input
             type="number"
             key={settings[key]}
