@@ -14,6 +14,8 @@ import { request, t, type InstallSource, type Snapshot } from '@/share/pages/api
 import Styles from './sections/styles';
 import { exportFile } from './sections/styles/style-card';
 import { palettes } from './editor/palettes';
+import { shortcuts } from './editor/shortcuts';
+import ShortcutTable from './editor/shortcut-table';
 
 const Editor = lazy(() => import('./editor'));
 const AdvancedValues = lazy(() =>
@@ -37,6 +39,7 @@ const nav = [
 ];
 function Preferences({ settings }: { settings: Settings }) {
   const update = (patch: Partial<Settings>) => request({ action: 'settings', patch }).catch(report);
+  const bindings = shortcuts(settings);
   return (
     <div className="stack" style={{ maxWidth: 580 }}>
       <h1>{t('optionsHeading')}</h1>
@@ -117,6 +120,13 @@ function Preferences({ settings }: { settings: Settings }) {
           />
         </label>
       ))}
+      <ShortcutTable
+        key={bindings.profile}
+        bindings={bindings}
+        update={(custom) =>
+          update({ 'editor.shortcuts': { ...settings['editor.shortcuts'], [bindings.profile]: custom } })
+        }
+      />
     </div>
   );
 }

@@ -10,7 +10,7 @@ export async function preferences(patch?: Partial<Settings>, legacy?: Storage) {
   let changed = !!patch;
   if (legacy) {
     for (const [key, fallback] of Object.entries(defaults)) {
-      if (key in settings) continue;
+      if (key in settings || typeof fallback === 'object') continue;
       const value = legacy.getItem(key);
       if (value === null) continue;
       if (typeof fallback === 'boolean' && !['true', 'false'].includes(value)) continue;

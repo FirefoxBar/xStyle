@@ -16,87 +16,26 @@ import { emacs } from '@replit/codemirror-emacs';
 import { beautify, issues } from './tools';
 import { editorTheme } from './theme';
 import Button from '@douyinfe/semi-ui/lib/es/button';
+import Modal from '@douyinfe/semi-ui/lib/es/modal';
+import ShortcutTable from './shortcut-table';
+import { shortcutKey, shortcuts } from './shortcuts';
 import Checkbox from '@douyinfe/semi-ui/lib/es/checkbox';
 import Toast from '@douyinfe/semi-ui/lib/es/toast';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { request, t } from '@/share/pages/api';
 import type { BasicStyle, SavedStyle, Settings } from '@/share/core/types';
 
-function Shortcuts({ map }: { map: string }) {
-  const [key, setKey] = useState('');
-  const [command, setCommand] = useState('');
-  const mod = /Mac/.test(navigator.platform) ? 'Cmd' : 'Ctrl';
-  const rows = [
-    [`${mod}+S`, 'save', t('save')],
-    ['Alt+PageUp', 'prevEditor'],
-    ['Alt+PageDown', 'nextEditor'],
-    [`${mod}+F`, 'openSearchPanel', t('search')],
-    [`${mod}+Z`, 'undo', t('undo')],
-    [`${mod}+G`, 'jumpToLine', t('editGotoLine')],
-    ...(map === 'default' ? [[`${mod}+J`, 'jumpToLine', t('editGotoLine')]] : []),
-    ...(map === 'sublime'
-      ? [
-          [`${mod}+D`, 'selectNextOccurrence'],
-          [`${mod}+L`, 'selectLine'],
-          [`${mod}+Shift+D`, 'copyLineDown'],
-          [`${mod}+Shift+K`, 'deleteLine'],
-          [`${mod}+Shift+/`, 'toggleBlockComment'],
-        ]
-      : []),
-  ];
-  return (
-    <details data-shortcuts>
-      <summary>
-        {t('cm_keyMap')} · {map}
-      </summary>
-      <div className="tools">
-        <input
-          type="search"
-          aria-label={t('helpKeyMapHotkey')}
-          placeholder={t('helpKeyMapHotkey')}
-          value={key}
-          onChange={(e) => setKey(e.target.value)}
-          onKeyDown={(e) => {
-            if (['Tab', 'Escape', 'Backspace', 'Delete'].includes(e.key)) return;
-            e.preventDefault();
-            const parts = [e.ctrlKey && 'Ctrl', e.metaKey && 'Cmd', e.altKey && 'Alt', e.shiftKey && 'Shift'];
-            if (!['Control', 'Meta', 'Alt', 'Shift'].includes(e.key))
-              parts.push(e.code === 'Slash' ? '/' : e.key.length === 1 ? e.key.toUpperCase() : e.key);
-            setKey(parts.filter(Boolean).join('+'));
-            setCommand('');
-          }}
-        />
-        <input
-          type="search"
-          aria-label={t('helpKeyMapCommand')}
-          placeholder={t('helpKeyMapCommand')}
-          value={command}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') e.preventDefault();
-          }}
-          onChange={(e) => {
-            setCommand(e.target.value);
-            setKey('');
-          }}
-        />
-      </div>
-      <dl>
-        {rows.map(([shortcut, name, label]) =>
-          shortcut!.includes(key) && `${name} ${label ?? ''}`.toLowerCase().includes(command.toLowerCase()) ? (
-            <div key={shortcut} className="tools">
-              <dt>
-                <kbd>{shortcut}</kbd>
-              </dt>
-              <dd>
-                {name} {label}
-              </dd>
-            </div>
-          ) : null,
-        )}
-      </dl>
-    </details>
-  );
-}
+const commands = {
+  search: openSearchPanel,
+  editGotoLine: gotoLine,
+  undo,
+  issues: openLintPanel,
+  selectNextOccurrence,
+  selectLine,
+  copyLineDown,
+  deleteLine,
+  toggleBlockComment,
+};
 
 export default function Editor({
   style,
@@ -124,6 +63,8 @@ export default function Editor({
   );
   const [busy, setBusy] = useState(false);
   const [problemCount, setProblemCount] = useState(0);
+  const [showShortcuts, setShowShortcuts] = useState(false);
+  const bindings = useMemo(() => shortcuts(settings), [settings]);
   const themeId = settings['editor.theme'];
   const theme = useMemo(() => editorTheme(themeId, dark), [themeId, dark]);
   const [id, setId] = useState(style?.id);
@@ -215,30 +156,11 @@ export default function Editor({
   const extensions = useMemo(() => {
     const size = Math.max(1, Math.min(16, settings['editor.tabSize']));
     const map = settings['editor.keyMap'];
-    const keys =
-      map === 'vim'
-        ? vim()
-        : map === 'emacs' || map === 'emacsy'
-          ? emacs()
-          : map === 'sublime'
-            ? keymap.of([
-                { key: 'Mod-d', run: selectNextOccurrence },
-                { key: 'Mod-l', run: selectLine },
-                { key: 'Mod-Shift-d', run: copyLineDown },
-                { key: 'Mod-Shift-k', run: deleteLine },
-                { key: 'Mod-Shift-/', run: toggleBlockComment },
-              ])
-            : [];
+    const keys = map === 'vim' ? vim() : map === 'emacs' || map === 'emacsy' ? emacs() : [];
     return [
       draft.type === 'less' ? less() : draft.type === 'sass' ? sass() : css(),
       Prec.high(keys),
-      Prec.high(
-        keymap.of([
-          { key: 'Mod-g', run: gotoLine },
-          ...(map === 'default' ? [{ key: 'Mod-j', run: gotoLine }] : []),
-          ...(settings['editor.smartIndent'] ? [] : [{ key: 'Enter', run: insertNewline }]),
-        ]),
-      ),
+      Prec.high(keymap.of([...(settings['editor.smartIndent'] ? [] : [{ key: 'Enter', run: insertNewline }])])),
       linter((view) => issues(view.state, t('issues')), { delay: Number(settings['editor.lintDelay']) }),
       EditorState.allowMultipleSelections.of(true),
       EditorState.tabSize.of(size),
@@ -247,8 +169,7 @@ export default function Editor({
       ...(settings['editor.lineWrapping'] ? [EditorView.lineWrapping] : []),
     ];
   }, [settings, draft.type]);
-  async function format() {
-    const view = editor.current?.view;
+  async function format(view = editor.current?.view) {
     if (!view) return;
     const doc = view.state.doc;
     const insert = await beautify(doc.toString(), draft.type, settings);
@@ -288,8 +209,20 @@ export default function Editor({
       className="stack"
       style={{ padding: 24 }}
       onKeyDownCapture={(e) => {
-        if (!(e.target instanceof HTMLElement) || e.target.closest('[data-shortcuts]')) return;
-        if (e.altKey && (e.key === 'PageUp' || e.key === 'PageDown')) {
+        if (showShortcuts || !(e.target instanceof HTMLElement)) return;
+        const key = shortcutKey(e.nativeEvent);
+        if (!key) return;
+        const action = bindings.rows.find((row) => row.keys.includes(key))?.id;
+        const view = e.target.closest('.cm-content') ? EditorView.findFromDOM(e.target) : null;
+        if (!action) {
+          // 已改鍵的指令不可再由 CodeMirror 內建配置觸發。
+          if (view && bindings.rows.some((row) => row.original.includes(key))) {
+            e.preventDefault();
+            e.stopPropagation();
+          }
+          return;
+        }
+        if (action === 'prevEditor' || action === 'nextEditor') {
           const editors = Array.from(e.currentTarget.querySelectorAll<HTMLElement>('.cm-content, textarea')).filter(
             (area) => area.getClientRects().length,
           );
@@ -297,13 +230,20 @@ export default function Editor({
           if (index < 0 || editors.length < 2) return;
           e.preventDefault();
           e.stopPropagation();
-          editors[(index + (e.key === 'PageUp' ? -1 : 1) + editors.length) % editors.length]!.focus();
+          editors[(index + (action === 'prevEditor' ? -1 : 1) + editors.length) % editors.length]!.focus();
           return;
         }
-        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+        if (action === 'save') {
           e.preventDefault();
-          if (!busy) e.currentTarget.requestSubmit();
+          e.stopPropagation();
+          if (!busy && !e.repeat) e.currentTarget.requestSubmit();
+          return;
         }
+        if (!view) return;
+        e.preventDefault();
+        e.stopPropagation();
+        if (action === 'styleBeautify') void format(view).catch((reason) => setError(String(reason)));
+        else commands[action](view);
       }}
       onSubmit={(e) => {
         e.preventDefault();
@@ -367,7 +307,6 @@ export default function Editor({
           </label>
         ))}
       </div>
-      <Shortcuts map={settings['editor.keyMap']} />
       <AdvancedOptions
         advanced={draft.advanced}
         change={(advanced) => change({ advanced })}
@@ -376,14 +315,7 @@ export default function Editor({
         theme={theme}
       />
       <div className="tools">
-        {(
-          [
-            ['search', openSearchPanel],
-            ['editGotoLine', gotoLine],
-            ['undo', undo],
-            ['issues', openLintPanel],
-          ] as const
-        ).map(([key, command]) => (
+        {(['search', 'editGotoLine', 'undo', 'issues'] as const).map((key) => (
           <Button
             key={key}
             htmlType="button"
@@ -391,7 +323,7 @@ export default function Editor({
               const view = editor.current?.view;
               if (view) {
                 view.focus();
-                command(view);
+                commands[key](view);
               }
             }}
           >
@@ -408,6 +340,20 @@ export default function Editor({
         >
           {t('styleBeautify')}
         </Button>
+        <Button htmlType="button" aria-haspopup="dialog" onClick={() => setShowShortcuts(true)}>
+          {t('shortcuts')}
+        </Button>
+        <Modal
+          visible={showShortcuts}
+          title={t('shortcuts')}
+          footer={null}
+          closeOnEsc
+          onCancel={() => setShowShortcuts(false)}
+          width="min(540px, 95vw)"
+          bodyStyle={{ maxHeight: '65vh', overflow: 'auto' }}
+        >
+          <ShortcutTable bindings={bindings} />
+        </Modal>
       </div>
       <CodeMirror
         ref={editor}
