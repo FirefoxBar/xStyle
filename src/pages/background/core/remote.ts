@@ -10,7 +10,9 @@ export function remoteUrl(value: string, base?: string) {
 }
 
 export function installPage(source: InstallSource, page: string) {
-  const { hostname } = remoteUrl(page);
+  const { hostname, pathname } = remoteUrl(page);
+  if (/\.user\.css$/i.test(pathname) && source.code === page && !source.md5Url && !source.url)
+    return `options.html?${new URLSearchParams({ action: 'install', code: page })}`;
   if (!/^(?:(?:[\w-]+\.)*(?:github\.io|gitee\.io|firefoxcn\.net)|userstyles\.org|freestyler\.ws)$/.test(hostname))
     throw new Error('不支援的安裝網站');
   const code = remoteUrl(source.code, page).href;

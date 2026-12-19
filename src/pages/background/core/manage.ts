@@ -10,7 +10,9 @@ import { check, load, update } from './update';
 export async function parseFile(text: string, filename: string) {
   if (/\.json$/i.test(filename) || (/^\s*[[{]/.test(text) && !/\.(css|less|s[ac]ss)$/i.test(filename))) {
     const data = JSON.parse(text);
-    return Promise.all((Array.isArray(data) ? data : [data]).map((style) => parseStyleJSON(style)));
+    const styles = Array.isArray(data) ? data : [data];
+    if (styles[0]?.settings && !styles[0].name && !styles[0].id) styles.shift();
+    return Promise.all(styles.map((style) => parseStyleJSON(style)));
   }
   const type = /\.less$/i.test(filename) ? 'less' : /\.s[ac]ss$/i.test(filename) ? 'sass' : 'css';
   const style = await compile(text, { type });

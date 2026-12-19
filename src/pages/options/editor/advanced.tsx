@@ -60,7 +60,7 @@ export function AdvancedValues({ advanced: { item, saved }, change }: Pick<Props
               ? saved[key]!
               : 'default' in field
                 ? field.default
-                : (Object.keys(field.option)[0] ?? '');
+                : (field.choice ?? Object.keys(field.option)[0] ?? '');
             return (
               <div className="tools" key={key}>
                 {'option' in field ? (
@@ -109,7 +109,21 @@ export function AdvancedValues({ advanced: { item, saved }, change }: Pick<Props
                   </>
                 ) : (
                   <label>
-                    {field.title} <input value={current} onChange={(e) => set(key, e.target.value)} />
+                    {field.title}{' '}
+                    <input
+                      type={field.numeric?.type ?? 'text'}
+                      min={field.numeric?.min ?? undefined}
+                      max={field.numeric?.max ?? undefined}
+                      step={field.numeric?.step ?? undefined}
+                      value={current}
+                      onChange={(e) => set(key, e.target.value)}
+                    />
+                    {field.numeric && (
+                      <output>
+                        {current}
+                        {field.numeric.units}
+                      </output>
+                    )}
                     {field.type === 'color' && (
                       <input
                         type="color"

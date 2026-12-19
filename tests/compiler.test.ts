@@ -4,6 +4,51 @@ import { compile, parseStyleJSON } from '../src/share/core/compiler';
 import { sectionAppliesToUrl } from '../src/share/core/styles';
 import { shareStyle, userStyle } from '../src/share/core/userstyle';
 
+test('UserCSS 變數保留預設、單位、範圍及個人值，匯出不帶個人值', async () => {
+  const sourceCode = `/* ==UserStyle==
+@name UserCSS
+@preprocessor default
+@var color accent "Accent" #fff
+@var select layout "Layout" {"small":"1em","large*":"2em"}
+@var range gap "Gap" [4,0,16,1,"px"]
+@var checkbox flag "Flag" 0
+==/UserStyle== */
+@-moz-document domain("example.com") { body { color:var(--accent); } }`;
+  const style = await parseStyleJSON({
+    id: 18,
+    name: 'Test',
+    customName: 'Local',
+    sourceCode,
+    sections: [{ code: '' }],
+    usercssData: { vars: { gap: { value: 8 }, flag: { value: 1 } } },
+  });
+  assert.equal(style.name, 'Local');
+  assert.equal(style.sections.length, 1);
+  assert.deepEqual(style.sections[0]!.domains, ['example.com']);
+  assert.match(style.sections[0]!.code, /--gap: 8px/);
+  assert.match(style.sections[0]!.code, /--layout: 2em/);
+  assert.match(style.sections[0]!.code, /--flag: 1/);
+  const shared = await compile(userStyle(shareStyle(style)));
+  assert.match(shared.sections[0]!.code, /--gap: 4px/);
+  await assert.rejects(parseStyleJSON({ sourceCode, exclusions: ['https://example.com/'] }), /Stylus/);
+  await assert.rejects(parseStyleJSON(style, { gap: '88' }), /範圍/);
+});
+
+test('UserCSS 對應 Less、SCSS 及 USO 的變數', async () => {
+  for (const [processor, variable] of [
+    ['less', '@size'],
+    ['scss', '$size'],
+    ['uso', '/*[[size]]*/'],
+  ]) {
+    const style = await compile(`/* ==UserStyle==
+@preprocessor ${processor}
+@var number size "Size" [5,"px"]
+==/UserStyle== */
+p {width:${variable}}`);
+    assert.match(style.sections[0]!.code, /width:\s*5px/);
+  }
+});
+
 test('UserStyle 再匯入保留定義與來源，不夾帶個人圖片及已選值', async () => {
   const style = await compile(`/* ==UserStyle==
 @name Demo

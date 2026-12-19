@@ -1,12 +1,31 @@
 import { defineContentScript } from 'wxt/utils/define-content-script';
 import browser, { type Runtime } from 'webextension-polyfill';
-import { request, type Applied, type Preview } from '../share/pages/api';
+import { request, t, type Applied, type Preview } from '../share/pages/api';
 
 export default defineContentScript({
   matches: ['*://*/*', 'file:///*'],
   runAt: 'document_start',
   allFrames: true,
   main() {
+    if (window === window.top && /^https?:$/.test(location.protocol) && /\.user\.css$/i.test(location.pathname)) {
+      document.addEventListener(
+        'DOMContentLoaded',
+        () => {
+          if (!document.body || document.contentType === 'text/html') return;
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.textContent = `xStyle · ${t('styleInstall', [location.pathname.split('/').pop()!])}`;
+          button.addEventListener('click', (event) => {
+            if (event.isTrusted)
+              void request({ action: 'install', source: { code: location.href } }).catch((error) =>
+                alert(String(error)),
+              );
+          });
+          document.body.prepend(button);
+        },
+        { once: true },
+      );
+    }
     let applied: Applied[] = [];
     let pending = Promise.resolve();
     let error: string | undefined;
