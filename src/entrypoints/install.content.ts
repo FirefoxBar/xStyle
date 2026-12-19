@@ -1,5 +1,33 @@
 import { defineContentScript } from 'wxt/utils/define-content-script';
+import browser from 'webextension-polyfill';
+import { usoKey } from '../share/core/styles';
 import { request, t, type InstallSource } from '../share/pages/api';
+
+async function selections() {
+  const fields = document.querySelectorAll<HTMLInputElement | HTMLSelectElement>(
+    '#advancedsettings_area :is(select,input[type=radio]:checked,input[type=text],input[type=color])[name]',
+  );
+  const saved: Record<string, string> = Object.create(null);
+  for (const field of fields) {
+    const key = usoKey(field.name.replace(/^ik-/, ''));
+    if (field.type === 'text' || field.type === 'color') saved[key] = field.value;
+    else if (field.value === 'user-url') {
+      const input = field.nextElementSibling;
+      if (input instanceof HTMLInputElement && input.value) saved[key] = input.value;
+    } else if (field.value === 'user-upload') {
+      const file = field.parentElement?.querySelector<HTMLInputElement>('input[type=file]')?.files?.[0];
+      if (file?.type.startsWith('image/')) {
+        saved[key] = await new Promise<string>((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(String(reader.result));
+          reader.onerror = () => reject(reader.error);
+          reader.readAsDataURL(file);
+        });
+      }
+    } else saved[key] = usoKey(field.value.replace(/^ik-/, ''));
+  }
+  return saved;
+}
 
 export default defineContentScript({
   matches: [
@@ -11,8 +39,18 @@ export default defineContentScript({
   ],
   main() {
     const meta = (rel: string) => document.querySelector(`link[rel="${rel}"]`)?.getAttribute('href') || '';
+    let pending: string | undefined;
+    browser.runtime.onMessage.addListener((message: unknown) => {
+      if (pending !== location.href) return;
+      if (message === 'usoSelections' && location.hostname === 'userstyles.org') return selections();
+      if (message === 'installed') {
+        pending = undefined;
+        document.dispatchEvent(new CustomEvent('styleInstalled'));
+      }
+    });
     function open(source: InstallSource) {
       if (!source.code) return alert(t('fileTypeUnknown'));
+      pending = location.href;
       void request({ action: 'install', source }).catch((error) => alert(String(error)));
     }
     function install() {
@@ -29,7 +67,10 @@ export default defineContentScript({
     if (location.hostname === 'userstyles.org') {
       for (const name of ['stylishInstall', 'stylishUpdate', 'stylishInstallChrome', 'stylishUpdateChrome'])
         document.addEventListener(name, install);
-      document.dispatchEvent(new CustomEvent('styleCanBeInstalledChrome'));
+      void request({ action: 'usoInstalled' }).then((installed) =>
+        document.dispatchEvent(new CustomEvent(installed ? 'styleCanBeUpdatedChrome' : 'styleCanBeInstalledChrome')),
+      );
+      window.postMessage({ direction: 'from-content-script', message: 'StylishInstalled' }, location.origin);
     }
     if (location.hostname === 'freestyler.ws') {
       const original = document.getElementById('style-install-management-style-install');
@@ -39,7 +80,9 @@ export default defineContentScript({
         button.type = 'button';
         button.textContent = 'xStyle';
         button.addEventListener('click', (event) => {
-          if (event.isTrusted) void request({ action: 'freestyler', name }).catch((error) => alert(String(error)));
+          if (!event.isTrusted) return;
+          pending = location.href;
+          void request({ action: 'freestyler', name }).catch((error) => alert(String(error)));
         });
         original.before(button);
       }

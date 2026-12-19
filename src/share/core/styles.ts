@@ -1,5 +1,26 @@
 import { properties, type BasicStyle, type SavedStyle, type StyleSection } from './types';
 
+export function usoKey(key: string) {
+  const normalized = key.replace(/[^\w-]+/g, '_');
+  return /[^_]/.test(normalized) ? normalized : `u_${encodeURIComponent(key).replaceAll('%', '')}`;
+}
+
+export function prepareInstall(style: BasicStyle, old?: SavedStyle, form: Record<string, string> = {}) {
+  const { item, saved } = style.advanced;
+  const values = { ...saved };
+  for (const key of Object.keys(item)) {
+    const value = old?.advanced.saved[key] ?? form[key];
+    if (typeof value === 'string') values[key] = value;
+  }
+  return {
+    ...style,
+    name: old?.name ?? style.name,
+    enabled: old?.enabled ?? style.enabled,
+    autoUpdate: old?.autoUpdate ?? style.autoUpdate,
+    advanced: { item, saved: values },
+  };
+}
+
 export function matchImports(batch: BasicStyle[], styles: SavedStyle[]) {
   if (!batch.length) return [];
   const identity = (s: BasicStyle) => s.url || JSON.stringify([s.name, s.code]);

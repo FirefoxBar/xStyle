@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { download, installPage, remoteUrl } from '../src/pages/background/core/remote';
+import { prepareInstall, usoKey } from '../src/share/core/styles';
+import { parseStyleJSON } from '../src/share/core/compiler';
 
 test('安裝頁限制來源，解析相對網址並拒絕非 HTTP 下載與內嵌帳密', () => {
   assert.throws(() => installPage({ code: 'a' }, 'https://evilgithub.io/'));
@@ -41,7 +43,17 @@ test('userstyles.org 的中文選項沿用舊版鍵名與已儲存的值', async
   });
   const first = await download(source, async (url) => (url === source.md5Url ? 'one' : json));
   assert.ok(first);
+  const form = { [usoKey('色')]: 'yellow', extra: 'hidden' };
+  const preview = prepareInstall(first, undefined, form);
+  assert.match((await parseStyleJSON(preview)).sections[0]!.code, /color: yellow/);
+  assert.equal(preview.advanced.saved.extra, undefined);
   first.advanced.saved.u_E889B2 = 'blue';
+  const old = { ...first, id: 2, name: '自訂', enabled: false, autoUpdate: true };
+  const again = await parseStyleJSON(prepareInstall(preview, old, form));
+  assert.equal(again.name, old.name);
+  assert.equal(again.enabled, false);
+  assert.equal(again.autoUpdate, true);
+  assert.match(again.sections[0]!.code, /color: blue/);
   const next = await download(source, async (url) => (url === source.md5Url ? 'two' : json), { ...first, id: 2 });
   assert.match(next!.sections[0]!.code, /color: blue; width: 10px/);
 });

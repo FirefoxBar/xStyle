@@ -152,5 +152,25 @@ for (const platform of ['chrome', 'firefox']) {
     assert.equal(toggled.autoUpdate, true);
     assert.equal(toggled.enabled, false);
     assert.equal(toggled.lastModified, restored[1]!.lastModified);
+    const uso = { ...top, url: 'https://userstyles.org/styles/42/test' };
+    assert.equal((await handle({ action: 'usoInstalled' }, uso)).value, false);
+    await send({ action: 'save', style: { ...backup[0]!, url: uso.url } });
+    assert.equal((await handle({ action: 'usoInstalled' }, uso)).value, true);
+    assert.equal((await handle({ action: 'usoInstalled' }, top)).value, false);
+    const install = await handle({ action: 'install', source: { code: '/styles/42.css', url: uso.url } }, uso);
+    assert.ok(install.ok, install.error);
+    assert.equal(new URL(opened).searchParams.get('from'), '3');
+    const invalid = await handle(
+      {
+        action: 'import',
+        styles: [
+          { ...backup[0]!, url: 'https://new.example/' },
+          { ...backup[1]!, code: 'a{' },
+        ],
+      },
+      page,
+    );
+    assert.equal(invalid.ok, false);
+    assert.equal(((await send({ action: 'list' })) as Snapshot).styles.length, 3);
   });
 }
