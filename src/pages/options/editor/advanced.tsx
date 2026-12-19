@@ -1,4 +1,6 @@
 import Button from '@douyinfe/semi-ui/lib/es/button';
+import CodeMirror from '@uiw/react-codemirror';
+import type { Extension } from '@codemirror/state';
 import { report } from '@/share/components/semi-locale';
 import type { BasicStyle, AdvancedItem } from '@/share/core/types';
 import { t } from '@/share/pages/api';
@@ -41,10 +43,20 @@ function KeyInput({ name, values, update }: { name: string; values: object; upda
 export default function AdvancedOptions({
   advanced: { item, saved },
   change,
+  limit,
+  extensions,
+  theme,
 }: {
   advanced: Advanced;
   change: (advanced: Advanced) => void;
+  limit: number;
+  extensions: Extension[];
+  theme: 'dark' | 'light';
 }) {
+  const count = Object.values(item).reduce(
+    (n, field) => n + (field.type === 'dropdown' ? Object.keys(field.option).length : 0),
+    0,
+  );
   const set = (key: string, value: string) => change({ item, saved: { ...saved, [key]: value } });
   function add(type: AdvancedItem['type']) {
     const name = nextKey(item);
@@ -198,10 +210,21 @@ export default function AdvancedOptions({
                           {t('advancedDisplayName')}{' '}
                           <input required value={o.title} onChange={(e) => replace({ ...o, title: e.target.value })} />
                         </label>
-                        <label>
-                          {t('sectionCode')}{' '}
-                          <textarea value={o.value} onChange={(e) => replace({ ...o, value: e.target.value })} />
-                        </label>
+                        {field.type === 'dropdown' && count <= limit ? (
+                          <CodeMirror
+                            width="min(420px,65vw)"
+                            maxHeight="220px"
+                            extensions={extensions}
+                            theme={theme}
+                            value={o.value}
+                            onChange={(value) => replace({ ...o, value })}
+                          />
+                        ) : (
+                          <label>
+                            {t('sectionCode')}{' '}
+                            <textarea value={o.value} onChange={(e) => replace({ ...o, value: e.target.value })} />
+                          </label>
+                        )}
                         <Button
                           htmlType="button"
                           disabled={Object.keys(field.option).length === 1}

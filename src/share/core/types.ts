@@ -42,6 +42,11 @@ export const defaults = {
   'editor.lineWrapping': true,
   'editor.tabSize': 4,
   'editor.indentWithTabs': false,
+  'editor.smartIndent': true,
+  'editor.keyMap': 'default',
+  'editor.theme': 'default',
+  'editor.initAdvanced': 20,
+  'editor.lintDelay': 500,
   'editor.fontSize': 16,
   'editor.gt.port': 4001,
 };
