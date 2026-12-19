@@ -8,8 +8,60 @@ import { tags } from '@lezer/highlight';
 import { defaults } from '../src/share/core/types';
 import { palettes } from '../src/pages/options/editor/palettes';
 import { editorTheme } from '../src/pages/options/editor/theme';
-import { issues, beautify } from '../src/pages/options/editor/tools';
+import { issues, beautify, completions, ruleChange } from '../src/pages/options/editor/tools';
+import { CompletionContext } from '@codemirror/autocomplete';
+import { expandHex } from '../src/pages/options/editor/colors';
+import { selectorFor } from '../src/share/core/picker';
 import { rebind, shortcutKey, shortcuts } from '../src/pages/options/editor/shortcuts';
+
+test('範圍工具只包住選取文字，元素規則附加至末端並定位在宣告內', () => {
+  const state = EditorState.create({ doc: 'p{}a{}', selection: { anchor: 3, head: 6 } });
+  const scope = { kind: 'domain', value: 'site.example' } as const;
+  const wrapped = state.update(ruleChange(state, scope)).state;
+  assert.equal(wrapped.doc.toString(), 'p{}@-moz-document domain("site.example") {\n  a{}\n}');
+  const picked = state.update(ruleChange(state, scope, '#main')).state;
+  assert.match(picked.doc.toString(), /^p\{\}a\{\}\n\n@-moz-document domain\("site.example"\)/);
+  assert.equal(picked.sliceDoc(picked.selection.main.head), '\n  }\n}');
+  assert.doesNotMatch(state.update(ruleChange(state, undefined, '#main')).state.doc.toString(), /@-moz-document/);
+});
+
+test('元素選取器遇到重複節點，改以唯一上層及子節點位置定位', () => {
+  const target = {
+    localName: 'button',
+    classList: [],
+    id: '',
+    parentElement: { localName: 'main', id: 'app', classList: [], children: [] as unknown[] },
+  };
+  target.parentElement.children.push({}, target);
+  Object.assign(globalThis, {
+    CSS: { escape: (s: string) => s },
+    document: { querySelectorAll: (s: string) => (s === '#app > button:nth-child(2)' ? [target] : [{}, target]) },
+  });
+  try {
+    assert.equal(selectorFor(target as unknown as Element), '#app > button:nth-child(2)');
+  } finally {
+    Reflect.deleteProperty(globalThis, 'document');
+    Reflect.deleteProperty(globalThis, 'CSS');
+  }
+});
+
+test('變數補全、片段、短色碼與瀏覽器相容性警告', () => {
+  assert.equal(expandHex('#f0a8'), '#ff00aa88');
+  assert.equal(expandHex('#12345678'), '#12345678');
+  const state = EditorState.create({ doc: ':root{--brand:red}a{bad:value;color:br}', extensions: css() });
+  const list = completions(new CompletionContext(state, state.doc.length - 1, true))!;
+  assert.equal(list.options.find((o) => o.label === '--brand')?.apply, 'var(--brand)');
+  assert.ok(list.options.some((o) => o.label === '@-moz-document'));
+  Object.assign(globalThis, { CSS: { supports: (name: string) => name !== 'bad' } });
+  try {
+    const problems = issues(state, 'error', 'unsupported');
+    assert.equal(problems.length, 1);
+    assert.equal(problems[0]?.severity, 'warning');
+    assert.match(problems[0]!.message, /bad: value/);
+  } finally {
+    Reflect.deleteProperty(globalThis, 'CSS');
+  }
+});
 
 test('快捷鍵依平台及鍵盤配置分開，改鍵或重設都會檢查衝突', () => {
   const base = shortcuts(defaults, false);

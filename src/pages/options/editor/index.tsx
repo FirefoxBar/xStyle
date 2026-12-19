@@ -4,7 +4,8 @@ import AdvancedOptions, { AdvancedValues } from './advanced';
 import Preview from './preview';
 import { headerPattern, isUserCss, userStyle } from '@/share/core/userstyle';
 import { saveDraft, deleteDraft, type Draft } from '@/share/core/recovery';
-import { indentUnit } from '@codemirror/language';
+import { foldAll, unfoldAll, indentUnit } from '@codemirror/language';
+import { showMinimap } from '@replit/codemirror-minimap';
 import { css } from '@codemirror/lang-css';
 import { less } from '@codemirror/lang-less';
 import { sass } from '@codemirror/lang-sass';
@@ -15,7 +16,8 @@ import { copyLineDown, deleteLine, insertNewline, selectLine, undo, toggleBlockC
 import { gotoLine, openSearchPanel, selectNextOccurrence } from '@codemirror/search';
 import { vim } from '@replit/codemirror-vim';
 import { emacs } from '@replit/codemirror-emacs';
-import { beautify, issues } from './tools';
+import { beautify, completions, issues, ruleChange } from './tools';
+import { colors } from './colors';
 import { editorTheme } from './theme';
 import Button from '@douyinfe/semi-ui/lib/es/button';
 import Modal from '@douyinfe/semi-ui/lib/es/modal';
@@ -25,7 +27,7 @@ import Checkbox from '@douyinfe/semi-ui/lib/es/checkbox';
 import Toast from '@douyinfe/semi-ui/lib/es/toast';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { request, t } from '@/share/pages/api';
-import type { BasicStyle, SavedStyle, Settings } from '@/share/core/types';
+import { properties, type BasicStyle, type SavedStyle, type Settings } from '@/share/core/types';
 
 const commands = {
   search: openSearchPanel,
@@ -37,6 +39,8 @@ const commands = {
   copyLineDown,
   deleteLine,
   toggleBlockComment,
+  foldAll,
+  unfoldAll,
 };
 
 export default function Editor({
@@ -70,6 +74,9 @@ export default function Editor({
   const [busy, setBusy] = useState(false);
   const [problemCount, setProblemCount] = useState(0);
   const [showShortcuts, setShowShortcuts] = useState(false);
+  const [minimap, setMinimap] = useState(false);
+  const [scope, setScope] = useState<(typeof properties)[keyof typeof properties]>('domain');
+  const [condition, setCondition] = useState(domain);
   const bindings = useMemo(() => shortcuts(settings), [settings]);
   const themeId = settings['editor.theme'];
   const theme = useMemo(() => editorTheme(themeId, dark), [themeId, dark]);
@@ -101,6 +108,21 @@ export default function Editor({
     setDraft((previous) => ({ ...previous, ...patch }));
   }
   const editor = useRef<ReactCodeMirrorRef>(null);
+  function insert(selector?: string, url?: URL) {
+    const view = editor.current?.view;
+    if (!view) return;
+    const kind = url ? (url.hostname ? 'domain' : 'url') : scope;
+    const value = url ? url.hostname || url.href : condition.trim();
+    if (!selector && (kind === 'regexp' || kind === 'exclude')) {
+      try {
+        new RegExp(value);
+      } catch {
+        return Toast.error(t('styleBadRegexp'));
+      }
+    }
+    view.dispatch(ruleChange(view.state, selector && !url ? undefined : { kind, value }, selector));
+    view.focus();
+  }
   const socket = useRef<WebSocket>();
   const connection = useRef<AbortController>();
   const [ghost, setGhost] = useState<'off' | 'connecting' | 'active'>('off');
@@ -187,7 +209,11 @@ export default function Editor({
       draft.type === 'less' ? less() : draft.type === 'sass' ? sass() : css(),
       Prec.high(keys),
       Prec.high(keymap.of([...(settings['editor.smartIndent'] ? [] : [{ key: 'Enter', run: insertNewline }])])),
-      linter((view) => issues(view.state, t('issues')), { delay: Number(settings['editor.lintDelay']) }),
+      linter((view) => issues(view.state, t('issues'), draft.type === 'css' ? t('unsupportedCSS') : undefined), {
+        delay: Number(settings['editor.lintDelay']),
+      }),
+      EditorState.languageData.of(() => [{ autocomplete: completions }]),
+      colors,
       EditorState.allowMultipleSelections.of(true),
       EditorState.tabSize.of(size),
       indentUnit.of(settings['editor.indentWithTabs'] ? '\t' : ' '.repeat(size)),
@@ -195,6 +221,16 @@ export default function Editor({
       ...(settings['editor.lineWrapping'] ? [EditorView.lineWrapping] : []),
     ];
   }, [settings, draft.type]);
+  const mainExtensions = useMemo(
+    () =>
+      minimap
+        ? [
+            ...extensions,
+            showMinimap.of({ create: () => ({ dom: document.createElement('div') }), displayText: 'blocks' }),
+          ]
+        : extensions,
+    [extensions, minimap],
+  );
   async function format(view = editor.current?.view) {
     if (!view) return;
     const doc = view.state.doc;
@@ -332,7 +368,7 @@ export default function Editor({
           </label>
         ))}
       </div>
-      <Preview key={id} id={id} draft={draft} />
+      <Preview key={id} id={id} draft={draft} insert={insert} />
       {isUserCss(draft.code) ? (
         <AdvancedValues advanced={draft.advanced} change={(advanced) => change({ advanced })} />
       ) : (
@@ -345,67 +381,115 @@ export default function Editor({
         />
       )}
       <div className="tools">
-        {(['search', 'editGotoLine', 'undo', 'issues'] as const).map((key) => (
+        <label>
+          {t('styleScope')}{' '}
+          <select value={scope} onChange={(e) => setScope(e.target.value as typeof scope)}>
+            {Object.values(properties).map((kind) => (
+              <option key={kind}>{kind}</option>
+            ))}
+          </select>
+        </label>
+        <input
+          aria-label={scope}
+          value={condition}
+          onChange={(e) => setCondition(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
+              e.preventDefault();
+              if (condition.trim()) insert();
+            }
+          }}
+        />
+        <Button htmlType="button" disabled={!condition.trim()} onClick={() => insert()}>
+          {t('advancedAdd')}
+        </Button>
+      </div>
+      <div className="editor-surface">
+        <div className="tools">
+          {(['search', 'editGotoLine', 'undo', 'issues', 'foldAll', 'unfoldAll', 'selectNextOccurrence'] as const).map(
+            (key) => (
+              <Button
+                key={key}
+                htmlType="button"
+                onClick={() => {
+                  const view = editor.current?.view;
+                  if (view) {
+                    view.focus();
+                    commands[key](view);
+                  }
+                }}
+              >
+                {t(key)}
+                {key === 'issues' ? ` · ${problemCount}` : ''}
+              </Button>
+            ),
+          )}
           <Button
-            key={key}
             htmlType="button"
             onClick={() => {
-              const view = editor.current?.view;
-              if (view) {
-                view.focus();
-                commands[key](view);
-              }
+              setError('');
+              void format().catch((reason) => setError(String(reason)));
             }}
           >
-            {t(key)}
-            {key === 'issues' ? ` · ${problemCount}` : ''}
+            {t('styleBeautify')}
           </Button>
-        ))}
-        <Button
-          htmlType="button"
-          onClick={() => {
-            setError('');
-            void format().catch((reason) => setError(String(reason)));
+          <Button htmlType="button" aria-haspopup="dialog" onClick={() => setShowShortcuts(true)}>
+            {t('shortcuts')}
+          </Button>
+          <Button
+            htmlType="button"
+            aria-pressed={minimap}
+            theme={minimap ? 'solid' : 'light'}
+            onClick={() => setMinimap(!minimap)}
+          >
+            {t('minimap')}
+          </Button>
+          <Button
+            htmlType="button"
+            onClick={(e) => {
+              const panel = e.currentTarget.closest('.editor-surface')!;
+              void (document.fullscreenElement ? document.exitFullscreen() : panel.requestFullscreen()).catch(
+                (reason) => Toast.error(String(reason)),
+              );
+            }}
+          >
+            {t('fullScreen')}
+          </Button>
+          <Modal
+            visible={showShortcuts}
+            getPopupContainer={() => (document.fullscreenElement as HTMLElement) ?? document.body}
+            title={t('shortcuts')}
+            footer={null}
+            closeOnEsc
+            onCancel={() => setShowShortcuts(false)}
+            width="min(540px, 95vw)"
+            bodyStyle={{ maxHeight: '65vh', overflow: 'auto' }}
+          >
+            <ShortcutTable bindings={bindings} />
+          </Modal>
+        </div>
+        <CodeMirror
+          ref={editor}
+          onUpdate={(update) => {
+            setProblemCount(diagnosticCount(update.state));
+            const ws = socket.current;
+            if (
+              ws?.readyState === WebSocket.OPEN &&
+              (update.docChanged || update.selectionSet) &&
+              !update.transactions.some((tr) => tr.annotation(Transaction.remote))
+            ) {
+              ws.send(outgoing(update.state, draft.name, draft.type));
+            }
           }}
-        >
-          {t('styleBeautify')}
-        </Button>
-        <Button htmlType="button" aria-haspopup="dialog" onClick={() => setShowShortcuts(true)}>
-          {t('shortcuts')}
-        </Button>
-        <Modal
-          visible={showShortcuts}
-          title={t('shortcuts')}
-          footer={null}
-          closeOnEsc
-          onCancel={() => setShowShortcuts(false)}
-          width="min(540px, 95vw)"
-          bodyStyle={{ maxHeight: '65vh', overflow: 'auto' }}
-        >
-          <ShortcutTable bindings={bindings} />
-        </Modal>
+          value={draft.code}
+          height="65vh"
+          theme={theme}
+          basicSetup={{ indentOnInput: settings['editor.smartIndent'] }}
+          style={{ fontSize: settings['editor.fontSize'] }}
+          extensions={mainExtensions}
+          onChange={(code) => change({ code })}
+        />
       </div>
-      <CodeMirror
-        ref={editor}
-        onUpdate={(update) => {
-          setProblemCount(diagnosticCount(update.state));
-          const ws = socket.current;
-          if (
-            ws?.readyState === WebSocket.OPEN &&
-            (update.docChanged || update.selectionSet) &&
-            !update.transactions.some((tr) => tr.annotation(Transaction.remote))
-          ) {
-            ws.send(outgoing(update.state, draft.name, draft.type));
-          }
-        }}
-        value={draft.code}
-        height="65vh"
-        theme={theme}
-        basicSetup={{ indentOnInput: settings['editor.smartIndent'] }}
-        style={{ fontSize: settings['editor.fontSize'] }}
-        extensions={extensions}
-        onChange={(code) => change({ code })}
-      />
     </form>
   );
 }
