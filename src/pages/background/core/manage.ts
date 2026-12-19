@@ -5,7 +5,7 @@ import type { Management } from '../../../share/pages/api';
 import { replaceStyles, stylesTransaction } from './db';
 import { revision } from '../../../share/core/recovery';
 import { download } from './remote';
-import { load, update } from './update';
+import { check, load, update } from './update';
 
 export async function parseFile(text: string, filename: string) {
   if (/\.json$/i.test(filename) || (/^\s*[[{]/.test(text) && !/\.(css|less|s[ac]ss)$/i.test(filename))) {
@@ -22,8 +22,12 @@ export async function manage(message: Management, changed: () => void) {
   switch (message.action) {
     case 'download':
       return download(message.source, load);
+    case 'check':
+      return check(message.id);
     case 'update':
-      return update(message.id, changed);
+      return update(message.comparison, changed);
+    case 'preview':
+      return (await compile(message.style.code, message.style)).sections;
     case 'list':
       return { styles: await stylesTransaction(), settings: await preferences() };
     case 'settings':

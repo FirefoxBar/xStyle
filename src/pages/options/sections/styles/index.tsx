@@ -3,7 +3,8 @@ import Button from '@douyinfe/semi-ui/lib/es/button';
 import Input from '@douyinfe/semi-ui/lib/es/input';
 import Toast from '@douyinfe/semi-ui/lib/es/toast';
 import { IconPlus, IconSearch } from '@douyinfe/semi-icons';
-import { request, t, type Snapshot } from '@/share/pages/api';
+import { request, t, type Snapshot, type Comparison } from '@/share/pages/api';
+import Compare from './compare';
 import { report } from '@/share/components/semi-locale';
 import type { SavedStyle } from '@/share/core/types';
 import StyleCard from './style-card';
@@ -11,10 +12,13 @@ import StyleCard from './style-card';
 export default function Styles({ styles, settings, chooseFile }: Snapshot & { chooseFile: () => void }) {
   const [query, setQuery] = useState('');
   const [progress, setProgress] = useState('');
+  const [review, setReview] = useState<Comparison & { decide: (accept: boolean) => void }>();
+  const cancel = useRef<() => void>();
   const stop = useRef(false);
   useEffect(
     () => () => {
       stop.current = true;
+      cancel.current?.();
     },
     [],
   );
@@ -47,18 +51,28 @@ export default function Styles({ styles, settings, chooseFile }: Snapshot & { ch
   async function update(batch: SavedStyle[]) {
     stop.current = false;
     let count = 0;
+    let skipped = 0;
     const errors: string[] = [];
     for (const [index, { id, name }] of batch.entries()) {
       if (stop.current) break;
       setProgress(`${index + 1} / ${batch.length}`);
       try {
-        if (await request({ action: 'update', id })) count++;
+        const comparison = await request({ action: 'check', id });
+        if (!comparison || stop.current) continue;
+        const accepted = await new Promise<boolean>((decide) => {
+          cancel.current = () => decide(false);
+          setReview({ ...comparison, decide });
+        });
+        cancel.current = undefined;
+        setReview(undefined);
+        if (!accepted) skipped++;
+        else if (await request({ action: 'update', comparison })) count++;
       } catch (reason) {
         errors.push(`${name}：${reason instanceof Error ? reason.message : String(reason)}`);
       }
     }
     if (errors.length) report(errors.join('\n'));
-    else if (!stop.current)
+    else if (!stop.current && (!skipped || count))
       Toast.success(
         count
           ? `${t('updateCompleted')} ${count}`
@@ -69,6 +83,7 @@ export default function Styles({ styles, settings, chooseFile }: Snapshot & { ch
   const remote = styles.filter((s) => s.updateUrl);
   return (
     <>
+      {review && <Compare {...review} />}
       <header>
         <h1>
           {t('manageHeading')} · {list.length}

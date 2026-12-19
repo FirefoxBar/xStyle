@@ -1,6 +1,7 @@
 import CodeMirror, { EditorState, EditorView, Transaction, type ReactCodeMirrorRef } from '@uiw/react-codemirror';
 import { discover, incoming, outgoing } from './ghost';
 import AdvancedOptions from './advanced';
+import Preview from './preview';
 import { headerPattern, userStyle } from '@/share/core/userstyle';
 import { saveDraft, deleteDraft, type Draft } from '@/share/core/recovery';
 import { indentUnit } from '@codemirror/language';
@@ -331,6 +332,7 @@ export default function Editor({
           </label>
         ))}
       </div>
+      <Preview key={id} id={id} draft={draft} />
       <AdvancedOptions
         advanced={draft.advanced}
         change={(advanced) => change({ advanced })}

@@ -57,6 +57,22 @@ async function handle(message: Management | FrameRequest | InstallRequest, sende
   const settings = await preferences();
   const disabled = settings.disableAll || (settings['only-applies-html'] && !message.html);
   const styles = disabled ? [] : await stylesTransaction();
+  if (!disabled && message.preview) {
+    const { id, sections } = message.preview;
+    const current = styles.find((s) => s.id === id);
+    if (current) Object.assign(current, { sections, enabled: true });
+    else
+      styles.push({
+        id,
+        sections,
+        enabled: true,
+        type: 'css',
+        name: '',
+        code: '',
+        lastModified: 0,
+        advanced: { item: {}, saved: {} },
+      });
+  }
   const result = await reconcile(message.applied, styles, url, (method, { css, origin }) =>
     browser.scripting[method]({ target: { tabId, frameIds: [frameId] }, css, origin }),
   );
