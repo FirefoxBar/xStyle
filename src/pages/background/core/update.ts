@@ -1,6 +1,6 @@
 import browser from 'webextension-polyfill';
 import { preferences } from '../../../share/core/prefs';
-import { stylesTransaction } from './db';
+import { replaceStyles, stylesTransaction } from './db';
 import { download, remoteUrl } from './remote';
 
 export async function load(value: string) {
@@ -18,14 +18,16 @@ export async function update(id: number, changed: () => void, automatic = false)
   const next = await download({ code: old.updateUrl, url: old.url, md5Url: old.md5Url, name: old.name }, load, old);
   if (!next) return false;
   let updated = false;
-  await stylesTransaction((store, styles) => {
-    const current = styles.find((style) => style.id === id);
-    if (!current || current.lastModified !== old.lastModified || current.code !== old.code)
-      throw new Error(`更新期間樣式已變更：${old.name}`);
-    if (automatic && !current.autoUpdate) return;
-    store.put({ ...current, ...next, id, enabled: current.enabled, autoUpdate: current.autoUpdate });
-    updated = true;
-  });
+  await replaceStyles(
+    (styles) => [styles.find((style) => style.id === id)],
+    (store, [current]) => {
+      if (!current || current.lastModified !== old.lastModified || current.code !== old.code)
+        throw new Error(`更新期間樣式已變更：${old.name}`);
+      if (automatic && !current.autoUpdate) return;
+      store.put({ ...current, ...next, id, enabled: current.enabled, autoUpdate: current.autoUpdate });
+      updated = true;
+    },
+  );
   if (updated) changed();
   return updated;
 }

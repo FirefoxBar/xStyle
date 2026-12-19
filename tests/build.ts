@@ -189,5 +189,11 @@ for (const platform of ['chrome', 'firefox']) {
     );
     assert.equal(invalid.ok, false);
     assert.equal(((await send({ action: 'list' })) as Snapshot).styles.length, 3);
+    await send({ action: 'restore', key: 4, deleted: true });
+    assert.equal(
+      ((await send({ action: 'list' })) as Snapshot).styles.find((s) => s.id === styles[0]!.id)?.name,
+      styles[0]!.name,
+    );
+    assert.equal((await handle({ action: 'restore', key: 4, deleted: true }, page)).ok, false);
   });
 }

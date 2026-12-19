@@ -1,4 +1,6 @@
-import { lazy, Suspense, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { drafts, type Draft } from '@/share/core/recovery';
+import Recovery from './recovery';
 import Button from '@douyinfe/semi-ui/lib/es/button';
 import Nav from '@douyinfe/semi-ui/lib/es/navigation';
 import Switch from '@douyinfe/semi-ui/lib/es/switch';
@@ -33,6 +35,7 @@ const source: InstallSource = {
 };
 const nav = [
   { itemKey: 'styles', text: t('styles'), icon: <IconMenu /> },
+  { itemKey: 'recovery', text: t('undo'), icon: <IconFolderOpen /> },
   { itemKey: 'options', text: t('optionsHeading'), icon: <IconSetting /> },
   { itemKey: 'backup', text: t('exportAndImport'), icon: <IconFolderOpen /> },
   { itemKey: 'help', text: t('helpAlt'), icon: <IconHelpCircle /> },
@@ -233,6 +236,7 @@ function Manage({ data }: { data: Snapshot }) {
         />
         {busy && <progress />}
         {page === 'styles' && <Styles {...data} chooseFile={chooseFile} />}
+        {page === 'recovery' && <Recovery styles={data.styles} />}
         {page === 'options' && <Preferences settings={data.settings} />}
         {page === 'backup' && (
           <>
@@ -331,9 +335,34 @@ function Manage({ data }: { data: Snapshot }) {
 }
 
 export default function Options() {
+  const [work, setWork] = useState<Draft | null>();
+  useEffect(() => {
+    if (action === 'draft')
+      void drafts()
+        .then((items) => setWork(items.find((item) => item.key === params.get('key')) ?? null))
+        .catch((reason) => {
+          report(reason);
+          setWork(null);
+        });
+  }, []);
   return (
     <SemiLocale>
       {(data, dark) => {
+        if (action === 'draft') {
+          if (work === undefined) return <progress />;
+          if (!work) return <a href="options.html">{t('openManage')}</a>;
+          return (
+            <Suspense fallback={<progress />}>
+              <Editor
+                work={work}
+                style={data.styles.find((s) => s.id === work.id)}
+                settings={data.settings}
+                dark={dark}
+                domain=""
+              />
+            </Suspense>
+          );
+        }
         if (action !== 'edit' && action !== 'add') return <Manage data={data} />;
         const style = action === 'edit' ? data.styles.find((s) => s.id === Number(params.get('id'))) : undefined;
         if (action === 'edit' && !style) return <a href="options.html">{t('openManage')}</a>;
