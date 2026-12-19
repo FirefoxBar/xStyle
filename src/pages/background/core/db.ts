@@ -1,4 +1,5 @@
 import { readStyle } from '../../../share/core/styles';
+import { archive } from '../../../share/core/recovery';
 import type { SavedStyle } from '../../../share/core/types';
 
 function open() {
@@ -12,6 +13,19 @@ function open() {
     request.onsuccess = () => resolve(request.result);
     request.onerror = () => reject(request.error);
     request.onblocked = () => reject(new Error('xStyle：請先關閉其他占用舊版資料庫的頁面'));
+  });
+}
+
+export async function replaceStyles(
+  select: (styles: SavedStyle[]) => (SavedStyle | undefined)[],
+  change: (store: IDBObjectStore, previous: (SavedStyle | undefined)[]) => void,
+) {
+  const previous = select(await stylesTransaction());
+  await archive(previous.filter((style): style is SavedStyle => !!style));
+  await stylesTransaction((store, styles) => {
+    // 備份與正式資料分屬兩個資料庫；備份期間若內容改變，不可覆寫未備份的版本。
+    if (JSON.stringify(select(styles)) !== JSON.stringify(previous)) throw new Error('樣式已變更，請重新整理後再試');
+    change(store, previous);
   });
 }
 

@@ -12,6 +12,7 @@ export type Management =
   | { action: 'update'; id: number }
   | { action: 'settings'; patch: Partial<Settings> }
   | { action: 'remove'; id: number }
+  | { action: 'restore'; key: number; deleted: boolean }
   | { action: 'toggle'; id: number; enabled: boolean }
   | { action: 'autoUpdate'; id: number; enabled: boolean }
   | { action: 'save'; style: BasicStyle; id?: number }

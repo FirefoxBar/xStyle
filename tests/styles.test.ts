@@ -1,7 +1,8 @@
 import 'fake-indexeddb/auto';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { stylesTransaction } from '../src/pages/background/core/db';
+import { stylesTransaction, replaceStyles } from '../src/pages/background/core/db';
+import { archive, drafts, saveDraft, deleteDraft, versions, purge } from '../src/share/core/recovery';
 import { domainChoices } from '../src/pages/popup/domains';
 import { sectionAppliesToUrl, sectionWithDefaults } from '../src/share/core/styles';
 
@@ -28,6 +29,36 @@ test('以既有資料庫格式讀取，保留 ID、偏好及排除條件；交�
     /取消/,
   );
   assert.deepEqual(await stylesTransaction(), [style]);
+});
+
+test('草稿可保留未完成的內容，覆寫與刪除前保存版本，清空時不影響其他樣式', async () => {
+  await stylesTransaction((store) => store.put({ id: 64, name: '版本', sections: [{ code: 'body{}' }] }));
+  const old = (await stylesTransaction()).find((s) => s.id === 64);
+  assert.ok(old);
+  const draft = { key: 'a', time: 1, style: { ...old, code: 'a{' } };
+  await saveDraft(draft);
+  assert.deepEqual(await drafts(), [draft]);
+  await deleteDraft('a');
+  assert.deepEqual(await drafts(), []);
+  for (let i = 0; i < 21; i++) await archive([{ ...old, code: String(i) }]);
+  await replaceStyles(
+    (styles) => styles.filter((s) => s.id === 64),
+    (store) => store.delete(old.id),
+  );
+  const records = await versions();
+  assert.equal(records.length, 20);
+  assert.equal(records[0]?.style.code, '2');
+  assert.deepEqual(records.at(-1)?.style, old);
+  assert.equal(
+    (await stylesTransaction()).some((s) => s.id === 64),
+    false,
+  );
+  await archive([{ ...old, id: 42 }]);
+  await purge(old.id);
+  assert.deepEqual(
+    (await versions()).map((r) => r.style.id),
+    [42],
+  );
 });
 
 test('網址、前綴、網域及正規表示式取聯集，排除條件優先', () => {

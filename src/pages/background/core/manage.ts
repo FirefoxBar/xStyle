@@ -2,7 +2,8 @@ import { compile, parseStyleJSON } from '../../../share/core/compiler';
 import { preferences } from '../../../share/core/prefs';
 import { matchImports } from '../../../share/core/styles';
 import type { Management } from '../../../share/pages/api';
-import { stylesTransaction } from './db';
+import { replaceStyles, stylesTransaction } from './db';
+import { revision } from '../../../share/core/recovery';
 import { download } from './remote';
 import { load, update } from './update';
 
@@ -32,37 +33,62 @@ export async function manage(message: Management, changed: () => void) {
       return parseFile(message.text, message.filename);
     case 'import': {
       const batch = await Promise.all(message.styles.map((s) => parseStyleJSON(s)));
-      await stylesTransaction((store, styles) => {
-        const matches = matchImports(batch, styles);
-        for (const [index, style] of batch.entries()) {
-          const existing = matches[index];
-          if (existing) store.put({ ...style, id: existing.id });
-          else store.add(style);
-        }
-      });
+      await replaceStyles(
+        (styles) => matchImports(batch, styles),
+        (store, matches) => {
+          for (const [index, style] of batch.entries()) {
+            const existing = matches[index];
+            if (existing) store.put({ ...style, id: existing.id });
+            else store.add(style);
+          }
+        },
+      );
       break;
     }
     case 'save': {
       const style = await parseStyleJSON({ ...message.style, lastModified: Date.now() });
       let write: IDBRequest<IDBValidKey>;
-      await stylesTransaction((store, styles) => {
-        if (message.id == null) write = store.add(style);
-        else {
-          if (!styles.some((s) => s.id === message.id)) throw new Error('找不到要儲存的樣式');
-          write = store.put({ ...style, id: message.id });
-        }
-      });
+      await replaceStyles(
+        (styles) => [styles.find((s) => s.id === message.id)],
+        (store, [current]) => {
+          if (message.id == null) write = store.add(style);
+          else {
+            if (!current) throw new Error('找不到要儲存的樣式');
+            write = store.put({ ...style, id: message.id });
+          }
+        },
+      );
       changed();
       return Number(write!.result);
     }
+    case 'restore': {
+      const record = await revision(message.key);
+      if (!record) throw new Error('找不到要還原的版本');
+      const { style } = record;
+      await replaceStyles(
+        (styles) => [styles.find((s) => s.id === style.id)],
+        (store, [current]) => {
+          if (message.deleted && current) throw new Error('樣式已還原');
+          store.put({ ...style, lastModified: Date.now() });
+        },
+      );
+      break;
+    }
     case 'remove':
+      await replaceStyles(
+        (styles) => [styles.find((s) => s.id === message.id)],
+        (store, [style]) => {
+          if (!style) throw new Error('找不到樣式');
+          store.delete(style.id);
+        },
+      );
+      break;
     case 'autoUpdate':
     case 'toggle':
       await stylesTransaction((store, styles) => {
         const style = styles.find((s) => s.id === message.id);
         if (!style) throw new Error('找不到樣式');
-        if (message.action === 'remove') store.delete(style.id);
-        else if (message.action === 'autoUpdate') store.put({ ...style, autoUpdate: message.enabled });
+        if (message.action === 'autoUpdate') store.put({ ...style, autoUpdate: message.enabled });
         else store.put({ ...style, enabled: message.enabled });
       });
       break;

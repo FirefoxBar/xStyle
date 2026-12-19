@@ -2,6 +2,7 @@ import CodeMirror, { EditorState, EditorView, Transaction, type ReactCodeMirrorR
 import { discover, incoming, outgoing } from './ghost';
 import AdvancedOptions from './advanced';
 import { headerPattern, userStyle } from '@/share/core/userstyle';
+import { saveDraft, deleteDraft, type Draft } from '@/share/core/recovery';
 import { indentUnit } from '@codemirror/language';
 import { css } from '@codemirror/lang-css';
 import { less } from '@codemirror/lang-less';
@@ -38,28 +39,32 @@ const commands = {
 };
 
 export default function Editor({
+  work,
   style,
   settings,
   dark,
   domain,
 }: {
+  work?: Draft;
   style?: SavedStyle;
   settings: Settings;
   dark: boolean;
   domain: string;
 }) {
-  const [draft, setDraft] = useState<BasicStyle>(() =>
-    style
-      ? { ...style, code: style.code.replace(headerPattern, '') }
-      : {
-          name: domain,
-          type: 'css',
-          enabled: true,
-          sections: [],
-          lastModified: 0,
-          advanced: { item: {}, saved: {} },
-          code: domain ? `@-moz-document domain(${JSON.stringify(domain)}) {\n  \n}` : '',
-        },
+  const [draft, setDraft] = useState<BasicStyle>(
+    () =>
+      work?.style ??
+      (style
+        ? { ...style, code: style.code.replace(headerPattern, '') }
+        : {
+            name: domain,
+            type: 'css',
+            enabled: true,
+            sections: [],
+            lastModified: 0,
+            advanced: { item: {}, saved: {} },
+            code: domain ? `@-moz-document domain(${JSON.stringify(domain)}) {\n  \n}` : '',
+          }),
   );
   const [busy, setBusy] = useState(false);
   const [problemCount, setProblemCount] = useState(0);
@@ -68,9 +73,29 @@ export default function Editor({
   const themeId = settings['editor.theme'];
   const theme = useMemo(() => editorTheme(themeId, dark), [themeId, dark]);
   const [id, setId] = useState(style?.id);
-  const [saved, setSaved] = useState(draft);
+  const [saved, setSaved] = useState<BasicStyle | undefined>(work ? undefined : draft);
+  const [key] = useState(() => work?.key ?? crypto.randomUUID());
+  const [original] = useState(() => work?.original ?? headerPattern.exec(style?.code ?? '')?.[0]);
+  const [stored, setStored] = useState<BasicStyle>();
   const dirty = draft !== saved;
   const [error, setError] = useState('');
+  useEffect(() => {
+    if (!dirty || busy) return;
+    let written = false;
+    function persist() {
+      if (written) return;
+      written = true;
+      void saveDraft({ key, id, original, time: Date.now(), style: draft })
+        .then(() => setStored(draft))
+        .catch((reason) => setError(String(reason)));
+    }
+    const timer = setTimeout(persist, 500);
+    window.addEventListener('pagehide', persist);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener('pagehide', persist);
+    };
+  }, [dirty, draft, id, key, original, busy]);
   function change(patch: Partial<BasicStyle>) {
     setDraft((previous) => ({ ...previous, ...patch }));
   }
@@ -183,10 +208,7 @@ export default function Editor({
     setBusy(true);
     setError('');
     try {
-      const code =
-        style && headerPattern.test(style.code) && !headerPattern.test(draft.code)
-          ? userStyle(draft, style.code)
-          : draft.code;
+      const code = original && !headerPattern.test(draft.code) ? userStyle(draft, original) : draft.code;
       const savedId = await request({
         action: 'save',
         id,
@@ -197,6 +219,7 @@ export default function Editor({
         history.replaceState(null, '', `?action=edit&id=${savedId}`);
       }
       setSaved(draft);
+      await deleteDraft(key);
       Toast.success(t('saveComplete'));
     } catch (reason) {
       setError(String(reason));
@@ -253,6 +276,7 @@ export default function Editor({
       <header>
         <h1>{id ? t('editStyleHeading') : t('addStyleTitle')}</h1>
         <div className="tools">
+          {dirty && stored === draft && <span role="status">{t('draftSaved')}</span>}
           {ghost === 'active' && <span role="status">{t('GT_connected')}</span>}
           <Button htmlType="button" disabled={busy} onClick={ghost === 'off' ? connect : disconnect}>
             GhostText · {t(ghost === 'off' ? 'GT_connect' : 'GT_disconnect')}
