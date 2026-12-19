@@ -27,13 +27,15 @@ type Result<T> = T extends FrameRequest
   ? { applied: Applied[]; error?: string }
   : T extends { action: 'list' }
     ? Snapshot
-    : T extends { action: 'download' }
-      ? BasicStyle
-      : T extends { action: 'update' | 'usoInstalled' }
-        ? boolean
-        : T extends { action: 'parse' }
-          ? BasicStyle[]
-          : void;
+    : T extends { action: 'save' }
+      ? number
+      : T extends { action: 'download' }
+        ? BasicStyle
+        : T extends { action: 'update' | 'usoInstalled' }
+          ? boolean
+          : T extends { action: 'parse' }
+            ? BasicStyle[]
+            : void;
 
 export async function request<T extends Management | FrameRequest | InstallRequest>(message: T): Promise<Result<T>> {
   const response = (await browser.runtime.sendMessage(message)) as { ok: boolean; error?: string; value: Result<T> };

@@ -154,7 +154,11 @@ for (const platform of ['chrome', 'firefox']) {
     assert.equal(toggled.lastModified, restored[1]!.lastModified);
     const uso = { ...top, url: 'https://userstyles.org/styles/42/test' };
     assert.equal((await handle({ action: 'usoInstalled' }, uso)).value, false);
-    await send({ action: 'save', style: { ...backup[0]!, url: uso.url } });
+    const draft = { ...backup[0]!, url: uso.url };
+    const savedId = (await send({ action: 'save', style: draft })) as number;
+    assert.ok(Number.isInteger(savedId));
+    assert.equal(await send({ action: 'save', id: savedId, style: { ...draft, name: '再次儲存' } }), savedId);
+    assert.equal(((await send({ action: 'list' })) as Snapshot).styles.find((s) => s.id === savedId)?.name, '再次儲存');
     assert.equal((await handle({ action: 'usoInstalled' }, uso)).value, true);
     assert.equal((await handle({ action: 'usoInstalled' }, top)).value, false);
     const install = await handle({ action: 'install', source: { code: '/styles/42.css', url: uso.url } }, uso);

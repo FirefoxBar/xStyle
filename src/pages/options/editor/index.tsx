@@ -16,6 +16,7 @@ import { emacs } from '@replit/codemirror-emacs';
 import { beautify, issues } from './tools';
 import Button from '@douyinfe/semi-ui/lib/es/button';
 import Checkbox from '@douyinfe/semi-ui/lib/es/checkbox';
+import Toast from '@douyinfe/semi-ui/lib/es/toast';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { request, t } from '@/share/pages/api';
 import type { BasicStyle, SavedStyle, Settings } from '@/share/core/types';
@@ -48,10 +49,11 @@ export default function Editor({
   const [problemCount, setProblemCount] = useState(0);
   const theme =
     settings['editor.theme'] === 'dark' || (settings['editor.theme'] !== 'light' && dark) ? 'dark' : 'light';
-  const dirty = useRef(false);
+  const [id, setId] = useState(style?.id);
+  const [saved, setSaved] = useState(draft);
+  const dirty = draft !== saved;
   const [error, setError] = useState('');
   function change(patch: Partial<BasicStyle>) {
-    dirty.current = true;
     setDraft((previous) => ({ ...previous, ...patch }));
   }
   const editor = useRef<ReactCodeMirrorRef>(null);
@@ -115,20 +117,24 @@ export default function Editor({
   }
   useEffect(() => {
     if (location.hash === '#advanced') document.getElementById('advanced')?.scrollIntoView();
-    function warn(e: BeforeUnloadEvent) {
-      if (dirty.current) {
-        e.preventDefault();
-        e.returnValue = true;
-      }
-    }
-    window.addEventListener('beforeunload', warn);
     window.addEventListener('pagehide', disconnect);
     return () => {
-      window.removeEventListener('beforeunload', warn);
       window.removeEventListener('pagehide', disconnect);
       disconnect();
     };
   }, []);
+  useEffect(() => {
+    document.title = `${dirty ? '* ' : ''}${draft.name || t('addStyleTitle')} · xStyle`;
+  }, [dirty, draft.name]);
+  useEffect(() => {
+    if (!dirty) return;
+    function warn(e: BeforeUnloadEvent) {
+      e.preventDefault();
+      e.returnValue = true;
+    }
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [dirty]);
   const extensions = useMemo(() => {
     const size = Math.max(1, Math.min(16, settings['editor.tabSize']));
     const map = settings['editor.keyMap'];
@@ -173,8 +179,8 @@ export default function Editor({
     view.focus();
   }
   async function save() {
+    if (busy) return;
     if (!draft.code.trim()) return setError(t('fileTypeUnknown'));
-    disconnect();
     setBusy(true);
     setError('');
     try {
@@ -182,15 +188,20 @@ export default function Editor({
         style && headerPattern.test(style.code) && !headerPattern.test(draft.code)
           ? userStyle(draft, style.code, false)
           : draft.code;
-      await request({
+      const savedId = await request({
         action: 'save',
-        id: style?.id,
+        id,
         style: { ...draft, code, advanced: { item: draft.advanced.item, saved: draft.advanced.saved } },
       });
-      dirty.current = false;
-      location.replace('options.html');
+      if (id === undefined) {
+        setId(savedId);
+        history.replaceState(null, '', `?action=edit&id=${savedId}`);
+      }
+      setSaved(draft);
+      Toast.success(t('saveComplete'));
     } catch (reason) {
       setError(String(reason));
+    } finally {
       setBusy(false);
     }
   }
@@ -210,7 +221,7 @@ export default function Editor({
       }}
     >
       <header>
-        <h1>{style ? t('editStyleHeading') : t('addStyleTitle')}</h1>
+        <h1>{id ? t('editStyleHeading') : t('addStyleTitle')}</h1>
         <div className="tools">
           {ghost === 'active' && <span role="status">{t('GT_connected')}</span>}
           <Button htmlType="button" disabled={busy} onClick={ghost === 'off' ? connect : disconnect}>

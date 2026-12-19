@@ -44,14 +44,16 @@ export async function manage(message: Management, changed: () => void) {
     }
     case 'save': {
       const style = await parseStyleJSON({ ...message.style, lastModified: Date.now() });
+      let write: IDBRequest<IDBValidKey>;
       await stylesTransaction((store, styles) => {
-        if (message.id == null) store.add(style);
+        if (message.id == null) write = store.add(style);
         else {
           if (!styles.some((s) => s.id === message.id)) throw new Error('找不到要儲存的樣式');
-          store.put({ ...style, id: message.id });
+          write = store.put({ ...style, id: message.id });
         }
       });
-      break;
+      changed();
+      return Number(write!.result);
     }
     case 'remove':
     case 'autoUpdate':
