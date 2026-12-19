@@ -3,16 +3,9 @@ import createLess from 'less/lib/less/index.js';
 import { compileString } from 'sass';
 import { sectionWithDefaults, sourceFromSections } from './styles';
 import { properties, type AdvancedItem, type BasicStyle, type StyleSection } from './types';
+import { entries, fields, headerPattern } from './userstyle';
 
 const keys = Object.keys(properties) as (keyof typeof properties)[];
-const fields = {
-  name: 'name',
-  author: 'author',
-  homepageURL: 'url',
-  updateURL: 'updateUrl',
-  md5URL: 'md5Url',
-  originalMD5: 'originalMd5',
-} as const;
 
 function parseSections(css: string) {
   const sections: StyleSection[] = [];
@@ -48,11 +41,12 @@ function parseSections(css: string) {
 }
 
 function header(code: string) {
-  const match = /^\s*\/\*\s*==UserStyle==([\s\S]*?)==\/UserStyle==\s*\*\//i.exec(code);
+  const match = headerPattern.exec(code);
   const meta: Partial<BasicStyle> = {};
   const items: Record<string, AdvancedItem> = Object.create(null);
   if (match) {
-    for (const entry of match[1]!.split(/^\s*@(?=\w)/m).slice(1)) {
+    const unquote = (s: string) => s.replaceAll('%22', '"').replaceAll('*\\/', '*/');
+    for (const entry of entries(match[1]!)) {
       const key = entry.split(/\s/)[0]!;
       const value = entry.slice(key.length).trim();
       if (Object.hasOwn(fields, key)) meta[fields[key as keyof typeof fields]] = value;
@@ -64,13 +58,16 @@ function header(code: string) {
       const parts = /^(\w+)\s+([\w-]+)\s+"([^"]*)"\s+([\s\S]+)$/.exec(value);
       if (!parts) throw new Error(`無效的進階選項：${value}`);
       const [, type, name, label, raw] = parts as unknown as [string, string, string, string, string];
-      const title = label.replaceAll('%22', '"');
+      const title = unquote(label);
       if (type === 'text' || type === 'color') {
-        items[name] = { type, title, default: raw.replace(/^"|"$/g, '').replaceAll('%22', '"') };
+        items[name] = { type, title, default: unquote(raw.replace(/^"|"$/g, '')) };
       } else if (type === 'dropdown' || type === 'image') {
         const option: Record<string, { title: string; value: string }> = Object.create(null);
         for (const m of raw.matchAll(/([\w-]+)\s+"([^"]*)"\s+(?:"([^"]*)"|<<<EOT\s*([\s\S]*?)\s*EOT;)/g)) {
-          option[m[1]!] = { title: m[2]!.replaceAll('%22', '"'), value: (m[3] ?? m[4]!).replaceAll('*\\/', '*/') };
+          option[m[1]!] = {
+            title: unquote(m[2]!),
+            value: m[3] != null ? unquote(m[3]) : m[4]!.replaceAll('*\\/', '*/'),
+          };
         }
         if (!Object.keys(option).length) throw new Error(`缺少進階選項：${name}`);
         items[name] = { type, title, option };

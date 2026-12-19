@@ -5,18 +5,22 @@ import { IconEdit, IconDelete } from '@douyinfe/semi-icons';
 import { request, t } from '@/share/pages/api';
 import { report } from '@/share/components/semi-locale';
 import type { SavedStyle } from '@/share/core/types';
+import { userStyle } from '@/share/core/userstyle';
 
-export function exportFile(data: SavedStyle | SavedStyle[]) {
-  const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
+export function exportFile(data: SavedStyle | SavedStyle[], extension = 'json') {
+  const json = extension === 'json';
+  const text = json || Array.isArray(data) ? JSON.stringify(data, null, 2) : userStyle(data);
+  const url = URL.createObjectURL(new Blob([text], { type: json ? 'application/json' : 'text/plain' }));
   const link = document.createElement('a');
   link.href = url;
-  link.download = Array.isArray(data) ? 'xStyle.json' : `${data.name}.json`;
+  link.download = Array.isArray(data) ? 'xStyle.json' : `${data.name}.${extension}`;
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 export default function StyleCard({ style, update, busy }: { style: SavedStyle; update: () => void; busy: boolean }) {
   const { id, name, enabled, sections } = style;
+  const extension = `user.${style.type === 'sass' ? 'scss' : style.type}`;
   const scopes = new Set(
     sections.flatMap((s) => [
       ...s.urls,
@@ -57,7 +61,9 @@ export default function StyleCard({ style, update, busy }: { style: SavedStyle; 
               {t('updateOneStyle')}
             </Button>
           )}
-          <Button onClick={() => exportFile(style)}>{t('export')}</Button>
+          {Object.keys(style.advanced.item).length > 0 && (
+            <Button onClick={() => location.assign(`?action=edit&id=${id}#advanced`)}>{t('advancedTitle')}</Button>
+          )}
           <Button
             type="danger"
             icon={<IconDelete />}
@@ -67,6 +73,23 @@ export default function StyleCard({ style, update, busy }: { style: SavedStyle; 
             }}
           />
         </div>
+        <details>
+          <summary>{t('export')}</summary>
+          <div className="tools">
+            <Button onClick={() => exportFile(style)}>{t('exportAs', ['JSON'])}</Button>
+            <Button
+              onClick={() => {
+                try {
+                  exportFile(style, extension);
+                } catch (error) {
+                  report(error);
+                }
+              }}
+            >
+              {t('exportAs', [extension])}
+            </Button>
+          </div>
+        </details>
       </div>
     </Card>
   );
