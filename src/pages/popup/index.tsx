@@ -10,6 +10,7 @@ import IconBrush from '@/share/components/icon-brush';
 import { applicableCss, canStyle } from '@/share/core/styles';
 import type { SavedStyle } from '@/share/core/types';
 import { request, t, type Snapshot } from '@/share/pages/api';
+import { domainChoices } from './domains';
 
 function open(query: string) {
   void browser.tabs.create({ url: browser.runtime.getURL('options.html') + query }).catch(report);
@@ -34,6 +35,7 @@ function CurrentTab({ styles, settings }: Snapshot) {
   }, [styles]);
   const domain = canStyle(url) ? new URL(url).hostname : '';
   const query = encodeURIComponent(domain);
+  const choices = domainChoices(domain);
   const list = canStyle(url) ? styles.filter((s) => applicableCss(s, url)) : [];
   return (
     <main className="stack" style={{ width: 360, padding: compact ? 8 : 16, gap: compact ? 6 : 16 }}>
@@ -63,12 +65,29 @@ function CurrentTab({ styles, settings }: Snapshot) {
               <Button aria-label={t('search')} icon={<IconSearch />} />
             </Dropdown>
           )}
-          <Button
-            aria-label={t('addStyleTitle')}
-            title={t('addStyleTitle')}
-            icon={<IconPlus />}
-            onClick={() => open(`?action=add&domain=${query}`)}
-          />
+          {choices.length > 1 ? (
+            <Dropdown
+              trigger="click"
+              render={
+                <Dropdown.Menu>
+                  {choices.map((host) => (
+                    <Dropdown.Item key={host} onClick={() => open(`?action=add&domain=${encodeURIComponent(host)}`)}>
+                      {host}
+                    </Dropdown.Item>
+                  ))}
+                </Dropdown.Menu>
+              }
+            >
+              <Button aria-label={t('addStyleTitle')} title={t('addStyleTitle')} icon={<IconPlus />} />
+            </Dropdown>
+          ) : (
+            <Button
+              aria-label={t('addStyleTitle')}
+              title={t('addStyleTitle')}
+              icon={<IconPlus />}
+              onClick={() => open(`?action=add&domain=${query}`)}
+            />
+          )}
           <Button
             aria-label={t('openManage')}
             title={t('openManage')}

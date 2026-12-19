@@ -2,6 +2,7 @@ import 'fake-indexeddb/auto';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { stylesTransaction } from '../src/pages/background/core/db';
+import { domainChoices } from '../src/pages/popup/domains';
 import { sectionAppliesToUrl, sectionWithDefaults } from '../src/share/core/styles';
 
 test('以既有資料庫格式讀取，保留 ID、偏好及排除條件；交易失敗不覆寫', async () => {
@@ -44,4 +45,11 @@ test('網址、前綴、網域及正規表示式取聯集，排除條件優先',
     assert.equal(sectionAppliesToUrl(section, `https://${page}`), false, page);
   }
   assert.equal(sectionAppliesToUrl(sectionWithDefaults({ exclude: ['('] }), 'https://a.example/'), false);
+});
+
+test('新增範圍不跨越共用後綴，也不拆分 IP 位址', () => {
+  assert.deepEqual(domainChoices('a.b.example.com.tw'), ['a.b.example.com.tw', 'b.example.com.tw', 'example.com.tw']);
+  assert.deepEqual(domainChoices('demo.github.io'), ['demo.github.io']);
+  assert.deepEqual(domainChoices('127.0.0.1'), ['127.0.0.1']);
+  assert.deepEqual(domainChoices(''), []);
 });

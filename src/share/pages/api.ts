@@ -12,6 +12,7 @@ export type Management =
   | { action: 'settings'; patch: Partial<Settings> }
   | { action: 'remove'; id: number }
   | { action: 'toggle'; id: number; enabled: boolean }
+  | { action: 'autoUpdate'; id: number; enabled: boolean }
   | { action: 'save'; style: BasicStyle; id?: number }
   | { action: 'parse'; text: string; filename: string }
   | { action: 'import'; styles: BasicStyle[] };
