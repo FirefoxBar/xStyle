@@ -43,5 +43,6 @@ export const defaults = {
   'editor.tabSize': 4,
   'editor.indentWithTabs': false,
   'editor.fontSize': 16,
+  'editor.gt.port': 4001,
 };
 export type Settings = typeof defaults;

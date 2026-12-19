@@ -1,4 +1,5 @@
-import CodeMirror, { EditorState, EditorView } from '@uiw/react-codemirror';
+import CodeMirror, { EditorState, EditorView, Transaction, type ReactCodeMirrorRef } from '@uiw/react-codemirror';
+import { discover, incoming, outgoing } from './ghost';
 import { indentUnit } from '@codemirror/language';
 import { css } from '@codemirror/lang-css';
 import Button from '@douyinfe/semi-ui/lib/es/button';
@@ -35,7 +36,66 @@ export default function Editor({
   const [error, setError] = useState('');
   function change(patch: Partial<BasicStyle>) {
     dirty.current = true;
-    setDraft({ ...draft, ...patch });
+    setDraft((previous) => ({ ...previous, ...patch }));
+  }
+  const editor = useRef<ReactCodeMirrorRef>(null);
+  const socket = useRef<WebSocket>();
+  const connection = useRef<AbortController>();
+  const [ghost, setGhost] = useState<'off' | 'connecting' | 'active'>('off');
+  function disconnect() {
+    connection.current?.abort();
+    socket.current?.close();
+    socket.current = undefined;
+    setGhost('off');
+  }
+  async function connect() {
+    const controller = new AbortController();
+    const { signal } = controller;
+    connection.current = controller;
+    setGhost('connecting');
+    setError('');
+    function fail(reason: unknown) {
+      if (signal.aborted) return;
+      disconnect();
+      setError(
+        reason instanceof Error && reason.message === 'GT_fail_version'
+          ? t(reason.message)
+          : `${t('GT_fail_connect')}：${reason}`,
+      );
+    }
+    try {
+      const permission = await navigator.permissions
+        ?.query({ name: 'loopback-network' as PermissionName })
+        .catch(() => null);
+      if (permission?.state === 'denied') throw new Error('請在瀏覽器設定中允許本機連線');
+      const url = await discover(Number(settings['editor.gt.port']), signal);
+      if (signal.aborted) return;
+      const ws = new WebSocket(url);
+      socket.current = ws;
+      const timeout = setTimeout(() => fail('WebSocket 連線逾時'), 5000);
+      signal.addEventListener('abort', () => clearTimeout(timeout), { once: true });
+      ws.onopen = () => {
+        clearTimeout(timeout);
+        if (signal.aborted) return;
+        setGhost('active');
+        ws.send(outgoing(editor.current!.view!.state, draft.name, draft.type));
+      };
+      ws.onmessage = (event) => {
+        const view = editor.current?.view;
+        if (!view || signal.aborted) return;
+        try {
+          view.dispatch(incoming(view.state, event.data));
+        } catch (reason) {
+          fail(reason);
+        }
+      };
+      ws.onerror = () => fail(url);
+      ws.onclose = () => {
+        if (!signal.aborted) disconnect();
+      };
+    } catch (reason) {
+      fail(reason);
+    }
   }
   useEffect(() => {
     function warn(e: BeforeUnloadEvent) {
@@ -45,12 +105,18 @@ export default function Editor({
       }
     }
     window.addEventListener('beforeunload', warn);
-    return () => window.removeEventListener('beforeunload', warn);
+    window.addEventListener('pagehide', disconnect);
+    return () => {
+      window.removeEventListener('beforeunload', warn);
+      window.removeEventListener('pagehide', disconnect);
+      disconnect();
+    };
   }, []);
   const extensions = useMemo(() => {
     const size = Math.max(1, Math.min(16, settings['editor.tabSize']));
     return [
       css(),
+      EditorState.allowMultipleSelections.of(true),
       EditorState.tabSize.of(size),
       indentUnit.of(settings['editor.indentWithTabs'] ? '\t' : ' '.repeat(size)),
       EditorView.contentAttributes.of({ 'aria-label': t('sectionCode') }),
@@ -60,6 +126,7 @@ export default function Editor({
   const { item, saved } = draft.advanced;
   async function save() {
     if (!draft.code.trim()) return setError(t('fileTypeUnknown'));
+    disconnect();
     setBusy(true);
     setError('');
     await request({ action: 'save', id: style?.id, style: { ...draft, advanced: { item, saved } } }).then(
@@ -85,6 +152,10 @@ export default function Editor({
       <header>
         <h1>{style ? t('editStyleHeading') : t('addStyleTitle')}</h1>
         <div className="tools">
+          {ghost === 'active' && <span role="status">{t('GT_connected')}</span>}
+          <Button htmlType="button" disabled={busy} onClick={ghost === 'off' ? connect : disconnect}>
+            GhostText · {t(ghost === 'off' ? 'GT_connect' : 'GT_disconnect')}
+          </Button>
           <Button htmlType="button" onClick={() => location.replace('options.html')}>
             {t('openManage')}
           </Button>
@@ -163,6 +234,17 @@ export default function Editor({
         </fieldset>
       )}
       <CodeMirror
+        ref={editor}
+        onUpdate={(update) => {
+          const ws = socket.current;
+          if (
+            ws?.readyState === WebSocket.OPEN &&
+            (update.docChanged || update.selectionSet) &&
+            !update.transactions.some((tr) => tr.annotation(Transaction.remote))
+          ) {
+            ws.send(outgoing(update.state, draft.name, draft.type));
+          }
+        }}
         value={draft.code}
         height="65vh"
         theme={dark ? 'dark' : 'light'}
