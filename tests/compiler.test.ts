@@ -44,12 +44,14 @@ body{background:url(/*[[bg]]*/)} /*[[layout]]*/`);
 test('精準網址不外溢，原始碼的順序及條件不遺失', async () => {
   const { sections } = await compile(`body{color:blue}
     @-moz-document url("https://a.example/") {body{color:red}}
-    @-moz-document domain('b.example'), exclude(".*private") {p{color:black}}
+    @-moz-document domain ('b.example'), exclude (".*private") {p{color:black}}
     body{background:white}`);
   assert.equal(sections.length, 4);
   assert.ok(sections[1] && sections[2]);
   assert.equal(sectionAppliesToUrl(sections[1], 'https://a.example/'), true);
   assert.equal(sectionAppliesToUrl(sections[1], 'https://b.example/'), false);
+  assert.equal(sectionAppliesToUrl(sections[2], 'https://b.example/'), true);
+  assert.equal(sectionAppliesToUrl(sections[2], 'https://a.example/'), false);
   assert.equal(sectionAppliesToUrl(sections[2], 'https://b.example/private'), false);
   await assert.rejects(compile('@-moz-document foo("x"){body{color:red}}'), /無效/);
   await assert.rejects(compile('@-moz-document regexp("("){body{color:red}}'));
