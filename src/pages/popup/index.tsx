@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { IconEdit, IconPlus, IconSetting, IconSearch } from '@douyinfe/semi-icons';
+import { IconDelete, IconEdit, IconPlus, IconSetting, IconSearch } from '@douyinfe/semi-icons';
 import Button from '@douyinfe/semi-ui/lib/es/button';
 import Dropdown from '@douyinfe/semi-ui/lib/es/dropdown';
 import Switch from '@douyinfe/semi-ui/lib/es/switch';
@@ -121,15 +121,40 @@ function CurrentTab({ styles, settings }: Snapshot) {
                 />
               ),
             },
-            { dataIndex: 'name' },
             {
-              width: 54,
+              dataIndex: 'name',
               render: (_, s) => (
-                <Button
-                  aria-label={`${t('editStyleLabel')} ${s.name}`}
-                  icon={<IconEdit />}
-                  onClick={() => open(`?action=edit&id=${s.id}`)}
-                />
+                <div style={{ overflowWrap: 'anywhere' }}>
+                  {s.name}
+                  {!compact && s.author && (
+                    <div>
+                      <small>{s.author}</small>
+                    </div>
+                  )}
+                </div>
+              ),
+            },
+            {
+              width: compact ? 54 : 104,
+              render: (_, s) => (
+                <div className="tools">
+                  <Button
+                    aria-label={`${t('editStyleLabel')} ${s.name}`}
+                    icon={<IconEdit />}
+                    onClick={() => open(`?action=edit&id=${s.id}`)}
+                  />
+                  {!compact && (
+                    <Button
+                      type="danger"
+                      aria-label={`${t('deleteStyleLabel')} ${s.name}`}
+                      icon={<IconDelete />}
+                      onClick={() => {
+                        if (confirm(`${s.name}\n${t('deleteStyleConfirm')}`))
+                          void request({ action: 'remove', id: s.id }).catch(report);
+                      }}
+                    />
+                  )}
+                </div>
               ),
             },
           ]}
