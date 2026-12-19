@@ -24,6 +24,11 @@ For more documentations, please visit [wiki](https://github.com/FirefoxBar/xStyl
 - 彈出視窗列出適用於目前頂層網址的樣式，可切換單筆或所有樣式、編輯及依網域新增。若網站權限遭拒，請授權後重新載入網頁。
 - 自動更新須在選項及個別樣式開啟，並設定更新網址。停用自動更新時仍可手動檢查更新。舊安裝站是否仍提供下載，須逐站確認。
 
+### 編輯器
+
+- 工具列提供搜尋與取代、跳行、復原、美化及語法問題清單。`Ctrl+S`（macOS 用 `⌘S`）儲存。CSS、Less、SCSS 使用各自的語法分析器，儲存時另由背景編譯確認。美化可復原。
+- 選項可調整折行、智慧縮排、Tab、字級、明暗主題、鍵盤對應及進階編輯器數量上限。CodeMirror 6 提供預設、Vim、Emacs 和常用 Sublime 快捷鍵；舊版佈景和按鍵配置無法逐項對應。進階下拉選項的代碼超過上限時改用文字區域。
+
 ### GhostText
 
 在本機編輯器啟用 [GhostText 協定](https://github.com/GhostText/GhostText/blob/main/PROTOCOL.md)服務，於 xStyle 選項設定連接埠（預設 `4001`）。開啟樣式後按「連線」才會將該份草稿、名稱、語法及選取範圍送往 `localhost`。確認使用的是可信任的本機服務。結束時可中斷連線；要套用變更，請在 xStyle 儲存。若連線失敗，檢查服務、連接埠和瀏覽器的本機存取權限。
