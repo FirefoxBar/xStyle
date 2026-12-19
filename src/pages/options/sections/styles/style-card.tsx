@@ -1,7 +1,9 @@
 import Button from '@douyinfe/semi-ui/lib/es/button';
 import Card from '@douyinfe/semi-ui/lib/es/card';
+import Popover from '@douyinfe/semi-ui/lib/es/popover';
 import Switch from '@douyinfe/semi-ui/lib/es/switch';
-import { IconEdit, IconDelete } from '@douyinfe/semi-icons';
+import { IconChevronDown, IconEdit, IconDelete } from '@douyinfe/semi-icons';
+import { css } from '@emotion/css';
 import { useState } from 'react';
 import { request, t } from '@/share/pages/api';
 import { report } from '@/share/components/semi-locale';
@@ -73,17 +75,20 @@ function ExportStyle({ style }: { style: SavedStyle }) {
 export default function StyleCard({ style, update, busy }: { style: SavedStyle; update: () => void; busy: boolean }) {
   const { id, name, enabled, sections } = style;
   const [expanded, setExpanded] = useState(false);
-  const scopes = new Set(
-    sections.flatMap((s) => [
-      ...s.urls,
-      ...s.urlPrefixes,
-      ...s.domains,
-      ...s.regexps,
-      ...s.exclude.map((x) => `− ${x}`),
-    ]),
+  const scopes = Array.from(
+    new Set(
+      sections.flatMap((s) => [
+        ...s.urls,
+        ...s.urlPrefixes,
+        ...s.domains,
+        ...s.regexps,
+        ...s.exclude.map((x) => `− ${x}`),
+      ]),
+    ),
   );
   return (
     <Card
+      style={{ minHeight: 280, minWidth: 0 }}
       title={name}
       headerExtraContent={
         <Switch
@@ -103,7 +108,75 @@ export default function StyleCard({ style, update, busy }: { style: SavedStyle; 
             .filter(Boolean)
             .join(' · ')}
         </div>
-        <div>{Array.from(scopes).join(', ') || '*'}</div>
+        {scopes.length ? (
+          <Popover
+            trigger="click"
+            position="bottomLeft"
+            content={({ initialFocusRef }) => (
+              <section
+                ref={initialFocusRef}
+                tabIndex={0}
+                aria-label={t('styleScope')}
+                className={css`
+                  width: min(420px, calc(100vw - 40px));
+                  max-height: min(360px, 40vh);
+                  box-sizing: border-box;
+                  overflow: auto;
+                  overscroll-behavior: contain;
+                  overflow-wrap: anywhere;
+                  padding: 12px 16px;
+                `}
+              >
+                <strong>
+                  {t('styleScope')} · {scopes.length}
+                </strong>
+                <ul style={{ listStyle: 'none', padding: 0, margin: '8px 0 0' }}>
+                  {scopes.map((scope) => (
+                    <li key={scope}>{scope}</li>
+                  ))}
+                </ul>
+              </section>
+            )}
+          >
+            <button
+              type="button"
+              aria-label={`${name} · ${t('styleScope')} (${scopes.length})`}
+              className={css`
+                display: grid;
+                grid-template-columns: minmax(0, 1fr) auto auto;
+                align-items: center;
+                gap: 6px;
+                width: 100%;
+                min-height: 40px;
+                padding: 0;
+                border: 0;
+                background: transparent;
+                color: inherit;
+                font: inherit;
+                text-align: start;
+                cursor: pointer;
+                &:hover,
+                &[aria-expanded='true'] {
+                  color: var(--semi-color-primary);
+                }
+                > span:first-child {
+                  display: -webkit-box;
+                  -webkit-box-orient: vertical;
+                  -webkit-line-clamp: 2;
+                  overflow: hidden;
+                  overflow-wrap: anywhere;
+                  line-height: 20px;
+                }
+              `}
+            >
+              <span>{scopes.join(', ')}</span>
+              <span>{scopes.length}</span>
+              <IconChevronDown />
+            </button>
+          </Popover>
+        ) : (
+          <div style={{ minHeight: 40 }}>*</div>
+        )}
         {style.url && /^https?:\/\//i.test(style.url) && (
           <a href={style.url} target="_blank" rel="noreferrer" title={style.url}>
             {t('homepage')}
