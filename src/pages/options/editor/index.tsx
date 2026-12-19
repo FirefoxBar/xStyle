@@ -14,6 +14,7 @@ import { gotoLine, openSearchPanel, selectNextOccurrence } from '@codemirror/sea
 import { vim } from '@replit/codemirror-vim';
 import { emacs } from '@replit/codemirror-emacs';
 import { beautify, issues } from './tools';
+import { editorTheme } from './theme';
 import Button from '@douyinfe/semi-ui/lib/es/button';
 import Checkbox from '@douyinfe/semi-ui/lib/es/checkbox';
 import Toast from '@douyinfe/semi-ui/lib/es/toast';
@@ -123,8 +124,8 @@ export default function Editor({
   );
   const [busy, setBusy] = useState(false);
   const [problemCount, setProblemCount] = useState(0);
-  const theme =
-    settings['editor.theme'] === 'dark' || (settings['editor.theme'] !== 'light' && dark) ? 'dark' : 'light';
+  const themeId = settings['editor.theme'];
+  const theme = useMemo(() => editorTheme(themeId, dark), [themeId, dark]);
   const [id, setId] = useState(style?.id);
   const [saved, setSaved] = useState(draft);
   const dirty = draft !== saved;

@@ -8,6 +8,14 @@ body {
 body[theme-mode='dark'] {
   color-scheme: dark;
 }
+.cm-theme-light .cm-editor {
+  color-scheme: light;
+  color: #111;
+  background-color: #fff;
+}
+.cm-theme-dark .cm-editor {
+  color-scheme: dark;
+}
 header,
 .tools,
 .row {

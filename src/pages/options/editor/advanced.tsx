@@ -45,7 +45,7 @@ interface Props {
   change: (advanced: Advanced) => void;
   limit: number;
   extensions: Extension[];
-  theme: 'dark' | 'light';
+  theme: 'dark' | 'light' | Extension;
 }
 
 export function AdvancedValues({ advanced: { item, saved }, change }: Pick<Props, 'advanced' | 'change'>) {

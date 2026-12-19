@@ -13,6 +13,7 @@ import type { BasicStyle, Settings } from '@/share/core/types';
 import { request, t, type InstallSource, type Snapshot } from '@/share/pages/api';
 import Styles from './sections/styles';
 import { exportFile } from './sections/styles/style-card';
+import { palettes } from './editor/palettes';
 
 const Editor = lazy(() => import('./editor'));
 const AdvancedValues = lazy(() =>
@@ -71,6 +72,15 @@ function Preferences({ settings }: { settings: Settings }) {
           <option value="default">{t('followInterface')}</option>
           <option value="light">{t('themeLight')}</option>
           <option value="dark">{t('themeDark')}</option>
+          {(['light', 'dark'] as const).map((scheme) => (
+            <optgroup key={scheme} label={t(scheme === 'light' ? 'themeLight' : 'themeDark')}>
+              {palettes[scheme].map(([id, label]) => (
+                <option key={id} value={id}>
+                  {label}
+                </option>
+              ))}
+            </optgroup>
+          ))}
         </select>
       </label>
       <label className="row">
