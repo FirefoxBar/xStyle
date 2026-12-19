@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Button from '@douyinfe/semi-ui/lib/es/button';
 import Input from '@douyinfe/semi-ui/lib/es/input';
 import Toast from '@douyinfe/semi-ui/lib/es/toast';
@@ -10,11 +10,34 @@ import StyleCard from './style-card';
 
 export default function Styles({ styles, settings, chooseFile }: Snapshot & { chooseFile: () => void }) {
   const [query, setQuery] = useState('');
-  const [busy, setBusy] = useState(false);
-  const order = settings['manage.sort'];
-  const list = styles.filter((s) =>
-    [s.name, s.author, s.url, s.code].some((text) => text?.toLowerCase().includes(query.toLowerCase())),
+  const [progress, setProgress] = useState('');
+  const stop = useRef(false);
+  useEffect(
+    () => () => {
+      stop.current = true;
+    },
+    [],
   );
+  const busy = !!progress;
+  const order = settings['manage.sort'];
+  const pattern = /^\/(.+)\/([imu]*)$/.exec(query);
+  let regexp: RegExp | undefined;
+  let invalid = false;
+  if (pattern) {
+    try {
+      regexp = new RegExp(pattern[1]!, pattern[2]);
+    } catch {
+      invalid = true;
+    }
+  }
+  const search = query.toLowerCase();
+  const list = invalid
+    ? []
+    : styles.filter((s) =>
+        [s.name, s.author, s.url, s.updateUrl, s.code].some(
+          (text) => text && (regexp ? regexp.test(text) : text.toLowerCase().includes(search)),
+        ),
+      );
   list.sort((a, b) => {
     if (order === 'name') return a.name.localeCompare(b.name);
     if (order === 'modified') return b.lastModified - a.lastModified;
@@ -22,10 +45,12 @@ export default function Styles({ styles, settings, chooseFile }: Snapshot & { ch
     return a.id - b.id;
   });
   async function update(batch: SavedStyle[]) {
-    setBusy(true);
+    stop.current = false;
     let count = 0;
     const errors: string[] = [];
-    for (const { id, name } of batch) {
+    for (const [index, { id, name }] of batch.entries()) {
+      if (stop.current) break;
+      setProgress(`${index + 1} / ${batch.length}`);
       try {
         if (await request({ action: 'update', id })) count++;
       } catch (reason) {
@@ -33,13 +58,13 @@ export default function Styles({ styles, settings, chooseFile }: Snapshot & { ch
       }
     }
     if (errors.length) report(errors.join('\n'));
-    else
+    else if (!stop.current)
       Toast.success(
         count
           ? `${t('updateCompleted')} ${count}`
           : t(batch.length === 1 ? 'updateCheckSucceededNoUpdate' : 'updateAllCheckSucceededNoUpdate'),
       );
-    setBusy(false);
+    setProgress('');
   }
   const remote = styles.filter((s) => s.updateUrl);
   return (
@@ -49,9 +74,19 @@ export default function Styles({ styles, settings, chooseFile }: Snapshot & { ch
           {t('manageHeading')} · {list.length}
         </h1>
         <div className="tools">
-          <Button loading={busy} disabled={!remote.length} onClick={() => update(remote)}>
-            {t('updateAllStyles')}
-          </Button>
+          {busy ? (
+            <Button
+              onClick={() => {
+                stop.current = true;
+              }}
+            >
+              {t('confirmStop')} · {progress}
+            </Button>
+          ) : (
+            <Button disabled={!remote.length} onClick={() => update(remote)}>
+              {t('updateAllStyles')}
+            </Button>
+          )}
           <Button onClick={chooseFile}>{t('installFromFile')}</Button>
           <Button icon={<IconPlus />} theme="solid" onClick={() => location.assign('?action=add')}>
             {t('addStyleTitle')}
@@ -62,12 +97,14 @@ export default function Styles({ styles, settings, chooseFile }: Snapshot & { ch
         <Input
           prefix={<IconSearch />}
           placeholder={t('search')}
+          title={t('searchRegexp')}
           aria-label={t('search')}
           value={query}
           onChange={setQuery}
           showClear
           style={{ maxWidth: 320 }}
         />
+        {invalid && <span role="alert">{t('styleBadRegexp')}</span>}
         <select
           aria-label={t('sortStyles')}
           value={order}

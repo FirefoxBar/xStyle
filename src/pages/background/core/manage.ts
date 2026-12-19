@@ -54,11 +54,13 @@ export async function manage(message: Management, changed: () => void) {
       break;
     }
     case 'remove':
+    case 'autoUpdate':
     case 'toggle':
       await stylesTransaction((store, styles) => {
         const style = styles.find((s) => s.id === message.id);
         if (!style) throw new Error('找不到樣式');
         if (message.action === 'remove') store.delete(style.id);
+        else if (message.action === 'autoUpdate') store.put({ ...style, autoUpdate: message.enabled });
         else store.put({ ...style, enabled: message.enabled });
       });
       break;

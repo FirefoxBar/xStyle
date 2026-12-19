@@ -52,6 +52,21 @@ export default function StyleCard({ style, update, busy }: { style: SavedStyle; 
             .join(' · ')}
         </div>
         <div>{Array.from(scopes).join(', ') || '*'}</div>
+        {style.url && /^https?:\/\//i.test(style.url) && (
+          <a href={style.url} target="_blank" rel="noreferrer" title={style.url}>
+            {t('homepage')}
+          </a>
+        )}
+        {style.updateUrl && (
+          <div className="row">
+            {t('autoUpdateLabel')}
+            <Switch
+              aria-label={`${name} · ${t('autoUpdateLabel')}`}
+              checked={!!style.autoUpdate}
+              onChange={(enabled) => request({ action: 'autoUpdate', id, enabled }).catch(report)}
+            />
+          </div>
+        )}
         <div className="tools">
           <Button icon={<IconEdit />} onClick={() => location.assign(`?action=edit&id=${id}`)}>
             {t('editStyleLabel')}

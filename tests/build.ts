@@ -146,5 +146,11 @@ for (const platform of ['chrome', 'firefox']) {
     assert.equal(restored[1]!.id, first[1]!.id);
     assert.equal(restored[1]!.name, '改版');
     assert.equal(restored[1]!.enabled, false);
+    const id = restored[1]!.id;
+    await send({ action: 'autoUpdate', id, enabled: true });
+    const toggled = ((await send({ action: 'list' })) as Snapshot).styles[1]!;
+    assert.equal(toggled.autoUpdate, true);
+    assert.equal(toggled.enabled, false);
+    assert.equal(toggled.lastModified, restored[1]!.lastModified);
   });
 }

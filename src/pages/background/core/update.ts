@@ -17,14 +17,17 @@ export async function update(id: number, changed: () => void, automatic = false)
   if (!old?.updateUrl || (automatic && !old.autoUpdate)) return false;
   const next = await download({ code: old.updateUrl, url: old.url, md5Url: old.md5Url, name: old.name }, load, old);
   if (!next) return false;
+  let updated = false;
   await stylesTransaction((store, styles) => {
     const current = styles.find((style) => style.id === id);
     if (!current || current.lastModified !== old.lastModified || current.code !== old.code)
       throw new Error(`更新期間樣式已變更：${old.name}`);
-    store.put({ ...current, ...next, id, enabled: current.enabled });
+    if (automatic && !current.autoUpdate) return;
+    store.put({ ...current, ...next, id, enabled: current.enabled, autoUpdate: current.autoUpdate });
+    updated = true;
   });
-  changed();
-  return true;
+  if (updated) changed();
+  return updated;
 }
 
 const periodic = 'updateStyles';
