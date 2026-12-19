@@ -34,9 +34,11 @@ const listCard = css`
 function Recovery({
   styles,
   visible,
+  onOpenDraft,
 }: {
   styles: SavedStyle[];
   visible: boolean;
+  onOpenDraft: (key: string) => void;
 }) {
   const [pending, setPending] = useState<Draft[]>([]);
   const [history, setHistory] = useState<Revision[]>([]);
@@ -151,6 +153,18 @@ function Recovery({
                   <Typography.Text
                     link={{
                       href: `?action=draft&key=${encodeURIComponent(item.key)}`,
+                    }}
+                    onClick={event => {
+                      if (
+                        event.button !== 0 ||
+                        event.metaKey ||
+                        event.ctrlKey ||
+                        event.shiftKey ||
+                        event.altKey
+                      )
+                        return;
+                      event.preventDefault();
+                      onOpenDraft(item.key);
                     }}
                   >
                     {title(item)}

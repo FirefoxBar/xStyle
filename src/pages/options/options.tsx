@@ -38,8 +38,12 @@ const sheetClass = css`
 `;
 
 function Manage({ data, dark }: { data: Snapshot; dark: boolean }) {
-  const params = new URLSearchParams(location.search);
+  const [search, setSearch] = useState(() => location.search);
+  const params = new URLSearchParams(search);
   const action = params.get('action');
+  const editing = action === 'edit' || action === 'add' || action === 'draft';
+  const showAdvanced = action === 'advanced';
+  const draftKey = params.get('key');
   const from = Number(params.get('from'));
   const source: InstallSource = {
     code: params.get('code') ?? '',
@@ -50,12 +54,8 @@ function Manage({ data, dark }: { data: Snapshot; dark: boolean }) {
   const [page, setPage] = useState('styles');
   const [navCollapse, setNavCollapse] = useState(false);
   const responsive = useResponsive();
-  const [editing, setEditing] = useState(
-    action === 'edit' || action === 'add' || action === 'draft',
-  );
-  const [draftWork, setDraftWork] = useState<Draft | null>();
   const [installOpen, setInstallOpen] = useState(action === 'install');
-  const [showAdvanced, setShowAdvanced] = useState(action === 'advanced');
+  const [draftWork, setDraftWork] = useState<Draft | null>();
   const [step, setStep] = useState<'download' | 'confirm'>(
     action === 'install' ? 'download' : 'confirm',
   );
@@ -65,6 +65,30 @@ function Manage({ data, dark }: { data: Snapshot; dark: boolean }) {
   const input = useRef<HTMLInputElement>(null);
   const main = useRef<HTMLElement>(null);
 
+  function go(
+    next: Record<string, string> | null,
+    mode: 'push' | 'replace' = 'push',
+  ) {
+    const query = next ? `?${new URLSearchParams(next).toString()}` : '';
+    history[mode === 'push' ? 'pushState' : 'replaceState'](
+      null,
+      '',
+      `options.html${query}`,
+    );
+    setSearch(query);
+  }
+
+  useEffect(() => {
+    function sync() {
+      setSearch(location.search);
+      setInstallOpen(
+        new URLSearchParams(location.search).get('action') === 'install',
+      );
+    }
+    window.addEventListener('popstate', sync);
+    return () => window.removeEventListener('popstate', sync);
+  }, []);
+
   useEffect(() => {
     if (!responsive.lg) setNavCollapse(true);
   }, [responsive.lg]);
@@ -73,15 +97,13 @@ function Manage({ data, dark }: { data: Snapshot; dark: boolean }) {
     if (action !== 'draft') return;
     void drafts()
       .then(items =>
-        setDraftWork(
-          items.find(item => item.key === params.get('key')) ?? null,
-        ),
+        setDraftWork(items.find(item => item.key === draftKey) ?? null),
       )
       .catch(reason => {
         report(reason);
         setDraftWork(null);
       });
-  }, [params.get, action]);
+  }, [action, draftKey]);
 
   const chooseFile = () => input.current?.click();
   const existing = website
@@ -103,23 +125,25 @@ function Manage({ data, dark }: { data: Snapshot; dark: boolean }) {
   }
 
   function closeSheet() {
-    history.replaceState(null, '', 'options.html');
-    setEditing(false);
+    go(null, 'replace');
     setDraftWork(undefined);
   }
 
-  function closeInstall() {
-    if (action === 'install') history.replaceState(null, '', 'options.html');
-    setInstallOpen(false);
+  function resetInstall() {
     setBatch([]);
     setWebsite(undefined);
     setStep('download');
     setBusy(false);
   }
 
+  function closeInstall() {
+    resetInstall();
+    setInstallOpen(false);
+    if (action === 'install') go(null, 'replace');
+  }
+
   function closeAdvanced() {
-    if (action === 'advanced') history.replaceState(null, '', 'options.html');
-    setShowAdvanced(false);
+    if (action === 'advanced') go(null, 'replace');
   }
 
   async function preview(files?: File[]) {
@@ -179,7 +203,8 @@ function Manage({ data, dark }: { data: Snapshot; dark: boolean }) {
         ) {
           Toast.success(t('saveComplete'));
           closeInstall();
-          location.assign(`?action=advanced&id=${ids[0]}`);
+          setPage('styles');
+          go({ action: 'advanced', id: String(ids[0]) });
           return;
         }
       }
@@ -297,8 +322,19 @@ function Manage({ data, dark }: { data: Snapshot; dark: boolean }) {
         onSelect={({ itemKey }) => navigate(String(itemKey))}
       />
       <main className="main-content" ref={main}>
-        <Styles {...data} chooseFile={chooseFile} visible={page === 'styles'} />
-        <Recovery styles={data.styles} visible={page === 'recovery'} />
+        <Styles
+          {...data}
+          chooseFile={chooseFile}
+          visible={page === 'styles'}
+          onAdd={() => go({ action: 'add' })}
+          onEdit={id => go({ action: 'edit', id: String(id) })}
+          onAdvanced={id => go({ action: 'advanced', id: String(id) })}
+        />
+        <Recovery
+          styles={data.styles}
+          visible={page === 'recovery'}
+          onOpenDraft={key => go({ action: 'draft', key })}
+        />
         <OptionsSection settings={data.settings} visible={page === 'options'} />
         <Backup
           styles={data.styles}

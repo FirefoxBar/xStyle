@@ -27,7 +27,16 @@ function Styles({
   settings,
   chooseFile,
   visible,
-}: Snapshot & { chooseFile: () => void; visible: boolean }) {
+  onAdd,
+  onEdit,
+  onAdvanced,
+}: Snapshot & {
+  chooseFile: () => void;
+  visible: boolean;
+  onAdd: () => void;
+  onEdit: (id: number) => void;
+  onAdvanced: (id: number) => void;
+}) {
   const [query, setQuery] = useState('');
   const [progress, setProgress] = useState('');
   const [review, setReview] = useState<
@@ -150,7 +159,7 @@ function Styles({
             icon={<IconPlus />}
             theme="solid"
             type="primary"
-            onClick={() => location.assign('?action=add')}
+            onClick={onAdd}
           >
             {t('addStyleTitle')}
           </Button>
@@ -196,6 +205,8 @@ function Styles({
               style={style}
               busy={busy}
               update={() => update([style])}
+              onEdit={() => onEdit(style.id)}
+              onAdvanced={() => onAdvanced(style.id)}
             />
           ))}
         </div>

@@ -151,10 +151,14 @@ function StyleCard({
   style,
   update,
   busy,
+  onEdit,
+  onAdvanced,
 }: {
   style: SavedStyle;
   update: () => void;
   busy: boolean;
+  onEdit: () => void;
+  onAdvanced: () => void;
 }) {
   const { id, name, enabled, sections } = style;
   const [exportOpen, setExportOpen] = useState(false);
@@ -244,7 +248,7 @@ function StyleCard({
               theme="light"
               type="tertiary"
               icon={<IconEdit />}
-              onClick={() => location.assign(`?action=edit&id=${id}`)}
+              onClick={onEdit}
             >
               {t('editStyleLabel')}
             </Button>
@@ -264,7 +268,7 @@ function StyleCard({
                 theme="light"
                 type="tertiary"
                 icon={<IconSetting />}
-                onClick={() => location.assign(`?action=advanced&id=${id}`)}
+                onClick={onAdvanced}
               >
                 {t('advancedTitle')}
               </Button>
