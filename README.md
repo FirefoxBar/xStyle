@@ -100,7 +100,7 @@ pnpm test:build
 
 Chrome 載入 `.output/chrome-mv3/`，Firefox 暫時載入 `.output/firefox-mv3/manifest.json`。也可單獨執行 `pnpm build:chrome` 或 `pnpm build:firefox`。建置不啟動瀏覽器、不簽署、不上傳，舊 `dist/` 不再使用。
 
-一般 Chrome 建置不指定公鑰。僅在隔離設定檔測試[同 ID 升級](docs/MV3_ASSESSMENT.md#各通路身分核對)時執行 `pnpm build:same-id`，產物另放 `.output/chrome-same-id/`。Firefox 使用已核對的獨立版 ID。
+一般 Chrome 建置不指定公鑰。僅在隔離設定檔測試[同 ID 升級](docs/MV3_ASSESSMENT.md#各通路身分核對)時執行 `pnpm build:same-id`，產物另放 `.output/chrome-same-id/`。兩者都使用正式建置模式，只有同 ID 測試版在 `manifest.json` 加入商店公鑰。Firefox 使用已核對的獨立版 ID。
 
 ## Licenses
 
