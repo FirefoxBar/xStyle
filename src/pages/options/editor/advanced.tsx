@@ -2,6 +2,7 @@ import type { Extension } from '@codemirror/state';
 import { Button, Input, Select, TextArea, Typography } from '@douyinfe/semi-ui';
 import CodeMirror from '@uiw/react-codemirror';
 import { type ReactNode, useEffect, useState } from 'react';
+import { ColorSwatch } from '@/share/components/color-swatch';
 import { report } from '@/share/components/semi-locale';
 import type { AdvancedItem, BasicStyle } from '@/share/core/types';
 import { t } from '@/share/pages/api';
@@ -168,13 +169,10 @@ export function AdvancedValues({
                     </Typography.Text>
                   )}
                   {field.type === 'color' && (
-                    <input
-                      type="color"
-                      className="cm-swatch"
-                      value={
-                        /^#[\da-f]{6}$/i.test(current) ? current : '#000000'
-                      }
-                      onChange={e => set(key, e.target.value)}
+                    <ColorSwatch
+                      value={current}
+                      label={field.title}
+                      onChange={value => set(key, value)}
                     />
                   )}
                 </>
@@ -248,19 +246,35 @@ export default function AdvancedOptions({
                 </AdvField>
                 {'default' in field ? (
                   <AdvField label={t('advancedDefault')}>
-                    <Input
-                      aria-label={t('advancedDefault')}
-                      required={field.type === 'color'}
-                      value={field.default}
-                      onChange={value =>
-                        put(
-                          { ...field, default: value },
-                          saved[key] === field.default
-                            ? rename(saved, key)
-                            : saved,
-                        )
-                      }
-                    />
+                    <div className="adv-default">
+                      <Input
+                        aria-label={t('advancedDefault')}
+                        required={field.type === 'color'}
+                        value={field.default}
+                        onChange={value =>
+                          put(
+                            { ...field, default: value },
+                            saved[key] === field.default
+                              ? rename(saved, key)
+                              : saved,
+                          )
+                        }
+                      />
+                      {field.type === 'color' && (
+                        <ColorSwatch
+                          value={field.default}
+                          label={t('advancedDefault')}
+                          onChange={value =>
+                            put(
+                              { ...field, default: value },
+                              saved[key] === field.default
+                                ? rename(saved, key)
+                                : saved,
+                            )
+                          }
+                        />
+                      )}
+                    </div>
                   </AdvField>
                 ) : (
                   <div className="adv-field adv-field-empty" />

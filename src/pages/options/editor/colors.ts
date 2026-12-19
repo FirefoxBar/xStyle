@@ -6,12 +6,16 @@ import {
   type ViewUpdate,
   WidgetType,
 } from '@codemirror/view';
+import { createElement } from 'react';
+import { createRoot, type Root } from 'react-dom/client';
 
 export function expandHex(code: string) {
   return code.length <= 5 ? code.replace(/[\da-f]/gi, '$&$&') : code;
 }
 
 class Swatch extends WidgetType {
+  private root?: Root;
+  private disposed = false;
   constructor(readonly code: string) {
     super();
   }
@@ -19,21 +23,37 @@ class Swatch extends WidgetType {
     return this.code === other.code;
   }
   toDOM(view: EditorView) {
-    const input = document.createElement('input');
+    const dom = document.createElement('span');
+    dom.className = 'cm-swatch';
     const expanded = expandHex(this.code);
-    input.type = 'color';
-    input.value = expanded.slice(0, 7);
-    input.className = 'cm-swatch';
-    input.setAttribute('aria-label', this.code);
-    input.onchange = () => {
-      const from = view.posAtDOM(input);
-      const to = from + this.code.length;
-      if (view.state.sliceDoc(from, to) === this.code)
-        view.dispatch({
-          changes: { from, to, insert: input.value + expanded.slice(7) },
-        });
-    };
-    return input;
+    const root = createRoot(dom);
+    this.root = root;
+    void import('@/share/components/color-swatch').then(
+      ({ DeferredColorSwatch }) => {
+        if (this.disposed) return;
+        root.render(
+          createElement(DeferredColorSwatch, {
+            value: expanded,
+            label: this.code,
+            onCommit: hex => {
+              const from = view.posAtDOM(dom);
+              const to = from + this.code.length;
+              if (view.state.sliceDoc(from, to) !== this.code) return;
+              if (hex === expanded) return;
+              view.dispatch({
+                changes: { from, to, insert: hex },
+              });
+            },
+          }),
+        );
+      },
+    );
+    return dom;
+  }
+  override destroy() {
+    this.disposed = true;
+    this.root?.unmount();
+    this.root = undefined;
   }
 }
 
