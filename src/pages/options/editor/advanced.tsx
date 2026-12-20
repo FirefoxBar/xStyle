@@ -1,5 +1,13 @@
 import type { Extension } from '@codemirror/state';
-import { Button, Input, Select, TextArea, Typography } from '@douyinfe/semi-ui';
+import { IconDelete } from '@douyinfe/semi-icons';
+import {
+  Button,
+  Input,
+  Select,
+  Tag,
+  TextArea,
+  Typography,
+} from '@douyinfe/semi-ui';
 import CodeMirror from '@uiw/react-codemirror';
 import { type ReactNode, useEffect, useState } from 'react';
 import { ColorSwatch } from '@/share/components/color-swatch';
@@ -8,6 +16,13 @@ import type { AdvancedItem, BasicStyle } from '@/share/core/types';
 import { t } from '@/share/pages/api';
 
 type Advanced = BasicStyle['advanced'];
+
+const typeTags = {
+  text: { label: 'advancedTypeText', color: 'blue' },
+  color: { label: 'advancedTypeColor', color: 'orange' },
+  dropdown: { label: 'advancedTypeDropdown', color: 'purple' },
+  image: { label: 'advancedTypeImage', color: 'green' },
+} as const;
 
 function nextKey(values: object) {
   let index = 1;
@@ -44,35 +59,45 @@ function KeyInput({
   name,
   values,
   update,
+  comment = false,
 }: {
   name: string;
   values: object;
   update: (name: string) => void;
+  comment?: boolean;
 }) {
   const [value, setValue] = useState(name);
   useEffect(() => setValue(name), [name]);
   const duplicate = value !== name && Object.hasOwn(values, value);
   const invalid = !/^[a-zA-Z0-9_-]+$/.test(value) || duplicate;
-  return (
-    <AdvField label={t('advancedName')}>
-      <Input
-        aria-label={t('advancedName')}
-        value={value}
-        style={{
-          borderColor: invalid ? 'var(--semi-color-danger)' : undefined,
-        }}
-        onChange={setValue}
-        onBlur={() => {
-          if (value === name) return;
-          if (invalid) {
-            setValue(name);
-            return;
-          }
-          update(value);
-        }}
-      />
-    </AdvField>
+  const input = (
+    <Input
+      aria-label={t('advancedName')}
+      placeholder={t('advancedName')}
+      value={value}
+      style={{
+        borderColor: invalid ? 'var(--semi-color-danger)' : undefined,
+      }}
+      onChange={setValue}
+      onBlur={() => {
+        if (value === name) return;
+        if (invalid) {
+          setValue(name);
+          return;
+        }
+        update(value);
+      }}
+    />
   );
+  if (comment)
+    return (
+      <div className="adv-key">
+        <span className="adv-comment">{'/*[['}</span>
+        {input}
+        <span className="adv-comment">{']]*/'}</span>
+      </div>
+    );
+  return <AdvField label={t('advancedName')}>{input}</AdvField>;
 }
 
 interface Props {
@@ -222,11 +247,16 @@ export default function AdvancedOptions({
             change({ item: { ...item, [key]: next }, saved: selection });
           return (
             <div className="advanced-block" key={key}>
-              <Typography.Title heading={6}>
-                {field.type} · {`/*[[${key}]]*/`}
-              </Typography.Title>
-              <div className="adv-row">
+              <div className="adv-item-row">
+                <Tag
+                  className="adv-type"
+                  color={typeTags[field.type].color}
+                  size="small"
+                >
+                  {t(typeTags[field.type].label)}
+                </Tag>
                 <KeyInput
+                  comment
                   name={key}
                   values={item}
                   update={name =>
@@ -236,21 +266,33 @@ export default function AdvancedOptions({
                     })
                   }
                 />
-                <AdvField label={t('advancedDisplayName')}>
-                  <Input
-                    aria-label={t('advancedDisplayName')}
-                    required
-                    value={field.title}
-                    onChange={title => put({ ...field, title })}
-                  />
-                </AdvField>
+                <Input
+                  prefix={t('advancedDisplayName')}
+                  aria-label={t('advancedDisplayName')}
+                  required
+                  value={field.title}
+                  onChange={title => put({ ...field, title })}
+                />
                 {'default' in field ? (
-                  <AdvField label={t('advancedDefault')}>
-                    <div className="adv-default">
-                      <Input
-                        aria-label={t('advancedDefault')}
-                        required={field.type === 'color'}
+                  <div className="adv-default">
+                    <Input
+                      prefix={t('advancedDefault')}
+                      aria-label={t('advancedDefault')}
+                      required={field.type === 'color'}
+                      value={field.default}
+                      onChange={value =>
+                        put(
+                          { ...field, default: value },
+                          saved[key] === field.default
+                            ? rename(saved, key)
+                            : saved,
+                        )
+                      }
+                    />
+                    {field.type === 'color' && (
+                      <ColorSwatch
                         value={field.default}
+                        label={t('advancedDefault')}
                         onChange={value =>
                           put(
                             { ...field, default: value },
@@ -260,40 +302,24 @@ export default function AdvancedOptions({
                           )
                         }
                       />
-                      {field.type === 'color' && (
-                        <ColorSwatch
-                          value={field.default}
-                          label={t('advancedDefault')}
-                          onChange={value =>
-                            put(
-                              { ...field, default: value },
-                              saved[key] === field.default
-                                ? rename(saved, key)
-                                : saved,
-                            )
-                          }
-                        />
-                      )}
-                    </div>
-                  </AdvField>
+                    )}
+                  </div>
                 ) : (
-                  <div className="adv-field adv-field-empty" />
+                  <div className="adv-default adv-default-empty" />
                 )}
-                <div className="adv-actions">
-                  <Button
-                    htmlType="button"
-                    theme="light"
-                    type="danger"
-                    onClick={() =>
-                      change({
-                        item: rename(item, key),
-                        saved: rename(saved, key),
-                      })
-                    }
-                  >
-                    {t('advancedDelete')}
-                  </Button>
-                </div>
+                <Button
+                  htmlType="button"
+                  theme="light"
+                  type="danger"
+                  icon={<IconDelete />}
+                  aria-label={t('advancedDelete')}
+                  onClick={() =>
+                    change({
+                      item: rename(item, key),
+                      saved: rename(saved, key),
+                    })
+                  }
+                />
               </div>
               {'option' in field && (
                 <div className="adv-options">

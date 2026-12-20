@@ -287,9 +287,43 @@ body[theme-mode="dark"] {
 .advanced-block:last-child {
   border-bottom: 0;
 }
-.advanced-block > h6 {
-  margin: 0;
+.adv-item-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.adv-type {
+  flex: none;
+  justify-content: center;
+  min-width: 44px;
+}
+.adv-key {
+  display: flex;
+  flex: 1 1 170px;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+.adv-key .semi-input-wrapper {
+  flex: 1 1 0;
+  width: auto;
+  min-width: 0;
+}
+.adv-comment {
+  flex: none;
+  font:
+    14px / 1 "Fira Code",
+    "Source Code Pro",
+    Consolas,
+    monospace;
   color: var(--semi-color-text-1);
+  white-space: pre;
+}
+.adv-item-row > .semi-input-wrapper {
+  flex: 1 1 120px;
+  width: auto;
+  min-width: 100px;
 }
 .adv-row {
   display: grid;
@@ -328,6 +362,9 @@ body[theme-mode="dark"] {
   flex: 1 1 0;
   width: auto;
   min-width: 0;
+}
+.adv-item-row > .adv-default {
+  flex: 1 1 160px;
 }
 .adv-field-code {
   min-width: 0;
