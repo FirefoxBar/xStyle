@@ -28,6 +28,12 @@
   "advancedTypeDropdown": { "message": "下拉" },
   "advancedTypeImage": { "message": "图片" },
   "advancedTypeText": { "message": "文本" },
+  "advancedNameDuplicate": { "message": "名称不能重复" },
+  "advancedNameInvalid": {
+    "message": "名称只能包含字母、数字、下划线和连字符"
+  },
+  "validationRequired": { "message": "此项必填" },
+  "validationUrl": { "message": "请输入以 http:// 或 https:// 开头的地址" },
   "allStyles": { "message": "所有样式" },
   "autoUpdateLabel": { "message": "自动更新" },
   "autoUpdateStyles": { "message": "自动更新样式" },

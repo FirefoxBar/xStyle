@@ -32,6 +32,14 @@
   "advancedTypeDropdown": { "message": "Liste" },
   "advancedTypeImage": { "message": "Image" },
   "advancedTypeText": { "message": "Texte" },
+  "advancedNameDuplicate": { "message": "Le nom doit être unique" },
+  "advancedNameInvalid": {
+    "message": "Le nom ne peut contenir que des lettres, des chiffres, des tirets bas et des tirets"
+  },
+  "validationRequired": { "message": "Ce champ est requis" },
+  "validationUrl": {
+    "message": "Saisissez une adresse commençant par http:// ou https://"
+  },
   "allStyles": { "message": "Tout les styles" },
   "autoUpdateLabel": { "message": "Mise à jour automatique" },
   "autoUpdateStyles": { "message": "Mise à jour automatique des styles" },

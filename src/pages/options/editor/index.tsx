@@ -29,8 +29,8 @@ import {
   Banner,
   Button,
   Card,
-  Checkbox,
   Collapse,
+  Form,
   Input,
   Modal,
   Popconfirm,
@@ -40,6 +40,7 @@ import {
   Toast,
   Typography,
 } from '@douyinfe/semi-ui';
+import type { FormApi } from '@douyinfe/semi-ui/lib/es/form';
 import { css as emotionCss } from '@emotion/css';
 import { emacs } from '@replit/codemirror-emacs';
 import { showMinimap } from '@replit/codemirror-minimap';
@@ -60,8 +61,14 @@ import {
 } from '@/share/core/types';
 import { headerPattern, isUserCss, userStyle } from '@/share/core/userstyle';
 import { request, t } from '@/share/pages/api';
-import AdvancedOptions, { AdvancedValues } from './advanced';
+import AdvancedOptions from './advanced';
 import { colors } from './colors';
+import {
+  type AdvancedKeyMap,
+  type EditorFormValues,
+  fromFormValues,
+  toFormValues,
+} from './form';
 import { discover, incoming, outgoing } from './ghost';
 import Preview from './preview';
 import ShortcutTable from './shortcut-table';
@@ -108,6 +115,24 @@ const sheetClass = emotionCss`
   }
 `;
 
+function requiredText(value: unknown) {
+  return String(value ?? '').trim() ? '' : t('validationRequired');
+}
+
+function validateUrl(
+  value: unknown,
+  allValues: unknown,
+  requiredWithAutoUpdate: boolean,
+) {
+  const text = String(value ?? '').trim();
+  if (!text)
+    return requiredWithAutoUpdate &&
+      (allValues as { autoUpdate?: boolean } | undefined)?.autoUpdate
+      ? t('validationRequired')
+      : '';
+  return /^https?:\/\/.+/.test(text) ? '' : t('validationUrl');
+}
+
 export default function Editor({
   work,
   style,
@@ -145,6 +170,7 @@ export default function Editor({
               : '',
           }),
   );
+  const [initialValues] = useState(() => toFormValues(draft));
   const [busy, setBusy] = useState(false);
   const [problemCount, setProblemCount] = useState(0);
   const [showShortcuts, setShowShortcuts] = useState(false);
@@ -160,6 +186,11 @@ export default function Editor({
   const [saved, setSaved] = useState<BasicStyle | undefined>(
     work ? undefined : draft,
   );
+  const prevFormItems = useRef(initialValues.advanced.items);
+  const prevFormKeys = useRef<AdvancedKeyMap>();
+  const draftRef = useRef(draft);
+  draftRef.current = draft;
+  const formApi = useRef<FormApi>();
   const [key] = useState(() => work?.key ?? crypto.randomUUID());
   const [original] = useState(
     () => work?.original ?? headerPattern.exec(style?.code ?? '')?.[0],
@@ -186,6 +217,17 @@ export default function Editor({
   }, [dirty, draft, id, key, original, busy]);
   function change(patch: Partial<BasicStyle>) {
     setDraft(previous => ({ ...previous, ...patch }));
+  }
+  function handleFormChange(values: EditorFormValues) {
+    const { patch, keys } = fromFormValues(
+      values,
+      prevFormItems.current,
+      draftRef.current.advanced.saved,
+      prevFormKeys.current,
+    );
+    prevFormItems.current = values.advanced.items;
+    prevFormKeys.current = keys;
+    change(patch);
   }
   const editor = useRef<ReactCodeMirrorRef>(null);
   function insert(selector?: string, url?: URL) {
@@ -366,6 +408,14 @@ export default function Editor({
   }
   async function save(closeAfter = false) {
     if (busy) return;
+    const api = formApi.current;
+    if (api) {
+      try {
+        await api.validate();
+      } catch {
+        return;
+      }
+    }
     if (!draft.code.trim()) return setError(t('fileTypeUnknown'));
     setBusy(true);
     setError('');
@@ -454,10 +504,18 @@ export default function Editor({
         </div>
       }
     >
-      <form
-        className="stack"
-        onSubmit={e => {
-          e.preventDefault();
+      <Form
+        className="editor-panel stack"
+        layout="vertical"
+        labelPosition="top"
+        initValues={initialValues}
+        getFormApi={api => {
+          formApi.current = api;
+        }}
+        onValueChange={values =>
+          handleFormChange(values as unknown as EditorFormValues)
+        }
+        onSubmit={() => {
           void save(false);
         }}
         onKeyDownCapture={e => {
@@ -497,7 +555,7 @@ export default function Editor({
           if (action === 'save') {
             e.preventDefault();
             e.stopPropagation();
-            if (!busy && !e.repeat) e.currentTarget.requestSubmit();
+            if (!busy && !e.repeat) void save(false);
             return;
           }
           if (!view) return;
@@ -698,32 +756,15 @@ export default function Editor({
               </div>
             </div>
             {(!isUserCssStyle || hasAdvanced) && (
-              <Collapse defaultActiveKey={['advanced']}>
-                <Collapse.Panel
-                  header={
-                    isUserCssStyle
-                      ? t('advancedTitle')
-                      : t('advancedSectionCode')
-                  }
-                  itemKey="advanced"
-                >
-                  {isUserCssStyle ? (
-                    <AdvancedValues
-                      id="advanced"
-                      advanced={draft.advanced}
-                      change={advanced => change({ advanced })}
+              <Collapse defaultActiveKey={['advanced']} keepDOM>
+                <Collapse.Panel header={t('advancedTitle')} itemKey="advanced">
+                  <div id="advanced">
+                    <AdvancedOptions
+                      limit={settings['editor.initAdvanced']}
+                      extensions={extensions}
+                      theme={theme}
                     />
-                  ) : (
-                    <div id="advanced">
-                      <AdvancedOptions
-                        advanced={draft.advanced}
-                        change={advanced => change({ advanced })}
-                        limit={settings['editor.initAdvanced']}
-                        extensions={extensions}
-                        theme={theme}
-                      />
-                    </div>
-                  )}
+                  </div>
                 </Collapse.Panel>
               </Collapse>
             )}
@@ -732,87 +773,60 @@ export default function Editor({
             <Card title={t('basicInfo')}>
               <div className="stack" style={{ gap: 12 }}>
                 <div className="stack" style={{ gap: 10 }}>
-                  <div className="field">
-                    <span className="field-label">{t('styleName')}</span>
-                    <div className="field-control">
-                      <Input
-                        aria-label={t('styleName')}
-                        required
-                        value={draft.name}
-                        onChange={name => change({ name })}
-                      />
-                    </div>
-                  </div>
-                  <div className="field">
-                    <span className="field-label">{t('styleType')}</span>
-                    <div className="field-control">
-                      <Select
-                        aria-label={t('styleType')}
-                        value={draft.type}
-                        onChange={value =>
-                          change({
-                            type: String(value) as BasicStyle['type'],
-                          })
-                        }
-                        optionList={[
-                          { value: 'css', label: 'CSS' },
-                          { value: 'less', label: 'Less' },
-                          { value: 'sass', label: 'SCSS' },
-                        ]}
-                      />
-                    </div>
-                  </div>
-                  <div className="field">
-                    <span className="field-label">{t('styleAuthor')}</span>
-                    <div className="field-control">
-                      <Input
-                        aria-label={t('styleAuthor')}
-                        value={draft.author ?? ''}
-                        onChange={author => change({ author })}
-                      />
-                    </div>
-                  </div>
-                  <div className="field">
-                    <span className="field-label">Original MD5</span>
-                    <div className="field-control">
-                      <Input
-                        aria-label="Original MD5"
-                        value={draft.originalMd5 ?? ''}
-                        onChange={originalMd5 => change({ originalMd5 })}
-                      />
-                    </div>
-                  </div>
+                  <Form.Input
+                    label={t('styleName')}
+                    aria-label={t('styleName')}
+                    field="name"
+                    required
+                    allowEmptyString
+                    trigger="blur"
+                    validator={requiredText}
+                  />
+                  <Form.Select
+                    label={t('styleType')}
+                    aria-label={t('styleType')}
+                    field="type"
+                    optionList={[
+                      { value: 'css', label: 'CSS' },
+                      { value: 'less', label: 'Less' },
+                      { value: 'sass', label: 'SCSS' },
+                    ]}
+                  />
+                  <Form.Input
+                    label={t('styleAuthor')}
+                    aria-label={t('styleAuthor')}
+                    field="author"
+                    allowEmptyString
+                  />
+                  <Form.Input
+                    label="Original MD5"
+                    aria-label="Original MD5"
+                    field="originalMd5"
+                    allowEmptyString
+                  />
                   {(['url', 'updateUrl', 'md5Url'] as const).map((key, i) => (
-                    <div className="field" key={key}>
-                      <span className="field-label">
-                        {['URL', 'Update URL', 'MD5 URL'][i]}
-                      </span>
-                      <div className="field-control">
-                        <Input
-                          aria-label={['URL', 'Update URL', 'MD5 URL'][i]}
-                          type="url"
-                          pattern="https?://.+"
-                          required={key === 'updateUrl' && !!draft.autoUpdate}
-                          value={draft[key] ?? ''}
-                          onChange={value => change({ [key]: value })}
-                        />
-                      </div>
-                    </div>
+                    <Form.Input
+                      key={key}
+                      label={['URL', 'Update URL', 'MD5 URL'][i]}
+                      aria-label={['URL', 'Update URL', 'MD5 URL'][i]}
+                      field={key}
+                      type="url"
+                      allowEmptyString
+                      required={key === 'updateUrl' && !!draft.autoUpdate}
+                      trigger="blur"
+                      validator={(value, allValues) =>
+                        validateUrl(value, allValues, key === 'updateUrl')
+                      }
+                    />
                   ))}
                 </div>
                 <Space wrap spacing={16}>
-                  <Checkbox
-                    checked={draft.enabled}
-                    onChange={e => change({ enabled: !!e.target.checked })}
-                  >
+                  <Form.Checkbox field="enabled" noLabel>
                     {t('enableStyleLabel')}
-                  </Checkbox>
-                  <Checkbox
-                    checked={!!draft.autoUpdate}
-                    onChange={e => change({ autoUpdate: !!e.target.checked })}
-                  >
+                  </Form.Checkbox>
+                  <Form.Checkbox field="autoUpdate" noLabel>
                     {t('autoUpdateLabel')}
-                  </Checkbox>
+                  </Form.Checkbox>
                 </Space>
               </div>
             </Card>
@@ -821,7 +835,7 @@ export default function Editor({
             </Card>
           </aside>
         </div>
-      </form>
+      </Form>
     </SideSheet>
   );
 }

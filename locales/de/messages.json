@@ -32,6 +32,14 @@
   "advancedTypeDropdown": { "message": "Auswahl" },
   "advancedTypeImage": { "message": "Bild" },
   "advancedTypeText": { "message": "Text" },
+  "advancedNameDuplicate": { "message": "Der Name muss eindeutig sein" },
+  "advancedNameInvalid": {
+    "message": "Der Name darf nur Buchstaben, Zahlen, Unterstriche und Bindestriche enthalten"
+  },
+  "validationRequired": { "message": "Dieses Feld ist erforderlich" },
+  "validationUrl": {
+    "message": "Geben Sie eine Adresse ein, die mit http:// oder https:// beginnt"
+  },
   "allStyles": { "message": "Alle Styles" },
   "autoUpdateLabel": { "message": "Automatisches Update" },
   "autoUpdateStyles": { "message": "Styles automatisch aktualisieren" },

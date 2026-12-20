@@ -222,15 +222,24 @@ body[theme-mode="dark"] {
   max-height: calc(100vh - 150px);
   overflow: auto;
 }
-.editor-sidebar .field {
-  grid-template-columns: minmax(0, 1fr);
-  gap: 4px;
-  align-items: start;
+.editor-sidebar .semi-form-field {
+  padding-top: 0;
+  padding-bottom: 0;
+  margin: 0;
 }
-.editor-sidebar .field-label {
+.editor-sidebar .semi-form-field-label {
   text-align: start;
   font-size: 12px;
+  font-weight: 400;
+  line-height: 16px;
   color: var(--semi-color-text-2);
+}
+.editor-sidebar .semi-form-field .semi-input-wrapper,
+.editor-sidebar .semi-form-field .semi-select {
+  width: 100%;
+}
+.editor-panel {
+  min-width: 0;
 }
 @media screen and (max-width: 900px) {
   .editor-layout {
@@ -290,40 +299,65 @@ body[theme-mode="dark"] {
 .adv-item-row {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
+  align-items: flex-start;
   gap: 8px;
+}
+.adv-item-row > .semi-form-field {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
 }
 .adv-type {
   flex: none;
   justify-content: center;
   min-width: 44px;
+  margin-top: 6px;
 }
 .adv-key {
   display: flex;
-  flex: 1 1 170px;
-  align-items: center;
+  flex: 1 1 180px;
+  align-items: flex-start;
   gap: 4px;
   min-width: 0;
 }
-.adv-key .semi-input-wrapper {
+.adv-key > .semi-form-field {
   flex: 1 1 0;
-  width: auto;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+}
+.adv-key .semi-input-wrapper {
+  width: 100%;
   min-width: 0;
 }
 .adv-comment {
   flex: none;
   font:
-    14px / 1 "Fira Code",
+    14px / 32px "Fira Code",
     "Source Code Pro",
     Consolas,
     monospace;
   color: var(--semi-color-text-1);
   white-space: pre;
 }
-.adv-item-row > .semi-input-wrapper {
-  flex: 1 1 120px;
-  width: auto;
-  min-width: 100px;
+.adv-item-row > .adv-title-field {
+  flex: 1 1 140px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+}
+.adv-item-row > .adv-default-field {
+  flex: 1 1 180px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+}
+.adv-item-row > .adv-title-field .semi-input-wrapper,
+.adv-item-row > .adv-default-field .semi-input-wrapper {
+  width: 100%;
+}
+.adv-item-row > .adv-default-empty {
+  flex: 1 1 180px;
 }
 .adv-row {
   display: grid;
@@ -333,24 +367,24 @@ body[theme-mode="dark"] {
   gap: 12px;
   align-items: start;
 }
-.adv-row > .adv-actions {
-  padding-top: 20px;
-}
-.adv-field {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
+.adv-row > .semi-form-field {
   min-width: 0;
+  margin: 0;
+  padding: 0;
 }
-.adv-label {
+.adv-row > .semi-form-field .semi-input-wrapper,
+.adv-row > .semi-form-field .semi-select,
+.adv-row > .semi-form-field .semi-input-textarea-wrapper {
+  width: 100%;
+}
+.adv-row .semi-form-field-label {
   font-size: 12px;
+  font-weight: 400;
   line-height: 16px;
   color: var(--semi-color-text-2);
 }
-.adv-field .semi-input-wrapper,
-.adv-field .semi-select,
-.adv-field .semi-input-textarea-wrapper {
-  width: 100%;
+.adv-row > .adv-actions {
+  padding-top: 20px;
 }
 .adv-default {
   display: flex;
@@ -363,8 +397,8 @@ body[theme-mode="dark"] {
   width: auto;
   min-width: 0;
 }
-.adv-item-row > .adv-default {
-  flex: 1 1 160px;
+.adv-default-field .adv-default {
+  width: 100%;
 }
 .adv-field-code {
   min-width: 0;

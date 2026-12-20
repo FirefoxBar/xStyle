@@ -1,21 +1,32 @@
 import type { Extension } from '@codemirror/state';
 import { IconDelete } from '@douyinfe/semi-icons';
 import {
+  ArrayField,
   Button,
+  Form,
   Input,
   Select,
   Tag,
-  TextArea,
   Typography,
+  useFormState,
+  withField,
 } from '@douyinfe/semi-ui';
 import CodeMirror from '@uiw/react-codemirror';
-import { type ReactNode, useEffect, useState } from 'react';
 import { ColorSwatch } from '@/share/components/color-swatch';
 import { report } from '@/share/components/semi-locale';
-import type { AdvancedItem, BasicStyle } from '@/share/core/types';
+import type { BasicStyle } from '@/share/core/types';
 import { t } from '@/share/pages/api';
+import {
+  type AdvancedFormItem,
+  advancedKeyPattern,
+  createFormItem,
+  createFormOption,
+  type EditorFormValues,
+  nextAdvancedKey,
+} from './form';
 
 type Advanced = BasicStyle['advanced'];
+type ValidateStatus = 'default' | 'error' | 'warning' | 'success';
 
 const typeTags = {
   text: { label: 'advancedTypeText', color: 'blue' },
@@ -24,95 +35,123 @@ const typeTags = {
   image: { label: 'advancedTypeImage', color: 'green' },
 } as const;
 
-function nextKey(values: object) {
-  let index = 1;
-  while (Object.hasOwn(values, `item${index}`)) index++;
-  return `item${index}`;
+function formItems(values: unknown): AdvancedFormItem[] {
+  const advanced = (values as Partial<EditorFormValues> | undefined)?.advanced;
+  return Array.isArray(advanced?.items) ? advanced.items : [];
 }
 
-function rename<T>(values: Record<string, T>, key: string, name?: string) {
-  return Object.fromEntries(
-    Object.entries(values).flatMap(([k, v]) =>
-      k !== key ? [[k, v]] : name ? [[name, v]] : [],
-    ),
-  );
+function validateText(value: unknown) {
+  return String(value ?? '').trim() ? '' : t('validationRequired');
 }
 
-function AdvField({
+function validateItemName(value: unknown, allValues: unknown) {
+  const name = String(value ?? '').trim();
+  if (!name) return t('validationRequired');
+  if (!advancedKeyPattern.test(name)) return t('advancedNameInvalid');
+  const items = formItems(allValues);
+  return items.filter(item => String(item.name ?? '').trim() === name).length >
+    1
+    ? t('advancedNameDuplicate')
+    : '';
+}
+
+function validateOptionName(
+  value: unknown,
+  allValues: unknown,
+  itemIndex: number,
+) {
+  const name = String(value ?? '').trim();
+  if (!name) return t('validationRequired');
+  if (!advancedKeyPattern.test(name)) return t('advancedNameInvalid');
+  const options = formItems(allValues)[itemIndex]?.option ?? [];
+  return options.filter(option => String(option.name ?? '').trim() === name)
+    .length > 1
+    ? t('advancedNameDuplicate')
+    : '';
+}
+
+function DefaultInput({
+  value,
+  onChange,
+  onBlur,
+  color = false,
   label,
-  className,
-  children,
+  validateStatus,
 }: {
+  value?: string | null;
+  onChange?: (value: string) => void;
+  onBlur?: (event: { target: EventTarget }) => void;
+  color?: boolean;
   label: string;
-  className?: string;
-  children: ReactNode;
+  required?: boolean;
+  validateStatus?: ValidateStatus;
 }) {
+  const text = value ?? '';
   return (
-    <div className={className ? `adv-field ${className}` : 'adv-field'}>
-      <span className="adv-label">{label}</span>
-      {children}
+    <div className="adv-default">
+      <Input
+        aria-label={label}
+        prefix={t('advancedDefault')}
+        value={text}
+        validateStatus={validateStatus}
+        onChange={next => onChange?.(next)}
+        onBlur={event => onBlur?.(event as unknown as { target: EventTarget })}
+      />
+      {color && (
+        <ColorSwatch
+          value={text}
+          label={t('advancedDefault')}
+          onChange={next => onChange?.(next)}
+        />
+      )}
     </div>
   );
 }
 
-function KeyInput({
-  name,
-  values,
-  update,
-  comment = false,
+const DefaultField = withField(DefaultInput);
+
+function CodeInput({
+  value,
+  onChange,
+  extensions,
+  theme,
 }: {
-  name: string;
-  values: object;
-  update: (name: string) => void;
-  comment?: boolean;
+  value?: string | null;
+  onChange?: (value: string) => void;
+  extensions: Extension[];
+  theme: 'dark' | 'light' | Extension;
 }) {
-  const [value, setValue] = useState(name);
-  useEffect(() => setValue(name), [name]);
-  const duplicate = value !== name && Object.hasOwn(values, value);
-  const invalid = !/^[a-zA-Z0-9_-]+$/.test(value) || duplicate;
-  const input = (
-    <Input
-      aria-label={t('advancedName')}
-      placeholder={t('advancedName')}
-      value={value}
-      style={{
-        borderColor: invalid ? 'var(--semi-color-danger)' : undefined,
-      }}
-      onChange={setValue}
-      onBlur={() => {
-        if (value === name) return;
-        if (invalid) {
-          setValue(name);
-          return;
-        }
-        update(value);
-      }}
+  return (
+    <CodeMirror
+      width="100%"
+      maxHeight="160px"
+      extensions={extensions}
+      theme={theme}
+      value={value ?? ''}
+      onChange={next => onChange?.(next)}
     />
   );
-  if (comment)
-    return (
-      <div className="adv-key">
-        <span className="adv-comment">{'/*[['}</span>
-        {input}
-        <span className="adv-comment">{']]*/'}</span>
-      </div>
-    );
-  return <AdvField label={t('advancedName')}>{input}</AdvField>;
 }
 
-interface Props {
-  advanced: Advanced;
-  change: (advanced: Advanced) => void;
+const CodeEditorField = withField(CodeInput);
+
+interface OptionsProps {
   limit: number;
   extensions: Extension[];
   theme: 'dark' | 'light' | Extension;
+}
+
+interface ValuesProps {
+  advanced: Advanced;
+  change: (advanced: Advanced) => void;
+  id?: string;
 }
 
 export function AdvancedValues({
   advanced: { item, saved },
   change,
   id,
-}: Pick<Props, 'advanced' | 'change'> & { id?: string }) {
+}: ValuesProps) {
   const set = (key: string, value: string) =>
     change({ item, saved: { ...saved, [key]: value } });
   if (!Object.keys(item).length) return null;
@@ -208,7 +247,7 @@ export function AdvancedValues({
                 htmlType="button"
                 theme="light"
                 type="tertiary"
-                onClick={() => change({ item, saved: rename(saved, key) })}
+                onClick={() => change({ item, saved: renameKey(saved, key) })}
               >
                 {t('advancedDefault')}
               </Button>
@@ -220,233 +259,259 @@ export function AdvancedValues({
   );
 }
 
-export default function AdvancedOptions({
-  advanced: { item, saved },
-  change,
+function renameKey<T>(values: Record<string, T>, key: string) {
+  return Object.fromEntries(
+    Object.entries(values).filter(([name]) => name !== key),
+  );
+}
+
+function AdvancedOptionRow({
+  itemIndex,
+  optionIndex,
+  optionField,
+  useCode,
+  isImage,
+  onRemove,
+  extensions,
+  theme,
+}: {
+  itemIndex: number;
+  optionIndex: number;
+  optionField: string;
+  useCode: boolean;
+  isImage: boolean;
+  onRemove: () => void;
+  extensions: Extension[];
+  theme: 'dark' | 'light' | Extension;
+}) {
+  const { values } = useFormState();
+  const item = formItems(values)[itemIndex];
+  const option = item?.option?.[optionIndex];
+  if (!option) return null;
+  const optionCount = item?.option?.length ?? 0;
+  return (
+    <div className="adv-row">
+      <Form.Input
+        label={t('advancedName')}
+        placeholder={t('advancedName')}
+        required
+        allowEmptyString
+        field={`${optionField}.name`}
+        trigger="blur"
+        validator={(value, allValues) =>
+          validateOptionName(value, allValues, itemIndex)
+        }
+      />
+      <Form.Input
+        label={t('advancedDisplayName')}
+        placeholder={t('advancedDisplayName')}
+        required
+        allowEmptyString
+        field={`${optionField}.title`}
+        trigger="blur"
+        validator={validateText}
+      />
+      {useCode ? (
+        <CodeEditorField
+          label={t('sectionCode')}
+          allowEmptyString
+          field={`${optionField}.value`}
+          fieldClassName="adv-field-code"
+          extensions={extensions}
+          theme={theme}
+        />
+      ) : isImage ? (
+        <Form.Input
+          label={t('advancedEnterURL')}
+          placeholder={t('advancedEnterURL')}
+          allowEmptyString
+          field={`${optionField}.value`}
+        />
+      ) : (
+        <Form.TextArea
+          label={t('sectionCode')}
+          allowEmptyString
+          field={`${optionField}.value`}
+        />
+      )}
+      <div className="adv-actions">
+        <Button
+          htmlType="button"
+          theme="light"
+          type="danger"
+          disabled={optionCount <= 1}
+          onClick={onRemove}
+        >
+          {t('advancedDelete')}
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+function AdvancedItemRow({
+  index,
+  itemField,
+  onRemove,
   limit,
   extensions,
   theme,
-}: Props) {
-  function add(type: AdvancedItem['type']) {
-    const name = nextKey(item);
-    const field: AdvancedItem =
-      type === 'text' || type === 'color'
-        ? { type, title: name, default: type === 'color' ? '#000000' : '' }
-        : {
-            type,
-            title: name,
-            option: { item1: { title: 'item1', value: '' } },
-          };
-    change({ item: { ...item, [name]: field }, saved });
-  }
+}: {
+  index: number;
+  itemField: string;
+  onRemove: () => void;
+  limit: number;
+  extensions: Extension[];
+  theme: 'dark' | 'light' | Extension;
+}) {
+  const { values } = useFormState();
+  const items = formItems(values);
+  const item = items[index];
+  if (!item) return null;
+  const hasDefault = item.type === 'text' || item.type === 'color';
+  const tag = typeTags[item.type];
   return (
-    <div className="stack" style={{ gap: 12 }}>
-      <div className="advanced-defs">
-        {Object.entries(item).map(([key, field]) => {
-          const put = (next: AdvancedItem, selection = saved) =>
-            change({ item: { ...item, [key]: next }, saved: selection });
-          return (
-            <div className="advanced-block" key={key}>
-              <div className="adv-item-row">
-                <Tag
-                  className="adv-type"
-                  color={typeTags[field.type].color}
-                  size="small"
-                >
-                  {t(typeTags[field.type].label)}
-                </Tag>
-                <KeyInput
-                  comment
-                  name={key}
-                  values={item}
-                  update={name =>
-                    change({
-                      item: rename(item, key, name),
-                      saved: rename(saved, key, name),
-                    })
-                  }
-                />
-                <Input
-                  prefix={t('advancedDisplayName')}
-                  aria-label={t('advancedDisplayName')}
-                  required
-                  value={field.title}
-                  onChange={title => put({ ...field, title })}
-                />
-                {'default' in field ? (
-                  <div className="adv-default">
-                    <Input
-                      prefix={t('advancedDefault')}
-                      aria-label={t('advancedDefault')}
-                      required={field.type === 'color'}
-                      value={field.default}
-                      onChange={value =>
-                        put(
-                          { ...field, default: value },
-                          saved[key] === field.default
-                            ? rename(saved, key)
-                            : saved,
-                        )
-                      }
-                    />
-                    {field.type === 'color' && (
-                      <ColorSwatch
-                        value={field.default}
-                        label={t('advancedDefault')}
-                        onChange={value =>
-                          put(
-                            { ...field, default: value },
-                            saved[key] === field.default
-                              ? rename(saved, key)
-                              : saved,
-                          )
-                        }
-                      />
-                    )}
-                  </div>
-                ) : (
-                  <div className="adv-default adv-default-empty" />
-                )}
+    <div className="advanced-block">
+      <div className="adv-item-row">
+        <Tag className="adv-type" color={tag.color} size="small">
+          {t(tag.label)}
+        </Tag>
+        <div className="adv-key">
+          <span className="adv-comment">{'/*[['}</span>
+          <Form.Input
+            noLabel
+            allowEmptyString
+            aria-label={t('advancedName')}
+            placeholder={t('advancedName')}
+            field={`${itemField}.name`}
+            fieldClassName="adv-name-field"
+            trigger="blur"
+            validator={validateItemName}
+          />
+          <span className="adv-comment">{']]*/'}</span>
+        </div>
+        <Form.Input
+          noLabel
+          allowEmptyString
+          prefix={t('advancedDisplayName')}
+          aria-label={t('advancedDisplayName')}
+          required
+          field={`${itemField}.title`}
+          fieldClassName="adv-title-field"
+          trigger="blur"
+          validator={validateText}
+        />
+        {hasDefault ? (
+          <DefaultField
+            noLabel
+            color={item.type === 'color'}
+            label={t('advancedDefault')}
+            field={`${itemField}.default`}
+            fieldClassName="adv-default-field"
+            allowEmptyString
+            required={item.type === 'color'}
+            trigger="blur"
+            validator={item.type === 'color' ? validateText : undefined}
+          />
+        ) : (
+          <div className="adv-default adv-default-empty" />
+        )}
+        <Button
+          htmlType="button"
+          theme="light"
+          type="danger"
+          icon={<IconDelete />}
+          aria-label={t('advancedDelete')}
+          onClick={onRemove}
+        />
+      </div>
+      {item.option && (
+        <ArrayField field={`${itemField}.option`}>
+          {({ addWithInitValue, arrayFields }) => (
+            <div className="adv-options">
+              {arrayFields.map(
+                ({ key, field: optionField, remove }, optionIndex) => (
+                  <AdvancedOptionRow
+                    key={`${key}:${optionField}`}
+                    itemIndex={index}
+                    optionIndex={optionIndex}
+                    optionField={optionField}
+                    useCode={item.type === 'dropdown' && items.length <= limit}
+                    isImage={item.type === 'image'}
+                    onRemove={remove}
+                    extensions={extensions}
+                    theme={theme}
+                  />
+                ),
+              )}
+              <div className="adv-add-row">
                 <Button
                   htmlType="button"
                   theme="light"
-                  type="danger"
-                  icon={<IconDelete />}
-                  aria-label={t('advancedDelete')}
+                  type="tertiary"
                   onClick={() =>
-                    change({
-                      item: rename(item, key),
-                      saved: rename(saved, key),
-                    })
+                    addWithInitValue(
+                      createFormOption(nextAdvancedKey(item.option ?? [])),
+                    )
                   }
-                />
+                >
+                  {t('advancedAdd')}
+                </Button>
               </div>
-              {'option' in field && (
-                <div className="adv-options">
-                  {Object.entries(field.option).map(([name, o]) => {
-                    const replace = (value: typeof o) =>
-                      put({
-                        ...field,
-                        option: { ...field.option, [name]: value },
-                      });
-                    return (
-                      <div className="adv-row" key={name}>
-                        <KeyInput
-                          name={name}
-                          values={field.option}
-                          update={next =>
-                            put(
-                              {
-                                ...field,
-                                option: rename(field.option, name, next),
-                              },
-                              saved[key] === name
-                                ? { ...saved, [key]: next }
-                                : saved,
-                            )
-                          }
-                        />
-                        <AdvField label={t('advancedDisplayName')}>
-                          <Input
-                            aria-label={t('advancedDisplayName')}
-                            required
-                            value={o.title}
-                            onChange={title => replace({ ...o, title })}
-                          />
-                        </AdvField>
-                        {field.type === 'dropdown' &&
-                        Object.keys(item).length <= limit ? (
-                          <div className="adv-field adv-field-code">
-                            <span className="adv-label">
-                              {t('sectionCode')}
-                            </span>
-                            <CodeMirror
-                              width="100%"
-                              maxHeight="160px"
-                              extensions={extensions}
-                              theme={theme}
-                              value={o.value}
-                              onChange={value => replace({ ...o, value })}
-                            />
-                          </div>
-                        ) : field.type === 'image' ? (
-                          <AdvField label={t('advancedEnterURL')}>
-                            <Input
-                              aria-label={t('advancedEnterURL')}
-                              value={o.value}
-                              onChange={value => replace({ ...o, value })}
-                            />
-                          </AdvField>
-                        ) : (
-                          <AdvField label={t('sectionCode')}>
-                            <TextArea
-                              aria-label={t('sectionCode')}
-                              value={o.value}
-                              onChange={value => replace({ ...o, value })}
-                            />
-                          </AdvField>
-                        )}
-                        <div className="adv-actions">
-                          <Button
-                            htmlType="button"
-                            theme="light"
-                            type="danger"
-                            disabled={Object.keys(field.option).length === 1}
-                            onClick={() =>
-                              put(
-                                {
-                                  ...field,
-                                  option: rename(field.option, name),
-                                },
-                                saved[key] === name
-                                  ? rename(saved, key)
-                                  : saved,
-                              )
-                            }
-                          >
-                            {t('advancedDelete')}
-                          </Button>
-                        </div>
-                      </div>
-                    );
-                  })}
-                  <div className="adv-add-row">
-                    <Button
-                      htmlType="button"
-                      theme="light"
-                      type="tertiary"
-                      onClick={() => {
-                        const name = nextKey(field.option);
-                        put({
-                          ...field,
-                          option: {
-                            ...field.option,
-                            [name]: { title: name, value: '' },
-                          },
-                        });
-                      }}
-                    >
-                      {t('advancedAdd')}
-                    </Button>
-                  </div>
-                </div>
-              )}
             </div>
-          );
-        })}
-        <div className="tools">
-          {(['text', 'color', 'dropdown', 'image'] as const).map(type => (
-            <Button
-              key={type}
-              htmlType="button"
-              theme="light"
-              type="tertiary"
-              onClick={() => add(type)}
-            >
-              {t(`advancedAdd${type[0]!.toUpperCase() + type.slice(1)}`)}
-            </Button>
-          ))}
-        </div>
+          )}
+        </ArrayField>
+      )}
+    </div>
+  );
+}
+
+export default function AdvancedOptions({
+  limit,
+  extensions,
+  theme,
+}: OptionsProps) {
+  const { values } = useFormState();
+  return (
+    <div className="stack" style={{ gap: 12 }}>
+      <div className="advanced-defs">
+        <ArrayField field="advanced.items">
+          {({ addWithInitValue, arrayFields }) => (
+            <>
+              {arrayFields.map(({ key, field: itemField, remove }, index) => (
+                <AdvancedItemRow
+                  key={`${key}:${itemField}`}
+                  index={index}
+                  itemField={itemField}
+                  onRemove={remove}
+                  limit={limit}
+                  extensions={extensions}
+                  theme={theme}
+                />
+              ))}
+              <div className="tools">
+                {(['text', 'color', 'dropdown', 'image'] as const).map(type => (
+                  <Button
+                    key={type}
+                    htmlType="button"
+                    theme="light"
+                    type="tertiary"
+                    onClick={() =>
+                      addWithInitValue(
+                        createFormItem(
+                          type,
+                          nextAdvancedKey(formItems(values)),
+                        ),
+                      )
+                    }
+                  >
+                    {t(`advancedAdd${type[0]!.toUpperCase() + type.slice(1)}`)}
+                  </Button>
+                ))}
+              </div>
+            </>
+          )}
+        </ArrayField>
       </div>
     </div>
   );

@@ -34,6 +34,14 @@
   "advancedTypeDropdown": { "message": "Список" },
   "advancedTypeImage": { "message": "Изображение" },
   "advancedTypeText": { "message": "Текст" },
+  "advancedNameDuplicate": { "message": "Имя должно быть уникальным" },
+  "advancedNameInvalid": {
+    "message": "Имя может содержать только буквы, цифры, подчеркивания и дефисы"
+  },
+  "validationRequired": { "message": "Это поле обязательно" },
+  "validationUrl": {
+    "message": "Введите адрес, начинающийся с http:// или https://"
+  },
   "allStyles": { "message": "Все стили" },
   "autoUpdateLabel": { "message": "Автоматическое обновление" },
   "autoUpdateStyles": { "message": "Обновлять стили автоматически" },

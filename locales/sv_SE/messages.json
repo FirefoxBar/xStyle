@@ -34,6 +34,14 @@
   "advancedTypeDropdown": { "message": "Rullgardin" },
   "advancedTypeImage": { "message": "Bild" },
   "advancedTypeText": { "message": "Text" },
+  "advancedNameDuplicate": { "message": "Namnet måste vara unikt" },
+  "advancedNameInvalid": {
+    "message": "Namnet får bara innehålla bokstäver, siffror, understreck och bindestreck"
+  },
+  "validationRequired": { "message": "Detta fält är obligatoriskt" },
+  "validationUrl": {
+    "message": "Ange en adress som börjar med http:// eller https://"
+  },
   "allStyles": { "message": "Alla stilar" },
   "autoUpdateLabel": { "message": "Automatisk uppdatering" },
   "autoUpdateStyles": { "message": "Automatisk stiluppdatering" },
