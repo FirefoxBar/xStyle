@@ -1,3 +1,4 @@
+import { t } from './i18n';
 import type { BasicStyle, SavedStyle } from './types';
 
 export type Draft = {
@@ -9,7 +10,7 @@ export type Draft = {
 };
 export type Revision = { key: number; time: number; style: SavedStyle };
 
-// 保留舊版可直接開啟的 xstyle 資料庫，復原內容不隨樣式匯出。
+// 保留旧版可直接打开的 xstyle 数据库，还原数据不会随样式导出。
 async function access<T>(
   name: 'drafts' | 'versions',
   write: boolean,
@@ -31,7 +32,8 @@ async function access<T>(
     db.close();
     const result = run(tx.objectStore(name));
     tx.oncomplete = () => resolve(result.result);
-    tx.onabort = () => reject(tx.error ?? new Error('復原資料寫入失敗'));
+    tx.onabort = () =>
+      reject(tx.error ?? new Error(t('errorRecoveryWriteFailed')));
   });
 }
 

@@ -208,5 +208,99 @@
   "editorTools": { "message": "编辑器工具" },
   "noData": { "message": "暂无数据" },
   "viewCode": { "message": "查看代码" },
-  "addScope": { "message": "添加匹配网址" }
+  "addScope": { "message": "添加匹配网址" },
+  "errorBackgroundNoResponse": { "message": "xStyle：后台未响应" },
+  "errorDbClosePages": {
+    "message": "xStyle：请先关闭其他正在使用旧版数据库的页面"
+  },
+  "errorStylesChanged": { "message": "样式已变更，请刷新页面后重试" },
+  "errorDbTransactionAborted": { "message": "xStyle：数据库事务已中断" },
+  "errorRecoveryWriteFailed": { "message": "还原数据写入失败" },
+  "errorStyleNotFoundToSave": { "message": "找不到要保存的样式" },
+  "errorRevisionNotFound": { "message": "找不到要还原的版本" },
+  "errorStyleAlreadyRestored": { "message": "样式已还原" },
+  "errorStyleNotFound": { "message": "找不到样式" },
+  "errorUnsupportedOperation": { "message": "不支持的操作" },
+  "errorUnsupportedDownloadUrl": { "message": "不支持的下载网址" },
+  "errorUnsupportedInstallSite": { "message": "不支持的安装网站" },
+  "errorUnsupportedAdvanced": {
+    "message": "不支持的高级选项：$value$",
+    "placeholders": { "value": { "content": "$1" } }
+  },
+  "errorDownloadIsWebpage": { "message": "下载结果为网页，无法安装" },
+  "errorMissingStyleName": { "message": "缺少样式名称" },
+  "errorMissingSitePermission": {
+    "message": "缺少站点权限：$value$",
+    "placeholders": { "value": { "content": "$1" } }
+  },
+  "errorStyleChangedDuringUpdate": {
+    "message": "更新期间样式已变更：$value$",
+    "placeholders": { "value": { "content": "$1" } }
+  },
+  "errorSenderMismatch": { "message": "来源不匹配" },
+  "errorInstallSourceMismatch": { "message": "安装来源不匹配" },
+  "errorInvalidFreestylerPage": { "message": "无效的 Freestyler 样式页面" },
+  "errorFreestylerOptionsFailed": { "message": "无法获取 Freestyler 样式选项" },
+  "errorExtensionOnly": { "message": "仅限扩展页面" },
+  "errorGhostInvalidPort": { "message": "GhostText：端口必须为 1 到 65535" },
+  "errorGhostMessageFormat": { "message": "GhostText：消息格式错误" },
+  "errorGhostSelection": { "message": "GhostText：选区错误" },
+  "errorLoopbackPermission": { "message": "请在浏览器设置中允许本机连接" },
+  "errorWebSocketTimeout": { "message": "WebSocket 连接超时" },
+  "errorInvalidScope": {
+    "message": "无效的样式范围：$value$",
+    "placeholders": { "value": { "content": "$1" } }
+  },
+  "errorMissingScope": {
+    "message": "缺少样式范围：$value$",
+    "placeholders": { "value": { "content": "$1" } }
+  },
+  "errorNoApplicableStyle": { "message": "没有可应用的样式" },
+  "errorUnsupportedFormat": {
+    "message": "不支持的格式：$value$",
+    "placeholders": { "value": { "content": "$1" } }
+  },
+  "errorInvalidUserCSSVar": {
+    "message": "无效的 UserCSS 变量：$value$",
+    "placeholders": { "value": { "content": "$1" } }
+  },
+  "errorUnsupportedUserCSSVar": {
+    "message": "不支持的 UserCSS 变量：$value$",
+    "placeholders": { "value": { "content": "$1" } }
+  },
+  "errorInvalidAdvanced": {
+    "message": "无效的高级选项：$value$",
+    "placeholders": { "value": { "content": "$1" } }
+  },
+  "errorMissingAdvanced": {
+    "message": "缺少高级选项：$value$",
+    "placeholders": { "value": { "content": "$1" } }
+  },
+  "errorNumericRange": {
+    "message": "数值超出范围：$value$",
+    "placeholders": { "value": { "content": "$1" } }
+  },
+  "errorAdvancedCycle": {
+    "message": "高级选项循环引用：$value$",
+    "placeholders": { "value": { "content": "$1" } }
+  },
+  "errorUnsupportedExternalImport": { "message": "不支持外部导入或脚本" },
+  "errorInvalidStyleJson": { "message": "无效的样式 JSON" },
+  "errorStylusRestriction": {
+    "message": "请先转换 Stylus 站点限制：$value$",
+    "placeholders": { "value": { "content": "$1" } }
+  },
+  "errorInvalidField": {
+    "message": "无效的字段：$value$",
+    "placeholders": { "value": { "content": "$1" } }
+  },
+  "errorInvalidStyleFragment": { "message": "无效的样式片段" },
+  "errorInvalidUserStyleField": {
+    "message": "无效的 UserStyle 字段：$value$",
+    "placeholders": { "value": { "content": "$1" } }
+  },
+  "errorAdvancedEndMarker": {
+    "message": "高级选项 $value$ 的内容包含结束标记 EOT;",
+    "placeholders": { "value": { "content": "$1" } }
+  }
 }

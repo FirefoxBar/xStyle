@@ -51,7 +51,7 @@ function roundTrip(style: BasicStyle) {
   return { form, first };
 }
 
-test('进阶选项数组与对象可无损往返，并保留 numeric/choice', () => {
+test('高级选项在数组与对象之间无损往返，并保留 numeric/choice', () => {
   const style = makeStyle();
   const { form, first } = roundTrip(style);
   assert.deepEqual(first.patch.advanced.item, style.advanced.item);

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import './i18n';
 import { EditorState, Transaction } from '@uiw/react-codemirror';
 import {
   discover,
@@ -7,7 +8,7 @@ import {
   outgoing,
 } from '../src/pages/options/editor/ghost';
 
-test('GhostText 只接受本機協定 1 與有效連接埠', async t => {
+test('GhostText 只接受本机协议 1 与有效端口', async t => {
   const signal = new AbortController().signal;
   const fetch = t.mock.method(
     globalThis,
@@ -18,7 +19,7 @@ test('GhostText 只接受本機協定 1 與有效連接埠', async t => {
       return Response.json({ ProtocolVersion: 1, WebSocketPort: 4100 });
     },
   );
-  await assert.rejects(discover(65536, signal), /連接埠/);
+  await assert.rejects(discover(65536, signal), /端口/);
   assert.equal(await discover(4001, signal), 'ws://localhost:4100/');
   fetch.mock.mockImplementation(async () =>
     Response.json({ ProtocolVersion: 2 }),
@@ -27,15 +28,15 @@ test('GhostText 只接受本機協定 1 與有效連接埠', async t => {
   fetch.mock.mockImplementation(async () =>
     Response.json({ ProtocolVersion: 1, WebSocketPort: '80@example.org' }),
   );
-  await assert.rejects(discover(4001, signal), /連接埠/);
+  await assert.rejects(discover(4001, signal), /端口/);
 });
 
-test('GhostText 同步草稿、UTF-16 多選區與單獨選取訊息，標記外部異動避免回送', () => {
+test('GhostText 同步草稿、UTF-16 多选区和单个选区消息，标记外部变更以避免回传', () => {
   const initial = EditorState.create({
     extensions: [EditorState.allowMultipleSelections.of(true)],
   });
   const state = initial.update(
-    incoming(initial, JSON.stringify({ text: '🎨紅色' })),
+    incoming(initial, JSON.stringify({ text: '🎨红色' })),
   ).state;
   const selections = [
     { start: 0, end: 2 },
@@ -47,12 +48,12 @@ test('GhostText 同步草稿、UTF-16 多選區與單獨選取訊息，標記外
     title: '草稿',
     syntax: 'css',
     url: 'xstyle',
-    text: '🎨紅色',
+    text: '🎨红色',
     selections,
   });
   assert.throws(
     () => incoming(state, '{"selections":[{"start":-1,"end":2}]}'),
-    /選取範圍/,
+    /选区/,
   );
   assert.throws(() => incoming(state, '{"text":42}'), /格式/);
 });

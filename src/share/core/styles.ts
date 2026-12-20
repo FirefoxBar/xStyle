@@ -42,7 +42,7 @@ export function matchImports(batch: BasicStyle[], styles: SavedStyle[]) {
     if (group) group.push(style);
     else groups.set(key, [style]);
   }
-  // 先保留完全相符的項目，避免同來源中較早的改版樣式搶用其 ID。
+  // 先保留完全匹配的项，避免同一来源中较早的改版样式抢占其 ID。
   const matches = batch.map(style => {
     const group = groups.get(identity(style));
     if (!group) return undefined;
@@ -92,7 +92,7 @@ export function sectionAppliesToUrl(section: StyleSection, url: string) {
       regexps.some(matches)
     );
   } catch {
-    // 舊資料含無效的排除條件時，不可擴大適用範圍。
+    // 旧数据包含无效的排除条件时，不可扩大适用范围。
     return false;
   }
 }

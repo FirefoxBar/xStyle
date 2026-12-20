@@ -1,5 +1,6 @@
 import { md5 } from '@noble/hashes/legacy.js';
 import { bytesToHex, utf8ToBytes } from '@noble/hashes/utils.js';
+import { t } from './i18n';
 import type { BasicStyle } from './types';
 
 export const headerPattern =
@@ -40,7 +41,7 @@ export function shareStyle({
   code,
 }: BasicStyle) {
   if (!isUserCss(code)) code = code.replace(headerPattern, '');
-  // 沿用舊版的更新識別值，不用作簽章或完整性驗證。
+  // 沿用旧版的更新标识值，不用于签名或完整性验证。
   originalMd5 ||= bytesToHex(md5(utf8ToBytes(code)));
   url ||= `https://ext.firefoxcn.net/xstyle/md5namespace/${originalMd5}`;
   return {
@@ -66,7 +67,7 @@ export function userStyle(
     const value = style[key];
     if (!value) continue;
     if (/[\r\n]|\*\//.test(value))
-      throw new Error(`無效的 UserStyle 欄位：${tag}`);
+      throw new Error(t('errorInvalidUserStyleField', [tag]));
     lines.push(`@${tag} ${value}`);
   }
   const previous = headerPattern.exec(original)?.[1] ?? '';
@@ -89,10 +90,10 @@ export function userStyle(
       );
       continue;
     }
-    lines.push(prefix + '{');
+    lines.push(`${prefix}{`);
     for (const [name, option] of Object.entries(field.option)) {
       if (option.value.includes('EOT;'))
-        throw new Error(`進階選項 ${key} 的內容包含結束標記 EOT;`);
+        throw new Error(t('errorAdvancedEndMarker', [key]));
       const value =
         field.type === 'image'
           ? quote(option.value)

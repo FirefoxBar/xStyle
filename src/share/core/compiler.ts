@@ -2,6 +2,7 @@ import createLess from 'less/lib/less/index.js';
 import postcss from 'postcss';
 import { compileString } from 'sass';
 import { createParser } from 'usercss-meta';
+import { t } from './i18n';
 import { sectionWithDefaults, sourceFromSections } from './styles';
 import {
   type AdvancedItem,
@@ -37,19 +38,19 @@ function parseSections(css: string) {
           rest,
         );
       const key = keys.find(k => properties[k] === match?.[1]);
-      if (!match || !key) throw new Error(`無效的樣式範圍：${rest}`);
+      if (!match || !key) throw new Error(t('errorInvalidScope', [rest]));
       const value = (match[2] ?? match[3] ?? match[4]!).replace(
         /\\(["'\\])/g,
         '$1',
       );
-      if (!value) throw new Error(`缺少樣式範圍：${match[1]}`);
+      if (!value) throw new Error(t('errorMissingScope', [match[1] ?? '']));
       if (key === 'regexps' || key === 'exclude') new RegExp(value);
       section[key].push(value);
       rest = rest.slice(match[0].length).trim();
     } while (rest);
     if (section.code.trim()) sections.push(section);
   }
-  if (!sections.length) throw new Error('沒有可套用的樣式');
+  if (!sections.length) throw new Error(t('errorNoApplicableStyle'));
   return sections;
 }
 
@@ -69,7 +70,7 @@ function header(code: string) {
         meta[fields[key as keyof typeof fields]] = value;
       if (key === 'type' || key === 'preprocessor') {
         if (!['css', 'less', 'sass', 'scss', 'default', 'uso'].includes(value))
-          throw new Error(`不支援的格式：${value}`);
+          throw new Error(t('errorUnsupportedFormat', [value]));
         processor = value;
         meta.type =
           value === 'less'
@@ -83,7 +84,7 @@ function header(code: string) {
           `/* ==UserStyle==\n@${entry}\n==/UserStyle== */`,
         );
         const field = Object.values(metadata.vars ?? {})[0];
-        if (!field) throw new Error(`無效的 UserCSS 變數：${value}`);
+        if (!field) throw new Error(t('errorInvalidUserCSSVar', [value]));
         const { name, label: title, type, min, max, step, units } = field;
         const initial = String(field.default);
         variables.add(name);
@@ -118,12 +119,12 @@ function header(code: string) {
           };
         else if (type === 'color' || type === 'text')
           items[name] = { type, title, default: initial };
-        else throw new Error(`不支援的 UserCSS 變數：${type}`);
+        else throw new Error(t('errorUnsupportedUserCSSVar', [type]));
         continue;
       }
       if (key !== 'advanced') continue;
       const parts = /^(\w+)\s+([\w-]+)\s+"([^"]*)"\s+([\s\S]+)$/.exec(value);
-      if (!parts) throw new Error(`無效的進階選項：${value}`);
+      if (!parts) throw new Error(t('errorInvalidAdvanced', [value]));
       const [, type, name, label, raw] = parts as unknown as [
         string,
         string,
@@ -151,9 +152,9 @@ function header(code: string) {
           };
         }
         if (!Object.keys(option).length)
-          throw new Error(`缺少進階選項：${name}`);
+          throw new Error(t('errorMissingAdvanced', [name]));
         items[name] = { type, title, option };
-      } else throw new Error(`不支援的進階選項：${type}`);
+      } else throw new Error(t('errorUnsupportedAdvanced', [type]));
     }
   }
   return {
@@ -188,7 +189,7 @@ export async function compile(
           (min != null && number < min) ||
           (max != null && number > max)
         )
-          throw new Error(`數值超出範圍：${key}`);
+          throw new Error(t('errorNumericRange', [key]));
         values.set(key, `${number}${units ?? ''}`);
       } else values.set(key, saved[key]);
     } else {
@@ -197,7 +198,7 @@ export async function compile(
         (Object.hasOwn(field.option, preferred) || field.type === 'image')
           ? preferred
           : (field.choice ?? Object.keys(field.option)[0]);
-      if (!selected) throw new Error(`缺少進階選項：${key}`);
+      if (!selected) throw new Error(t('errorMissingAdvanced', [key]));
       saved[key] = selected;
       values.set(
         key,
@@ -209,7 +210,7 @@ export async function compile(
   }
   const expand = (text: string, path: string[]): string =>
     text.replace(/\/\*\[\[([\w-]+)\]\]\*\//g, (token, key) => {
-      if (path.includes(key)) throw new Error(`進階選項循環引用：${key}`);
+      if (path.includes(key)) throw new Error(t('errorAdvancedCycle', [key]));
       return values.has(key) ? expand(values.get(key)!, [...path, key]) : token;
     });
   let css = expand(body, []);
@@ -221,10 +222,10 @@ export async function compile(
   ).join('\n');
   if (type !== 'css' && declarations) css = `${declarations}\n${css}`;
   if (type !== 'css' && /@(?:import|plugin|use|forward)\b|`/i.test(css))
-    throw new Error('不支援外部匯入或腳本');
+    throw new Error(t('errorUnsupportedExternalImport'));
   if (type === 'less') {
     const less = createLess();
-    // 核心需要載入器建構式，但不提供任何外部檔案或外掛載入方法。
+    // 核心需要加载器的构造函数，但不提供任何外部文件或插件加载方法。
     Object.assign(less, { PluginLoader: class {} });
     css = (await less.render(css, { javascriptEnabled: false })).css;
   }
@@ -252,7 +253,7 @@ export async function parseStyleJSON(
   saved?: Record<string, string>,
 ) {
   if (!input || typeof input !== 'object' || Array.isArray(input))
-    throw new Error('無效的樣式 JSON');
+    throw new Error(t('errorInvalidStyleJson'));
   const data = { ...input } as Partial<BasicStyle> & {
     id?: number;
     sourceCode?: string;
@@ -262,7 +263,7 @@ export async function parseStyleJSON(
     inclusions?: string[];
   };
   if (data.exclusions?.length || data.inclusions?.length)
-    throw new Error(`請先轉換 Stylus 網站限制：${data.name}`);
+    throw new Error(t('errorStylusRestriction', [String(data.name ?? '')]));
   if (data.sourceCode) {
     data.code = data.sourceCode;
     saved ??= Object.fromEntries(
@@ -277,10 +278,10 @@ export async function parseStyleJSON(
   delete data.customName;
   delete data.id;
   if (data.type && !['css', 'less', 'sass'].includes(data.type))
-    throw new Error(`不支援的格式：${data.type}`);
+    throw new Error(t('errorUnsupportedFormat', [data.type]));
   for (const key of [...Object.values(fields), 'code'] as const) {
     if (data[key] != null && typeof data[key] !== 'string')
-      throw new Error(`無效的欄位：${key}`);
+      throw new Error(t('errorInvalidField', [key]));
   }
   const source = data.advanced?.css?.length ? data.advanced.css : data.sections;
   if (
@@ -300,7 +301,7 @@ export async function parseStyleJSON(
           ),
       ))
   ) {
-    throw new Error('無效的樣式片段');
+    throw new Error(t('errorInvalidStyleFragment'));
   }
   const advanced = {
     item: data.advanced?.item ?? {},
@@ -311,7 +312,7 @@ export async function parseStyleJSON(
     advanced,
     enabled: data.enabled === undefined || !!data.enabled,
   });
-  if (!result.name?.trim()) throw new Error('缺少樣式名稱');
+  if (!result.name?.trim()) throw new Error(t('errorMissingStyleName'));
   if (typeof data.lastModified === 'number')
     result.lastModified = data.lastModified;
   return result;

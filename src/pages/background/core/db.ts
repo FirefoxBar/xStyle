@@ -1,3 +1,4 @@
+import { t } from '../../../share/core/i18n';
 import { archive } from '../../../share/core/recovery';
 import { readStyle } from '../../../share/core/styles';
 import type { SavedStyle } from '../../../share/core/types';
@@ -15,8 +16,7 @@ function open() {
     };
     request.onsuccess = () => resolve(request.result);
     request.onerror = () => reject(request.error);
-    request.onblocked = () =>
-      reject(new Error('xStyle：請先關閉其他占用舊版資料庫的頁面'));
+    request.onblocked = () => reject(new Error(t('errorDbClosePages')));
   });
 }
 
@@ -27,9 +27,9 @@ export async function replaceStyles(
   const previous = select(await stylesTransaction());
   await archive(previous.filter((style): style is SavedStyle => !!style));
   await stylesTransaction((store, styles) => {
-    // 備份與正式資料分屬兩個資料庫；備份期間若內容改變，不可覆寫未備份的版本。
+    // 备份与正式数据分属两个数据库；备份期间若内容发生变化，不可覆盖尚未备份的版本。
     if (JSON.stringify(select(styles)) !== JSON.stringify(previous))
-      throw new Error('樣式已變更，請重新整理後再試');
+      throw new Error(t('errorStylesChanged'));
     change(store, previous);
   });
 }
@@ -58,6 +58,6 @@ export async function stylesTransaction(
     };
     transaction.oncomplete = () => resolve(styles);
     transaction.onabort = () =>
-      reject(transaction.error ?? new Error('xStyle：資料庫交易中斷'));
+      reject(transaction.error ?? new Error(t('errorDbTransactionAborted')));
   });
 }

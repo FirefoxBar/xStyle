@@ -234,5 +234,133 @@
   "editorTools": { "message": "Editor-Werkzeuge" },
   "noData": { "message": "Keine Daten" },
   "viewCode": { "message": "Code anzeigen" },
-  "addScope": { "message": "Passende URL hinzufügen" }
+  "addScope": { "message": "Passende URL hinzufügen" },
+  "errorBackgroundNoResponse": {
+    "message": "xStyle: Hintergrund hat nicht geantwortet"
+  },
+  "errorDbClosePages": {
+    "message": "xStyle: Schließen Sie zuerst andere Seiten, die die alte Datenbank verwenden"
+  },
+  "errorStylesChanged": {
+    "message": "Der Stil wurde geändert. Bitte Seite aktualisieren und erneut versuchen"
+  },
+  "errorDbTransactionAborted": {
+    "message": "xStyle: Datenbanktransaktion wurde abgebrochen"
+  },
+  "errorRecoveryWriteFailed": {
+    "message": "Sicherungsdaten konnten nicht geschrieben werden"
+  },
+  "errorStyleNotFoundToSave": {
+    "message": "Zu speichernder Stil wurde nicht gefunden"
+  },
+  "errorRevisionNotFound": {
+    "message": "Wiederherzustellende Version wurde nicht gefunden"
+  },
+  "errorStyleAlreadyRestored": {
+    "message": "Stil wurde bereits wiederhergestellt"
+  },
+  "errorStyleNotFound": { "message": "Stil nicht gefunden" },
+  "errorUnsupportedOperation": { "message": "Nicht unterstützter Vorgang" },
+  "errorUnsupportedDownloadUrl": {
+    "message": "Nicht unterstützte Download-URL"
+  },
+  "errorUnsupportedInstallSite": {
+    "message": "Nicht unterstützte Installationswebsite"
+  },
+  "errorUnsupportedAdvanced": {
+    "message": "Nicht unterstützte erweiterte Option: $value$",
+    "placeholders": { "value": { "content": "$1" } }
+  },
+  "errorDownloadIsWebpage": {
+    "message": "Die heruntergeladene Datei ist eine Webseite und kann nicht installiert werden"
+  },
+  "errorMissingStyleName": { "message": "Stilname fehlt" },
+  "errorMissingSitePermission": {
+    "message": "Standortberechtigung fehlt: $value$",
+    "placeholders": { "value": { "content": "$1" } }
+  },
+  "errorStyleChangedDuringUpdate": {
+    "message": "Stil wurde während des Updates geändert: $value$",
+    "placeholders": { "value": { "content": "$1" } }
+  },
+  "errorSenderMismatch": { "message": "Absender stimmt nicht überein" },
+  "errorInstallSourceMismatch": {
+    "message": "Installationsquelle stimmt nicht überein"
+  },
+  "errorInvalidFreestylerPage": { "message": "Ungültige Freestyler-Stilseite" },
+  "errorFreestylerOptionsFailed": {
+    "message": "Freestyler-Stiloptionen konnten nicht abgerufen werden"
+  },
+  "errorExtensionOnly": { "message": "Nur für Erweiterungsseiten" },
+  "errorGhostInvalidPort": {
+    "message": "GhostText: Port muss zwischen 1 und 65535 liegen"
+  },
+  "errorGhostMessageFormat": {
+    "message": "GhostText: Ungültiges Nachrichtenformat"
+  },
+  "errorGhostSelection": { "message": "GhostText: Ungültige Auswahl" },
+  "errorLoopbackPermission": {
+    "message": "Lokale Verbindungen in den Browsereinstellungen erlauben"
+  },
+  "errorWebSocketTimeout": {
+    "message": "Zeitüberschreitung der WebSocket-Verbindung"
+  },
+  "errorInvalidScope": {
+    "message": "Ungültiger Stilbereich: $value$",
+    "placeholders": { "value": { "content": "$1" } }
+  },
+  "errorMissingScope": {
+    "message": "Fehlender Stilbereich: $value$",
+    "placeholders": { "value": { "content": "$1" } }
+  },
+  "errorNoApplicableStyle": { "message": "Kein anwendbarer Stil" },
+  "errorUnsupportedFormat": {
+    "message": "Nicht unterstütztes Format: $value$",
+    "placeholders": { "value": { "content": "$1" } }
+  },
+  "errorInvalidUserCSSVar": {
+    "message": "Ungültige UserCSS-Variable: $value$",
+    "placeholders": { "value": { "content": "$1" } }
+  },
+  "errorUnsupportedUserCSSVar": {
+    "message": "Nicht unterstützte UserCSS-Variable: $value$",
+    "placeholders": { "value": { "content": "$1" } }
+  },
+  "errorInvalidAdvanced": {
+    "message": "Ungültige erweiterte Option: $value$",
+    "placeholders": { "value": { "content": "$1" } }
+  },
+  "errorMissingAdvanced": {
+    "message": "Fehlende erweiterte Option: $value$",
+    "placeholders": { "value": { "content": "$1" } }
+  },
+  "errorNumericRange": {
+    "message": "Wert außerhalb des zulässigen Bereichs: $value$",
+    "placeholders": { "value": { "content": "$1" } }
+  },
+  "errorAdvancedCycle": {
+    "message": "Zirkelverweis in erweiterter Option: $value$",
+    "placeholders": { "value": { "content": "$1" } }
+  },
+  "errorUnsupportedExternalImport": {
+    "message": "Externe Importe oder Skripte werden nicht unterstützt"
+  },
+  "errorInvalidStyleJson": { "message": "Ungültiges Stil-JSON" },
+  "errorStylusRestriction": {
+    "message": "Zuerst die Stylus-Websitebeschränkung umwandeln: $value$",
+    "placeholders": { "value": { "content": "$1" } }
+  },
+  "errorInvalidField": {
+    "message": "Ungültiges Feld: $value$",
+    "placeholders": { "value": { "content": "$1" } }
+  },
+  "errorInvalidStyleFragment": { "message": "Ungültiges Stilfragment" },
+  "errorInvalidUserStyleField": {
+    "message": "Ungültiges UserStyle-Feld: $value$",
+    "placeholders": { "value": { "content": "$1" } }
+  },
+  "errorAdvancedEndMarker": {
+    "message": "Erweiterte Option $value$ enthält einen EOT;-Endmarker",
+    "placeholders": { "value": { "content": "$1" } }
+  }
 }

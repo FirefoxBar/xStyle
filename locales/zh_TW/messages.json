@@ -208,5 +208,99 @@
   "editorTools": { "message": "編輯器工具" },
   "noData": { "message": "沒有資料" },
   "viewCode": { "message": "檢視程式碼" },
-  "addScope": { "message": "新增符合網址" }
+  "addScope": { "message": "新增符合網址" },
+  "errorBackgroundNoResponse": { "message": "xStyle：後台未回應" },
+  "errorDbClosePages": {
+    "message": "xStyle：請先關閉其他正在使用舊版資料庫的頁面"
+  },
+  "errorStylesChanged": { "message": "樣式已變更，請重新整理頁面後重試" },
+  "errorDbTransactionAborted": { "message": "xStyle：資料庫交易已中斷" },
+  "errorRecoveryWriteFailed": { "message": "還原資料寫入失敗" },
+  "errorStyleNotFoundToSave": { "message": "找不到要儲存的樣式" },
+  "errorRevisionNotFound": { "message": "找不到要還原的版本" },
+  "errorStyleAlreadyRestored": { "message": "樣式已還原" },
+  "errorStyleNotFound": { "message": "找不到樣式" },
+  "errorUnsupportedOperation": { "message": "不支援的操作" },
+  "errorUnsupportedDownloadUrl": { "message": "不支援的下載網址" },
+  "errorUnsupportedInstallSite": { "message": "不支援的安裝網站" },
+  "errorUnsupportedAdvanced": {
+    "message": "不支援的進階選項：$value$",
+    "placeholders": { "value": { "content": "$1" } }
+  },
+  "errorDownloadIsWebpage": { "message": "下載結果為網頁，無法安裝" },
+  "errorMissingStyleName": { "message": "缺少樣式名稱" },
+  "errorMissingSitePermission": {
+    "message": "缺少網站權限：$value$",
+    "placeholders": { "value": { "content": "$1" } }
+  },
+  "errorStyleChangedDuringUpdate": {
+    "message": "更新期間樣式已變更：$value$",
+    "placeholders": { "value": { "content": "$1" } }
+  },
+  "errorSenderMismatch": { "message": "來源不符" },
+  "errorInstallSourceMismatch": { "message": "安裝來源不符" },
+  "errorInvalidFreestylerPage": { "message": "無效的 Freestyler 樣式頁面" },
+  "errorFreestylerOptionsFailed": { "message": "無法取得 Freestyler 樣式選項" },
+  "errorExtensionOnly": { "message": "僅限擴充套件頁面" },
+  "errorGhostInvalidPort": { "message": "GhostText：連接埠必須為 1 至 65535" },
+  "errorGhostMessageFormat": { "message": "GhostText：訊息格式錯誤" },
+  "errorGhostSelection": { "message": "GhostText：選取範圍錯誤" },
+  "errorLoopbackPermission": { "message": "請在瀏覽器設定中允許本機連線" },
+  "errorWebSocketTimeout": { "message": "WebSocket 連線逾時" },
+  "errorInvalidScope": {
+    "message": "無效的樣式範圍：$value$",
+    "placeholders": { "value": { "content": "$1" } }
+  },
+  "errorMissingScope": {
+    "message": "缺少樣式範圍：$value$",
+    "placeholders": { "value": { "content": "$1" } }
+  },
+  "errorNoApplicableStyle": { "message": "沒有可套用的樣式" },
+  "errorUnsupportedFormat": {
+    "message": "不支援的格式：$value$",
+    "placeholders": { "value": { "content": "$1" } }
+  },
+  "errorInvalidUserCSSVar": {
+    "message": "無效的 UserCSS 變數：$value$",
+    "placeholders": { "value": { "content": "$1" } }
+  },
+  "errorUnsupportedUserCSSVar": {
+    "message": "不支援的 UserCSS 變數：$value$",
+    "placeholders": { "value": { "content": "$1" } }
+  },
+  "errorInvalidAdvanced": {
+    "message": "無效的進階選項：$value$",
+    "placeholders": { "value": { "content": "$1" } }
+  },
+  "errorMissingAdvanced": {
+    "message": "缺少進階選項：$value$",
+    "placeholders": { "value": { "content": "$1" } }
+  },
+  "errorNumericRange": {
+    "message": "數值超出範圍：$value$",
+    "placeholders": { "value": { "content": "$1" } }
+  },
+  "errorAdvancedCycle": {
+    "message": "進階選項循環引用：$value$",
+    "placeholders": { "value": { "content": "$1" } }
+  },
+  "errorUnsupportedExternalImport": { "message": "不支援外部匯入或腳本" },
+  "errorInvalidStyleJson": { "message": "無效的樣式 JSON" },
+  "errorStylusRestriction": {
+    "message": "請先轉換 Stylus 網站限制：$value$",
+    "placeholders": { "value": { "content": "$1" } }
+  },
+  "errorInvalidField": {
+    "message": "無效的欄位：$value$",
+    "placeholders": { "value": { "content": "$1" } }
+  },
+  "errorInvalidStyleFragment": { "message": "無效的樣式片段" },
+  "errorInvalidUserStyleField": {
+    "message": "無效的 UserStyle 欄位：$value$",
+    "placeholders": { "value": { "content": "$1" } }
+  },
+  "errorAdvancedEndMarker": {
+    "message": "進階選項 $value$ 的內容包含結束標記 EOT;",
+    "placeholders": { "value": { "content": "$1" } }
+  }
 }

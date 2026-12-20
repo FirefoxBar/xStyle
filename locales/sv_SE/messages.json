@@ -228,5 +228,129 @@
   "editorTools": { "message": "Redigerarverktyg" },
   "noData": { "message": "Ingen data" },
   "viewCode": { "message": "Visa kod" },
-  "addScope": { "message": "Lägg till matchande URL" }
+  "addScope": { "message": "Lägg till matchande URL" },
+  "errorBackgroundNoResponse": { "message": "xStyle: bakgrunden svarade inte" },
+  "errorDbClosePages": {
+    "message": "xStyle: stäng först andra sidor som använder den gamla databasen"
+  },
+  "errorStylesChanged": {
+    "message": "Stilen har ändrats. Uppdatera sidan och försök igen"
+  },
+  "errorDbTransactionAborted": {
+    "message": "xStyle: databastransaktionen avbröts"
+  },
+  "errorRecoveryWriteFailed": {
+    "message": "Det gick inte att skriva säkerhetskopians data"
+  },
+  "errorStyleNotFoundToSave": {
+    "message": "Stilen som ska sparas hittades inte"
+  },
+  "errorRevisionNotFound": {
+    "message": "Versionen som ska återställas hittades inte"
+  },
+  "errorStyleAlreadyRestored": { "message": "Stilen har redan återställts" },
+  "errorStyleNotFound": { "message": "Stilen hittades inte" },
+  "errorUnsupportedOperation": { "message": "Åtgärden stöds inte" },
+  "errorUnsupportedDownloadUrl": {
+    "message": "Nedladdningsadressen stöds inte"
+  },
+  "errorUnsupportedInstallSite": {
+    "message": "Installationswebbplatsen stöds inte"
+  },
+  "errorUnsupportedAdvanced": {
+    "message": "Det avancerade alternativet stöds inte: $value$",
+    "placeholders": { "value": { "content": "$1" } }
+  },
+  "errorDownloadIsWebpage": {
+    "message": "Det nedladdade innehållet är en webbsida och kan inte installeras"
+  },
+  "errorMissingStyleName": { "message": "Stilnamn saknas" },
+  "errorMissingSitePermission": {
+    "message": "Behörighet för webbplats saknas: $value$",
+    "placeholders": { "value": { "content": "$1" } }
+  },
+  "errorStyleChangedDuringUpdate": {
+    "message": "Stilen ändrades under uppdateringen: $value$",
+    "placeholders": { "value": { "content": "$1" } }
+  },
+  "errorSenderMismatch": { "message": "Avsändaren matchar inte" },
+  "errorInstallSourceMismatch": {
+    "message": "Installationskällan matchar inte"
+  },
+  "errorInvalidFreestylerPage": { "message": "Ogiltig Freestyler-stilsida" },
+  "errorFreestylerOptionsFailed": {
+    "message": "Det gick inte att hämta Freestyler-stilalternativ"
+  },
+  "errorExtensionOnly": { "message": "Endast tilläggssidor" },
+  "errorGhostInvalidPort": {
+    "message": "GhostText: porten måste vara mellan 1 och 65535"
+  },
+  "errorGhostMessageFormat": {
+    "message": "GhostText: ogiltigt meddelandeformat"
+  },
+  "errorGhostSelection": { "message": "GhostText: ogiltigt urval" },
+  "errorLoopbackPermission": {
+    "message": "Tillåt lokala anslutningar i webbläsarinställningarna"
+  },
+  "errorWebSocketTimeout": {
+    "message": "WebSocket-anslutningen tog för lång tid"
+  },
+  "errorInvalidScope": {
+    "message": "Ogiltigt stilomfång: $value$",
+    "placeholders": { "value": { "content": "$1" } }
+  },
+  "errorMissingScope": {
+    "message": "Stilomfång saknas: $value$",
+    "placeholders": { "value": { "content": "$1" } }
+  },
+  "errorNoApplicableStyle": { "message": "Ingen tillämplig stil" },
+  "errorUnsupportedFormat": {
+    "message": "Formatet stöds inte: $value$",
+    "placeholders": { "value": { "content": "$1" } }
+  },
+  "errorInvalidUserCSSVar": {
+    "message": "Ogiltig UserCSS-variabel: $value$",
+    "placeholders": { "value": { "content": "$1" } }
+  },
+  "errorUnsupportedUserCSSVar": {
+    "message": "UserCSS-variabeln stöds inte: $value$",
+    "placeholders": { "value": { "content": "$1" } }
+  },
+  "errorInvalidAdvanced": {
+    "message": "Ogiltigt avancerat alternativ: $value$",
+    "placeholders": { "value": { "content": "$1" } }
+  },
+  "errorMissingAdvanced": {
+    "message": "Avancerat alternativ saknas: $value$",
+    "placeholders": { "value": { "content": "$1" } }
+  },
+  "errorNumericRange": {
+    "message": "Värdet ligger utanför intervallet: $value$",
+    "placeholders": { "value": { "content": "$1" } }
+  },
+  "errorAdvancedCycle": {
+    "message": "Cirkulär referens i avancerat alternativ: $value$",
+    "placeholders": { "value": { "content": "$1" } }
+  },
+  "errorUnsupportedExternalImport": {
+    "message": "Externa importer eller skript stöds inte"
+  },
+  "errorInvalidStyleJson": { "message": "Ogiltig stil-JSON" },
+  "errorStylusRestriction": {
+    "message": "Konvertera först Stylus-webbplatsbegränsningarna: $value$",
+    "placeholders": { "value": { "content": "$1" } }
+  },
+  "errorInvalidField": {
+    "message": "Ogiltigt fält: $value$",
+    "placeholders": { "value": { "content": "$1" } }
+  },
+  "errorInvalidStyleFragment": { "message": "Ogiltigt stilfragment" },
+  "errorInvalidUserStyleField": {
+    "message": "Ogiltigt UserStyle-fält: $value$",
+    "placeholders": { "value": { "content": "$1" } }
+  },
+  "errorAdvancedEndMarker": {
+    "message": "Avancerat alternativ $value$ innehåller en EOT;-slutmarkör",
+    "placeholders": { "value": { "content": "$1" } }
+  }
 }

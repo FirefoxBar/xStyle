@@ -24,7 +24,7 @@ import { formatColor, parseColor } from '../src/share/core/color';
 import { selectorFor } from '../src/share/core/picker';
 import { defaults } from '../src/share/core/types';
 
-test('範圍工具只包住選取文字，元素規則附加至末端並定位在宣告內', () => {
+test('范围工具只包住选中文字，元素规则追加到末尾并定位在声明内', () => {
   const state = EditorState.create({
     doc: 'p{}a{}',
     selection: { anchor: 3, head: 6 },
@@ -47,7 +47,7 @@ test('範圍工具只包住選取文字，元素規則附加至末端並定位�
   );
 });
 
-test('元素選取器遇到重複節點，改以唯一上層及子節點位置定位', () => {
+test('元素选择器遇到重复节点，改用唯一父级及子节点位置定位', () => {
   const target = {
     localName: 'button',
     classList: [],
@@ -78,7 +78,7 @@ test('元素選取器遇到重複節點，改以唯一上層及子節點位置�
   }
 });
 
-test('變數補全、片段、短色碼與瀏覽器相容性警告', () => {
+test('变量补全、片段、短色码与浏览器兼容性警告', () => {
   assert.equal(expandHex('#f0a8'), '#ff00aa88');
   assert.equal(expandHex('#12345678'), '#12345678');
   const state = EditorState.create({
@@ -106,7 +106,7 @@ test('變數補全、片段、短色碼與瀏覽器相容性警告', () => {
   }
 });
 
-test('快捷鍵依平台及鍵盤配置分開，改鍵或重設都會檢查衝突', () => {
+test('快捷键按平台及键盘布局分开，改键或重置都会检查冲突', () => {
   const base = shortcuts(defaults, false);
   const row = (id: string, bindings = base) =>
     bindings.rows.find(item => item.id === id)!;
@@ -145,7 +145,7 @@ test('快捷鍵依平台及鍵盤配置分開，改鍵或重設都會檢查衝�
   assert.deepEqual(defaults['editor.shortcuts'], {});
 });
 
-test('錄製與執行使用相同按鍵名稱，保留一般輸入、剪貼簿與鍵盤導覽', () => {
+test('录制与执行使用相同按键名称，保留普通输入、剪贴板与键盘导航', () => {
   const event = {
     key: 's',
     code: 'KeyS',
@@ -179,7 +179,7 @@ test('錄製與執行使用相同按鍵名稱，保留一般輸入、剪貼簿�
   );
 });
 
-test('編輯器沿用舊主題，僅預設和未知值跟隨介面', () => {
+test('编辑器沿用旧主题，仅默认值和未知值跟随界面', () => {
   for (const dark of [true, false]) {
     assert.equal(
       editorTheme(defaults['editor.theme'], dark),
@@ -220,7 +220,7 @@ test('編輯器沿用舊主題，僅預設和未知值跟隨介面', () => {
     assert.ok(ids.has(id));
 });
 
-test('解析並保留 rgb/rgba 及 hex 色值寫法', () => {
+test('解析并保留 rgb/rgba 及 hex 色值写法', () => {
   assert.deepEqual(parseColor('#abc'), { hex: '#aabbcc', style: 'hex' });
   assert.deepEqual(parseColor('#aabbcc80'), {
     hex: '#aabbcc80',
@@ -246,15 +246,15 @@ test('解析並保留 rgb/rgba 及 hex 色值寫法', () => {
   assert.equal(formatColor('#aabbcc80', 'hex'), '#aabbcc80');
 });
 
-test('語法檢查略過合法的網址參數，仍回報區塊內錯誤的位置', () => {
+test('语法检查跳过合法的网址参数，仍报告代码块内错误位置', () => {
   const check = (doc: string) =>
-    issues(EditorState.create({ doc, extensions: [css()] }), '問題');
+    issues(EditorState.create({ doc, extensions: [css()] }), '问题');
   const start = '@-moz-document domain("example.com") {\n';
   assert.deepEqual(check(`${start}body{color:red}}`), []);
   assert.match(check(`${start}body{color:red`)[0]!.message, /2:/);
 });
 
-test('三種格式美化保留樣式範圍及進階選項', async () => {
+test('三种格式美化保留样式范围及高级选项', async () => {
   for (const type of ['css', 'less', 'sass'] as const) {
     const result = await beautify(
       '@-moz-document domain("example.com"){body{color:/*[[accent]]*/}}',

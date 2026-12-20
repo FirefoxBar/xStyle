@@ -1,4 +1,5 @@
 import { compile, parseStyleJSON } from '../../../share/core/compiler';
+import { t } from '../../../share/core/i18n';
 import { usoKey } from '../../../share/core/styles';
 import type { BasicStyle, SavedStyle } from '../../../share/core/types';
 import type { InstallSource } from '../../../share/pages/api';
@@ -6,7 +7,7 @@ import type { InstallSource } from '../../../share/pages/api';
 export function remoteUrl(value: string, base?: string) {
   const url = new URL(value, base);
   if (!/^https?:$/.test(url.protocol) || url.username || url.password)
-    throw new Error('不支援的下載網址');
+    throw new Error(t('errorUnsupportedDownloadUrl'));
   return url;
 }
 
@@ -24,7 +25,7 @@ export function installPage(source: InstallSource, page: string) {
       hostname,
     )
   )
-    throw new Error('不支援的安裝網站');
+    throw new Error(t('errorUnsupportedInstallSite'));
   const code = remoteUrl(source.code, page).href;
   const params = new URLSearchParams({
     action: 'install',
@@ -67,7 +68,7 @@ function usoItems(settings: UsoSetting[]) {
         ]),
       );
       item[key] = { type, title, option };
-    } else throw new Error(`不支援的進階選項：${type}`);
+    } else throw new Error(t('errorUnsupportedAdvanced', [type]));
   }
   return item;
 }
@@ -86,7 +87,7 @@ export async function download(
   const text = await load(
     usoId ? `https://userstyles.org/api/v1/styles/${usoId}` : updateUrl,
   );
-  if (/^\s*</.test(text)) throw new Error('下載結果為網頁，無法安裝');
+  if (/^\s*</.test(text)) throw new Error(t('errorDownloadIsWebpage'));
   const saved = old?.advanced.saved;
   let style: BasicStyle;
   if (/^\s*\{/.test(text)) {
@@ -121,7 +122,7 @@ export async function download(
     source.name ||
     new URL(updateUrl).pathname.split('/').pop() ||
     '';
-  if (!style.name.trim()) throw new Error('缺少樣式名稱');
+  if (!style.name.trim()) throw new Error(t('errorMissingStyleName'));
   if (
     old &&
     old.code === style.code &&

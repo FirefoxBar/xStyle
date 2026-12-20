@@ -238,5 +238,129 @@
   "editorTools": { "message": "Outils d’éditeur" },
   "noData": { "message": "Aucune donnée" },
   "viewCode": { "message": "Afficher le code" },
-  "addScope": { "message": "Ajouter une URL correspondante" }
+  "addScope": { "message": "Ajouter une URL correspondante" },
+  "errorBackgroundNoResponse": {
+    "message": "xStyle : l'arrière-plan n'a pas répondu"
+  },
+  "errorDbClosePages": {
+    "message": "xStyle : fermez d'abord les autres pages utilisant l'ancienne base de données"
+  },
+  "errorStylesChanged": {
+    "message": "Le style a été modifié. Actualisez la page et réessayez"
+  },
+  "errorDbTransactionAborted": {
+    "message": "xStyle : la transaction de base de données a été interrompue"
+  },
+  "errorRecoveryWriteFailed": {
+    "message": "Échec de l'écriture des données de sauvegarde"
+  },
+  "errorStyleNotFoundToSave": { "message": "Style à enregistrer introuvable" },
+  "errorRevisionNotFound": { "message": "Version à restaurer introuvable" },
+  "errorStyleAlreadyRestored": { "message": "Le style a déjà été restauré" },
+  "errorStyleNotFound": { "message": "Style introuvable" },
+  "errorUnsupportedOperation": { "message": "Opération non prise en charge" },
+  "errorUnsupportedDownloadUrl": {
+    "message": "URL de téléchargement non prise en charge"
+  },
+  "errorUnsupportedInstallSite": {
+    "message": "Site d'installation non pris en charge"
+  },
+  "errorUnsupportedAdvanced": {
+    "message": "Option avancée non prise en charge : $value$",
+    "placeholders": { "value": { "content": "$1" } }
+  },
+  "errorDownloadIsWebpage": {
+    "message": "Le contenu téléchargé est une page web et ne peut pas être installé"
+  },
+  "errorMissingStyleName": { "message": "Nom du style manquant" },
+  "errorMissingSitePermission": {
+    "message": "Autorisation de site manquante : $value$",
+    "placeholders": { "value": { "content": "$1" } }
+  },
+  "errorStyleChangedDuringUpdate": {
+    "message": "Le style a été modifié pendant la mise à jour : $value$",
+    "placeholders": { "value": { "content": "$1" } }
+  },
+  "errorSenderMismatch": { "message": "L'expéditeur ne correspond pas" },
+  "errorInstallSourceMismatch": {
+    "message": "La source d'installation ne correspond pas"
+  },
+  "errorInvalidFreestylerPage": {
+    "message": "Page de style Freestyler invalide"
+  },
+  "errorFreestylerOptionsFailed": {
+    "message": "Impossible d'obtenir les options de style Freestyler"
+  },
+  "errorExtensionOnly": { "message": "Pages d'extension uniquement" },
+  "errorGhostInvalidPort": {
+    "message": "GhostText : le port doit être compris entre 1 et 65535"
+  },
+  "errorGhostMessageFormat": {
+    "message": "GhostText : format de message invalide"
+  },
+  "errorGhostSelection": { "message": "GhostText : sélection invalide" },
+  "errorLoopbackPermission": {
+    "message": "Autorisez les connexions locales dans les paramètres du navigateur"
+  },
+  "errorWebSocketTimeout": {
+    "message": "Délai de connexion WebSocket dépassé"
+  },
+  "errorInvalidScope": {
+    "message": "Portée de style invalide : $value$",
+    "placeholders": { "value": { "content": "$1" } }
+  },
+  "errorMissingScope": {
+    "message": "Portée de style manquante : $value$",
+    "placeholders": { "value": { "content": "$1" } }
+  },
+  "errorNoApplicableStyle": { "message": "Aucun style applicable" },
+  "errorUnsupportedFormat": {
+    "message": "Format non pris en charge : $value$",
+    "placeholders": { "value": { "content": "$1" } }
+  },
+  "errorInvalidUserCSSVar": {
+    "message": "Variable UserCSS invalide : $value$",
+    "placeholders": { "value": { "content": "$1" } }
+  },
+  "errorUnsupportedUserCSSVar": {
+    "message": "Variable UserCSS non prise en charge : $value$",
+    "placeholders": { "value": { "content": "$1" } }
+  },
+  "errorInvalidAdvanced": {
+    "message": "Option avancée invalide : $value$",
+    "placeholders": { "value": { "content": "$1" } }
+  },
+  "errorMissingAdvanced": {
+    "message": "Option avancée manquante : $value$",
+    "placeholders": { "value": { "content": "$1" } }
+  },
+  "errorNumericRange": {
+    "message": "Valeur hors plage : $value$",
+    "placeholders": { "value": { "content": "$1" } }
+  },
+  "errorAdvancedCycle": {
+    "message": "Référence circulaire dans l'option avancée : $value$",
+    "placeholders": { "value": { "content": "$1" } }
+  },
+  "errorUnsupportedExternalImport": {
+    "message": "Les importations ou scripts externes ne sont pas pris en charge"
+  },
+  "errorInvalidStyleJson": { "message": "JSON de style invalide" },
+  "errorStylusRestriction": {
+    "message": "Convertissez d'abord les restrictions de site Stylus : $value$",
+    "placeholders": { "value": { "content": "$1" } }
+  },
+  "errorInvalidField": {
+    "message": "Champ invalide : $value$",
+    "placeholders": { "value": { "content": "$1" } }
+  },
+  "errorInvalidStyleFragment": { "message": "Fragment de style invalide" },
+  "errorInvalidUserStyleField": {
+    "message": "Champ UserStyle invalide : $value$",
+    "placeholders": { "value": { "content": "$1" } }
+  },
+  "errorAdvancedEndMarker": {
+    "message": "L'option avancée $value$ contient un marqueur de fin EOT;",
+    "placeholders": { "value": { "content": "$1" } }
+  }
 }

@@ -1,4 +1,5 @@
 import browser from 'webextension-polyfill';
+import { t } from '../../../share/core/i18n';
 import { preferences } from '../../../share/core/prefs';
 import type { Comparison } from '../../../share/pages/api';
 import { replaceStyles, stylesTransaction } from './db';
@@ -8,7 +9,7 @@ export async function load(value: string) {
   const url = remoteUrl(value);
   const origins = [`${url.protocol}//${url.hostname}/*`];
   if (!(await browser.permissions.contains({ origins })))
-    throw new Error(`缺少網站權限：${url.origin}`);
+    throw new Error(t('errorMissingSitePermission', [url.origin]));
   const response = await fetch(url, {
     credentials: 'omit',
     redirect: 'error',
@@ -45,7 +46,7 @@ export async function update(
         current.code !== old.code ||
         current.updateUrl !== old.updateUrl
       )
-        throw new Error(`更新期間樣式已變更：${old.name}`);
+        throw new Error(t('errorStyleChangedDuringUpdate', [old.name]));
       if (automatic && !current.autoUpdate) return;
       store.put({
         ...current,
@@ -100,7 +101,7 @@ export async function runUpdates(name: string, changed: () => void) {
     while (ids.length && (await preferences())['auto-update']) {
       await check(ids[0]!, true)
         .then(result => result && update(result, changed, true))
-        .catch(error => console.warn(`xStyle：樣式 ${ids[0]} 更新失敗`, error));
+        .catch(error => console.warn(`xStyle：样式 ${ids[0]} 更新失败`, error));
       ids.shift();
       await browser.storage.local.set({ pendingUpdates: ids });
     }

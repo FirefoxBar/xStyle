@@ -1,4 +1,4 @@
-// 保留舊版 editor.theme 的識別字。配色取自 xStyle 隨附的 CodeMirror 5 主題，調整低對比文字。
+// 保留旧版 editor.theme 的标识符。配色取自 xStyle 附带的 CodeMirror 5 主题，并调整了低对比度文字。
 type Palette = [
   id: string,
   label: string,

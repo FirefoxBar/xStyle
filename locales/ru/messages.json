@@ -238,5 +238,131 @@
   "editorTools": { "message": "Инструменты редактора" },
   "noData": { "message": "Нет данных" },
   "viewCode": { "message": "Показать код" },
-  "addScope": { "message": "Добавить подходящий URL" }
+  "addScope": { "message": "Добавить подходящий URL" },
+  "errorBackgroundNoResponse": {
+    "message": "xStyle: фоновая служба не ответила"
+  },
+  "errorDbClosePages": {
+    "message": "xStyle: сначала закройте другие страницы, использующие старую базу данных"
+  },
+  "errorStylesChanged": {
+    "message": "Стиль изменился. Обновите страницу и повторите попытку"
+  },
+  "errorDbTransactionAborted": {
+    "message": "xStyle: транзакция базы данных прервана"
+  },
+  "errorRecoveryWriteFailed": {
+    "message": "Не удалось записать данные резервной копии"
+  },
+  "errorStyleNotFoundToSave": { "message": "Стиль для сохранения не найден" },
+  "errorRevisionNotFound": {
+    "message": "Версия для восстановления не найдена"
+  },
+  "errorStyleAlreadyRestored": { "message": "Стиль уже восстановлен" },
+  "errorStyleNotFound": { "message": "Стиль не найден" },
+  "errorUnsupportedOperation": { "message": "Неподдерживаемая операция" },
+  "errorUnsupportedDownloadUrl": { "message": "Неподдерживаемый URL загрузки" },
+  "errorUnsupportedInstallSite": {
+    "message": "Неподдерживаемый сайт установки"
+  },
+  "errorUnsupportedAdvanced": {
+    "message": "Неподдерживаемая дополнительная опция: $value$",
+    "placeholders": { "value": { "content": "$1" } }
+  },
+  "errorDownloadIsWebpage": {
+    "message": "Загруженное содержимое является веб-страницей и не может быть установлено"
+  },
+  "errorMissingStyleName": { "message": "Отсутствует название стиля" },
+  "errorMissingSitePermission": {
+    "message": "Нет разрешения для сайта: $value$",
+    "placeholders": { "value": { "content": "$1" } }
+  },
+  "errorStyleChangedDuringUpdate": {
+    "message": "Стиль был изменён во время обновления: $value$",
+    "placeholders": { "value": { "content": "$1" } }
+  },
+  "errorSenderMismatch": { "message": "Отправитель не совпадает" },
+  "errorInstallSourceMismatch": {
+    "message": "Источник установки не совпадает"
+  },
+  "errorInvalidFreestylerPage": {
+    "message": "Недопустимая страница стиля Freestyler"
+  },
+  "errorFreestylerOptionsFailed": {
+    "message": "Не удалось получить параметры стиля Freestyler"
+  },
+  "errorExtensionOnly": { "message": "Только страницы расширения" },
+  "errorGhostInvalidPort": {
+    "message": "GhostText: порт должен быть от 1 до 65535"
+  },
+  "errorGhostMessageFormat": {
+    "message": "GhostText: неверный формат сообщения"
+  },
+  "errorGhostSelection": {
+    "message": "GhostText: неверный выделенный диапазон"
+  },
+  "errorLoopbackPermission": {
+    "message": "Разрешите локальные подключения в настройках браузера"
+  },
+  "errorWebSocketTimeout": {
+    "message": "Время ожидания подключения WebSocket истекло"
+  },
+  "errorInvalidScope": {
+    "message": "Недопустимая область стиля: $value$",
+    "placeholders": { "value": { "content": "$1" } }
+  },
+  "errorMissingScope": {
+    "message": "Отсутствует область стиля: $value$",
+    "placeholders": { "value": { "content": "$1" } }
+  },
+  "errorNoApplicableStyle": { "message": "Нет подходящего стиля" },
+  "errorUnsupportedFormat": {
+    "message": "Неподдерживаемый формат: $value$",
+    "placeholders": { "value": { "content": "$1" } }
+  },
+  "errorInvalidUserCSSVar": {
+    "message": "Недопустимая переменная UserCSS: $value$",
+    "placeholders": { "value": { "content": "$1" } }
+  },
+  "errorUnsupportedUserCSSVar": {
+    "message": "Неподдерживаемая переменная UserCSS: $value$",
+    "placeholders": { "value": { "content": "$1" } }
+  },
+  "errorInvalidAdvanced": {
+    "message": "Недопустимая дополнительная опция: $value$",
+    "placeholders": { "value": { "content": "$1" } }
+  },
+  "errorMissingAdvanced": {
+    "message": "Отсутствует дополнительная опция: $value$",
+    "placeholders": { "value": { "content": "$1" } }
+  },
+  "errorNumericRange": {
+    "message": "Значение вне допустимого диапазона: $value$",
+    "placeholders": { "value": { "content": "$1" } }
+  },
+  "errorAdvancedCycle": {
+    "message": "Циклическая ссылка в дополнительной опции: $value$",
+    "placeholders": { "value": { "content": "$1" } }
+  },
+  "errorUnsupportedExternalImport": {
+    "message": "Внешний импорт и скрипты не поддерживаются"
+  },
+  "errorInvalidStyleJson": { "message": "Недопустимый JSON стиля" },
+  "errorStylusRestriction": {
+    "message": "Сначала преобразуйте ограничения сайта Stylus: $value$",
+    "placeholders": { "value": { "content": "$1" } }
+  },
+  "errorInvalidField": {
+    "message": "Недопустимое поле: $value$",
+    "placeholders": { "value": { "content": "$1" } }
+  },
+  "errorInvalidStyleFragment": { "message": "Недопустимый фрагмент стиля" },
+  "errorInvalidUserStyleField": {
+    "message": "Недопустимое поле UserStyle: $value$",
+    "placeholders": { "value": { "content": "$1" } }
+  },
+  "errorAdvancedEndMarker": {
+    "message": "Дополнительная опция $value$ содержит конечный маркер EOT;",
+    "placeholders": { "value": { "content": "$1" } }
+  }
 }

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import './i18n';
 import {
   download,
   installPage,
@@ -8,7 +9,7 @@ import {
 import { parseStyleJSON } from '../src/share/core/compiler';
 import { prepareInstall, usoKey } from '../src/share/core/styles';
 
-test('安裝頁限制來源，解析相對網址並拒絕非 HTTP 下載與內嵌帳密', () => {
+test('安装页限制来源，解析相对网址并拒绝非 HTTP 下载与内嵌账号密码', () => {
   assert.throws(() => installPage({ code: 'a' }, 'https://evilgithub.io/'));
   assert.throws(() => remoteUrl('file:///a'));
   assert.throws(() => remoteUrl('https://user:pass@site.example/'));
@@ -21,7 +22,7 @@ test('安裝頁限制來源，解析相對網址並拒絕非 HTTP 下載與內�
   assert.deepEqual(query.getAll('action'), ['install']);
 });
 
-test('下載更新保留名稱、設定和來源，未變動時略過，拒絕錯誤回應', async () => {
+test('下载更新保留名称、设置和来源，未变动时跳过，拒绝错误响应', async () => {
   const source = {
     code: 'https://example.org/test.css',
     md5Url: 'https://example.org/md5',
@@ -54,7 +55,7 @@ test('下載更新保留名稱、設定和來源，未變動時略過，拒絕�
   assert.equal(old.code, 'body{color:red}');
 });
 
-test('舊樣式更新允許尾端逗號，仍保留網域與排除條件並拒絕空項目', async () => {
+test('旧样式更新允许末尾逗号，仍保留域名与排除条件并拒绝空项', async () => {
   const source = { code: 'https://example.org/style.css' };
   const old = {
     ...(await download(source, async () => 'body{color:red}'))!,
@@ -77,17 +78,17 @@ test('舊樣式更新允許尾端逗號，仍保留網域與排除條件並拒�
     'domain("a.example"),,',
     'domain("a.example"), unknown("b")',
   ])
-    await assert.rejects(load(invalid), /樣式範圍/);
+    await assert.rejects(load(invalid), /样式范围/);
 });
 
-test('userstyles.org 的中文選項沿用舊版鍵名與已儲存的值', async () => {
+test('userstyles.org 的中文选项沿用旧版键名与已保存的值', async () => {
   const source = {
     code: 'https://userstyles.org/styles/1.css',
     md5Url: 'https://update.userstyles.org/1.md5',
   };
   const json = JSON.stringify({
     name: '中文',
-    css: 'p { color: /*[[u_E889B2]]*/; width: /*[[u_E5AFAC]]*/ }',
+    css: 'p { color: /*[[u_E889B2]]*/; width: /*[[u_E5AEBD]]*/ }',
     style_settings: [
       {
         install_key: '色',
@@ -96,9 +97,9 @@ test('userstyles.org 的中文選項沿用舊版鍵名與已儲存的值', async
         style_setting_options: [{ value: 'red' }],
       },
       {
-        install_key: '寬',
+        install_key: '宽',
         setting_type: 'text',
-        label: '寬',
+        label: '宽',
         style_setting_options: [{ value: '10px' }],
       },
     ],
@@ -118,7 +119,7 @@ test('userstyles.org 的中文選項沿用舊版鍵名與已儲存的值', async
   const old = {
     ...first,
     id: 2,
-    name: '自訂',
+    name: '自定义',
     enabled: false,
     autoUpdate: true,
   };

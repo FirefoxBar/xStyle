@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import './i18n';
 import { compile, parseStyleJSON } from '../src/share/core/compiler';
 import { sectionAppliesToUrl } from '../src/share/core/styles';
 import { shareStyle, userStyle } from '../src/share/core/userstyle';
 
-test('UserCSS 變數保留預設、單位、範圍及個人值，匯出不帶個人值', async () => {
+test('UserCSS 变量保留默认值、单位、范围及个人值，导出时不带个人值', async () => {
   const sourceCode = `/* ==UserStyle==
 @name UserCSS
 @preprocessor default
@@ -34,10 +35,10 @@ test('UserCSS 變數保留預設、單位、範圍及個人值，匯出不帶個
     parseStyleJSON({ sourceCode, exclusions: ['https://example.com/'] }),
     /Stylus/,
   );
-  await assert.rejects(parseStyleJSON(style, { gap: '88' }), /範圍/);
+  await assert.rejects(parseStyleJSON(style, { gap: '88' }), /范围/);
 });
 
-test('UserCSS 對應 Less、SCSS 及 USO 的變數', async () => {
+test('UserCSS 对应 Less、SCSS 及 USO 的变量', async () => {
   for (const [processor, variable] of [
     ['less', '@size'],
     ['scss', '$size'],
@@ -52,7 +53,7 @@ p {width:${variable}}`);
   }
 });
 
-test('UserStyle 再匯入保留定義與來源，不夾帶個人圖片及已選值', async () => {
+test('UserStyle 再次导入保留定义与来源，不夹带个人图片及已选值', async () => {
   const style = await compile(`/* ==UserStyle==
 @name Demo
 @version 1
@@ -93,7 +94,7 @@ body{background:url(/*[[bg]]*/)} /*[[layout]]*/`);
   assert.equal(userStyle(again), text);
 });
 
-test('精準網址不外溢，原始碼的順序及條件不遺失', async () => {
+test('精确网址不外溢，源代码顺序及条件不丢失', async () => {
   const { sections } = await compile(`body{color:blue}
     @-moz-document url("https://a.example/") {body{color:red}}
     @-moz-document domain ('b.example'), exclude (".*private") {p{color:black}}
@@ -110,12 +111,12 @@ test('精準網址不外溢，原始碼的順序及條件不遺失', async () =>
   );
   await assert.rejects(
     compile('@-moz-document foo("x"){body{color:red}}'),
-    /無效/,
+    /无效/,
   );
   await assert.rejects(compile('@-moz-document regexp("("){body{color:red}}'));
 });
 
-test('UserStyle 保留更新資料，支援進階預設值、儲存值及循環檢查', async () => {
+test('UserStyle 保留更新信息，支持高级默认值、保存值及循环检查', async () => {
   const source = `/* ==UserStyle==
 @name Demo
 @updateURL https://a.example/a.css
@@ -136,11 +137,11 @@ body{color:/*[[accent]]*/; /*[[layout]]*/}`;
   );
   await assert.rejects(
     parseStyleJSON(style, { accent: '/*[[accent]]*/' }),
-    /循環/,
+    /循环/,
   );
 });
 
-test('接受無進階設定的 JSON 及舊片段，拒絕無效範圍', async () => {
+test('接受无高级设置的 JSON 及旧片段，拒绝无效范围', async () => {
   const simple = await parseStyleJSON({
     name: 'Demo',
     code: 'body{color:red}',
@@ -159,7 +160,7 @@ test('接受無進階設定的 JSON 及舊片段，拒絕無效範圍', async ()
   );
 });
 
-test('Less 與 SCSS 以本機套件編譯', async () => {
+test('Less 与 SCSS 使用本地依赖编译', async () => {
   for (const type of ['less', 'sass'] as const) {
     const prefix = type === 'less' ? '@' : '$';
     const result = await compile(

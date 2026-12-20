@@ -31,7 +31,8 @@ async function handle(
   sender: Runtime.MessageSender,
 ) {
   const { url, tab, frameId } = sender;
-  if (sender.id !== browser.runtime.id) throw new Error('來源不符');
+  if (sender.id !== browser.runtime.id)
+    throw new Error(t('errorSenderMismatch'));
   if (message.action === 'usoInstalled') {
     const id =
       url &&
@@ -47,20 +48,20 @@ async function handle(
   }
   if (message.action === 'install' || message.action === 'freestyler') {
     if (!url || frameId !== 0 || tab?.id == null)
-      throw new Error('安裝來源不符');
+      throw new Error(t('errorInstallSourceMismatch'));
     let page: string;
     if (message.action === 'freestyler') {
       const id = /^https?:\/\/freestyler\.ws\/style\/(\d+)(?:\/|$)/.exec(
         url,
       )?.[1];
-      if (!id) throw new Error('無效的 Freestyler 樣式頁');
+      if (!id) throw new Error(t('errorInvalidFreestylerPage'));
       const [result] = await browser.scripting.executeScript({
         target: { tabId: tab.id },
         world: 'MAIN',
         func: () => Reflect.get(window, 'PageParams')?.getParams(),
       });
       if (!result?.result || typeof result.result !== 'object')
-        throw new Error('無法取得 Freestyler 樣式選項');
+        throw new Error(t('errorFreestylerOptionsFailed'));
       const query = encodeURIComponent(
         JSON.stringify([{ id, params: result.result }]),
       );
@@ -76,7 +77,7 @@ async function handle(
   }
   if (message.action !== 'apply') {
     if (!url?.startsWith(browser.runtime.getURL('/')))
-      throw new Error('僅限擴充套件頁面');
+      throw new Error(t('errorExtensionOnly'));
     return manage(message, changed);
   }
   if (tab?.id == null || frameId == null || !canStyle(url))

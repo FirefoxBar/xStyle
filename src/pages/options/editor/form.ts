@@ -190,7 +190,7 @@ export function fromFormValues(
   const saved = { ...prevSaved };
   const nextUids = new Set(entries.map(entry => entry.item.uid));
 
-  // 先处理删除，再处理重命名，避免同一轮里删除后又被重命名写回。
+  // 先处理删除，再处理重命名，避免同一轮中删除后又被重命名写回。
   for (const prev of prevItems) {
     if (nextUids.has(prev.uid)) continue;
     const key = prevNameByUid.get(prev.uid);

@@ -11,10 +11,11 @@ import type {
   Management,
   Snapshot,
 } from '../src/share/pages/api';
+import { translate } from './i18n';
 
 for (const platform of ['chrome_v3', 'firefox_v3']) {
   const browser = platform.startsWith('chrome') ? 'chrome' : 'firefox';
-  test(`${platform}：MV3 清單、背景冷啟動、編譯、匯入與頁框套用`, async () => {
+  test(`${platform}：MV3 清单、后台冷启动、编译、导入与页面框架应用`, async () => {
     const dir = `dist_${platform}`;
     const read = (path: string) => readFileSync(`${dir}/${path}`, 'utf8');
     const manifest = JSON.parse(read('manifest.json'));
@@ -47,7 +48,7 @@ for (const platform of ['chrome_v3', 'firefox_v3']) {
       assert.equal(
         /\bFunction\s*\(/.test(read(file)),
         false,
-        `${file} 仍含動態函式建構式`,
+        `${file} 仍含动态函数构造器`,
       );
     }
 
@@ -122,7 +123,14 @@ for (const platform of ['chrome_v3', 'firefox_v3']) {
       removeCSS: ({ css }: Applied) => assert.equal(injected.pop(), css),
     };
     const api = new Proxy(
-      { runtime, storage, tabs, scripting, alarms },
+      {
+        runtime,
+        storage,
+        tabs,
+        scripting,
+        alarms,
+        i18n: { getMessage: translate },
+      },
       {
         get: (obj, key) =>
           key === '__esModule' ? undefined : (Reflect.get(obj, key) ?? events),
@@ -160,7 +168,7 @@ for (const platform of ['chrome_v3', 'firefox_v3']) {
     }
     const denied = await handle({ action: 'list' }, frame);
     assert.equal(denied.ok, false);
-    assert.equal(denied.error, '僅限擴充套件頁面');
+    assert.equal(denied.error, '仅限扩展页面');
     const profile = { 'Ctrl:default': { styleBeautify: 'F6' } };
     await send({ action: 'settings', patch: { 'editor.shortcuts': profile } });
     const { settings } = (await send({ action: 'list' })) as Snapshot;
@@ -294,7 +302,7 @@ for (const platform of ['chrome_v3', 'firefox_v3']) {
       await send({
         action: 'save',
         id: savedId,
-        style: { ...draft, name: '再次儲存' },
+        style: { ...draft, name: '再次保存' },
       }),
       savedId,
     );
@@ -302,7 +310,7 @@ for (const platform of ['chrome_v3', 'firefox_v3']) {
       ((await send({ action: 'list' })) as Snapshot).styles.find(
         s => s.id === savedId,
       )?.name,
-      '再次儲存',
+      '再次保存',
     );
     assert.equal((await handle({ action: 'usoInstalled' }, uso)).value, true);
     assert.equal((await handle({ action: 'usoInstalled' }, top)).value, false);

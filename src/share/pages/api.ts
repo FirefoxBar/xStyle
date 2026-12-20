@@ -1,5 +1,8 @@
 import browser from 'webextension-polyfill';
+import { t } from '../core/i18n';
 import type { BasicStyle, SavedStyle, Settings } from '../core/types';
+
+export { t };
 
 export type Applied = { id: number; css: string; origin: 'AUTHOR' };
 export type Preview = Pick<SavedStyle, 'id' | 'sections'>;
@@ -36,9 +39,6 @@ export type Management =
   | { action: 'import'; styles: BasicStyle[] };
 
 export type Snapshot = { styles: SavedStyle[]; settings: Settings };
-export function t(key: string, args?: string[]) {
-  return browser.i18n.getMessage(key, args) || key;
-}
 
 type Result<T> = T extends FrameRequest
   ? { applied: Applied[]; error?: string }
@@ -68,6 +68,7 @@ export async function request<
     error?: string;
     value: Result<T>;
   };
-  if (!response?.ok) throw new Error(response?.error ?? 'xStyle：背景未回應');
+  if (!response?.ok)
+    throw new Error(response?.error ?? t('errorBackgroundNoResponse'));
   return response.value;
 }

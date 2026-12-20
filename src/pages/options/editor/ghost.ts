@@ -3,10 +3,11 @@ import {
   type EditorState,
   Transaction,
 } from '@uiw/react-codemirror';
+import { t } from '../../../share/core/i18n';
 
 function portNumber(port: number) {
   if (!Number.isInteger(port) || port < 1 || port > 65535)
-    throw new Error('GhostText：連接埠須為 1 至 65535');
+    throw new Error(t('errorGhostInvalidPort'));
   return port;
 }
 
@@ -48,7 +49,7 @@ export function incoming(state: EditorState, message: string) {
     (text !== undefined && typeof text !== 'string') ||
     (selections !== undefined && !Array.isArray(selections))
   )
-    throw new Error('GhostText：訊息格式錯誤');
+    throw new Error(t('errorGhostMessageFormat'));
   const doc = text === undefined ? state.doc : state.toText(text);
   const selection = selections?.length
     ? EditorSelection.create(
@@ -58,7 +59,7 @@ export function incoming(state: EditorState, message: string) {
               n => Number.isInteger(n) && n >= 0 && n <= doc.length,
             )
           )
-            throw new Error('GhostText：選取範圍錯誤');
+            throw new Error(t('errorGhostSelection'));
           return EditorSelection.range(start, end);
         }),
       )

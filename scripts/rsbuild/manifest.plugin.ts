@@ -1,6 +1,6 @@
+import fs from 'node:fs/promises';
+import path from 'node:path';
 import type { RsbuildPlugin } from '@rsbuild/core';
-import fs from 'fs/promises';
-import path from 'path';
 import getManifest from '../browser-config/get-manifest';
 
 const targetBrowser = String(process.env.TARGET_BROWSER) || 'firefox_v3';
@@ -13,7 +13,7 @@ async function exists(fullPath: string) {
   try {
     await fs.access(fullPath, fs.constants.R_OK);
     return true;
-  } catch (e) {
+  } catch (_e) {
     return false;
   }
 }
@@ -35,24 +35,24 @@ export const pluginManifest = (): RsbuildPlugin => ({
         versionText = (
           await fs.readFile(forceVersionFile, { encoding: 'utf8' })
         ).trim();
-        console.log('Got force version: ' + versionText);
+        console.log(`Got force version: ${versionText}`);
       } else {
-        console.log('No force version at ' + forceVersionFile);
+        console.log(`No force version at ${forceVersionFile}`);
       }
 
-      // 如果是tag触发的CI，强制用tag的版本号
+      // 如果是 tag 触发的 CI，强制使用 tag 的版本号
       if (process.env.GITHUB_REF_TYPE === 'tag') {
         const tagName = process.env.GITHUB_REF_NAME;
         if (/^[0-9]\.[0-9]+\.[0-9]+$/.test(tagName!)) {
           versionText = tagName;
-          console.log('Get version from tagName: ' + versionText);
+          console.log(`Get version from tagName: ${versionText}`);
         }
       }
 
-      // 自定义输入版本号的CI
+      // 自定义输入版本号的 CI
       if (process.env.INPUT_VERSION) {
         versionText = process.env.INPUT_VERSION;
-        console.log('Get version from input: ' + versionText);
+        console.log(`Get version from input: ${versionText}`);
       }
 
       const isDev = process.env.NODE_ENV === 'development';

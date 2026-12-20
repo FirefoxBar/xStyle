@@ -36,7 +36,9 @@ function replaceSass(source) {
           text: `(function(${arg.value}) {${body.value}\n})`,
         });
       } else {
-        throw new Error('Sass 函式格式已改變，請檢查套件的內容安全政策相容性');
+        throw new Error(
+          'Sass 函数格式已变化，请检查打包产物的内容安全策略兼容性',
+        );
       }
     }
     for (const key of Object.keys(node)) {
@@ -65,11 +67,11 @@ module.exports = function (source) {
   this.cacheable?.();
   const id = this.resourcePath.replace(/\\/g, '/');
   if (id.endsWith('/sass/sass.dart.js')) {
-    // Dart 產生的函式只接受套件內的字串常值，建置時轉成一般函式。
+    // Dart 生成的函数只接受包内的字符串常量，构建时转成普通函数。
     return replaceSass(source);
   }
   if (id.endsWith('/less/lib/less/less-error.js')) {
-    // 不執行外掛，無須建立匿名函式推算外掛錯誤行號。
+    // 不执行插件，无需创建匿名函数推算插件错误行号。
     return source.replace(
       /const func = new Function[\s\S]*?(?=if \(found\))/,
       'const lineAdjust = 0;\n',
@@ -82,7 +84,7 @@ module.exports = function (source) {
   ) {
     return source.replace(
       /new Function\(.+\);/g,
-      '() => { throw new Error("不支援 Less 腳本或外掛"); };',
+      '() => { throw new Error("不支持 Less 脚本或插件"); };',
     );
   }
   return source;

@@ -285,12 +285,12 @@ export default function Editor({
         ?.query({ name: 'loopback-network' as PermissionName })
         .catch(() => null);
       if (permission?.state === 'denied')
-        throw new Error('請在瀏覽器設定中允許本機連線');
+        throw new Error(t('errorLoopbackPermission'));
       const url = await discover(Number(settings['editor.gt.port']), signal);
       if (signal.aborted) return;
       const ws = new WebSocket(url);
       socket.current = ws;
-      const timeout = setTimeout(() => fail('WebSocket 連線逾時'), 5000);
+      const timeout = setTimeout(() => fail(t('errorWebSocketTimeout')), 5000);
       signal.addEventListener('abort', () => clearTimeout(timeout), {
         once: true,
       });
@@ -527,7 +527,7 @@ export default function Editor({
             ? EditorView.findFromDOM(e.target)
             : null;
           if (!action) {
-            // 已改鍵的指令不可再由 CodeMirror 內建配置觸發。
+            // 已改键的命令不可再由 CodeMirror 内置配置触发。
             if (view && bindings.rows.some(row => row.original.includes(key))) {
               e.preventDefault();
               e.stopPropagation();

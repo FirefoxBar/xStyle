@@ -228,5 +228,131 @@
   "editorTools": { "message": "Narzędzia edytora" },
   "noData": { "message": "Brak danych" },
   "viewCode": { "message": "Pokaż kod" },
-  "addScope": { "message": "Dodaj pasujący adres URL" }
+  "addScope": { "message": "Dodaj pasujący adres URL" },
+  "errorBackgroundNoResponse": { "message": "xStyle: tło nie odpowiedziało" },
+  "errorDbClosePages": {
+    "message": "xStyle: najpierw zamknij inne strony korzystające ze starej bazy danych"
+  },
+  "errorStylesChanged": {
+    "message": "Styl uległ zmianie. Odśwież stronę i spróbuj ponownie"
+  },
+  "errorDbTransactionAborted": {
+    "message": "xStyle: transakcja bazy danych została przerwana"
+  },
+  "errorRecoveryWriteFailed": {
+    "message": "Nie udało się zapisać danych kopii zapasowej"
+  },
+  "errorStyleNotFoundToSave": {
+    "message": "Nie znaleziono stylu do zapisania"
+  },
+  "errorRevisionNotFound": {
+    "message": "Nie znaleziono wersji do przywrócenia"
+  },
+  "errorStyleAlreadyRestored": { "message": "Styl został już przywrócony" },
+  "errorStyleNotFound": { "message": "Nie znaleziono stylu" },
+  "errorUnsupportedOperation": { "message": "Nieobsługiwana operacja" },
+  "errorUnsupportedDownloadUrl": {
+    "message": "Nieobsługiwany adres URL pobierania"
+  },
+  "errorUnsupportedInstallSite": {
+    "message": "Nieobsługiwana witryna instalacji"
+  },
+  "errorUnsupportedAdvanced": {
+    "message": "Nieobsługiwana opcja zaawansowana: $value$",
+    "placeholders": { "value": { "content": "$1" } }
+  },
+  "errorDownloadIsWebpage": {
+    "message": "Pobrana zawartość to strona internetowa i nie można jej zainstalować"
+  },
+  "errorMissingStyleName": { "message": "Brak nazwy stylu" },
+  "errorMissingSitePermission": {
+    "message": "Brak uprawnień witryny: $value$",
+    "placeholders": { "value": { "content": "$1" } }
+  },
+  "errorStyleChangedDuringUpdate": {
+    "message": "Styl zmienił się podczas aktualizacji: $value$",
+    "placeholders": { "value": { "content": "$1" } }
+  },
+  "errorSenderMismatch": { "message": "Nadawca nie pasuje" },
+  "errorInstallSourceMismatch": { "message": "Źródło instalacji nie pasuje" },
+  "errorInvalidFreestylerPage": {
+    "message": "Nieprawidłowa strona stylu Freestyler"
+  },
+  "errorFreestylerOptionsFailed": {
+    "message": "Nie można pobrać opcji stylu Freestyler"
+  },
+  "errorExtensionOnly": { "message": "Tylko strony rozszerzenia" },
+  "errorGhostInvalidPort": {
+    "message": "GhostText: port musi mieścić się w zakresie od 1 do 65535"
+  },
+  "errorGhostMessageFormat": {
+    "message": "GhostText: nieprawidłowy format komunikatu"
+  },
+  "errorGhostSelection": {
+    "message": "GhostText: nieprawidłowy zaznaczony obszar"
+  },
+  "errorLoopbackPermission": {
+    "message": "Zezwól na połączenia lokalne w ustawieniach przeglądarki"
+  },
+  "errorWebSocketTimeout": {
+    "message": "Przekroczono limit czasu połączenia WebSocket"
+  },
+  "errorInvalidScope": {
+    "message": "Nieprawidłowy zakres stylu: $value$",
+    "placeholders": { "value": { "content": "$1" } }
+  },
+  "errorMissingScope": {
+    "message": "Brak zakresu stylu: $value$",
+    "placeholders": { "value": { "content": "$1" } }
+  },
+  "errorNoApplicableStyle": { "message": "Brak pasującego stylu" },
+  "errorUnsupportedFormat": {
+    "message": "Nieobsługiwany format: $value$",
+    "placeholders": { "value": { "content": "$1" } }
+  },
+  "errorInvalidUserCSSVar": {
+    "message": "Nieprawidłowa zmienna UserCSS: $value$",
+    "placeholders": { "value": { "content": "$1" } }
+  },
+  "errorUnsupportedUserCSSVar": {
+    "message": "Nieobsługiwana zmienna UserCSS: $value$",
+    "placeholders": { "value": { "content": "$1" } }
+  },
+  "errorInvalidAdvanced": {
+    "message": "Nieprawidłowa opcja zaawansowana: $value$",
+    "placeholders": { "value": { "content": "$1" } }
+  },
+  "errorMissingAdvanced": {
+    "message": "Brak opcji zaawansowanej: $value$",
+    "placeholders": { "value": { "content": "$1" } }
+  },
+  "errorNumericRange": {
+    "message": "Wartość poza zakresem: $value$",
+    "placeholders": { "value": { "content": "$1" } }
+  },
+  "errorAdvancedCycle": {
+    "message": "Odwołanie cykliczne w opcji zaawansowanej: $value$",
+    "placeholders": { "value": { "content": "$1" } }
+  },
+  "errorUnsupportedExternalImport": {
+    "message": "Import zewnętrzny i skrypty nie są obsługiwane"
+  },
+  "errorInvalidStyleJson": { "message": "Nieprawidłowy JSON stylu" },
+  "errorStylusRestriction": {
+    "message": "Najpierw przekonwertuj ograniczenia witryny Stylus: $value$",
+    "placeholders": { "value": { "content": "$1" } }
+  },
+  "errorInvalidField": {
+    "message": "Nieprawidłowe pole: $value$",
+    "placeholders": { "value": { "content": "$1" } }
+  },
+  "errorInvalidStyleFragment": { "message": "Nieprawidłowy fragment stylu" },
+  "errorInvalidUserStyleField": {
+    "message": "Nieprawidłowe pole UserStyle: $value$",
+    "placeholders": { "value": { "content": "$1" } }
+  },
+  "errorAdvancedEndMarker": {
+    "message": "Opcja zaawansowana $value$ zawiera znacznik końca EOT;",
+    "placeholders": { "value": { "content": "$1" } }
+  }
 }

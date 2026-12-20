@@ -1,4 +1,5 @@
 import { compile, parseStyleJSON } from '../../../share/core/compiler';
+import { t } from '../../../share/core/i18n';
 import { preferences } from '../../../share/core/prefs';
 import { revision } from '../../../share/core/recovery';
 import { matchImports } from '../../../share/core/styles';
@@ -76,7 +77,7 @@ export async function manage(message: Management, changed: () => void) {
         (store, [current]) => {
           if (message.id == null) write = store.add(style);
           else {
-            if (!current) throw new Error('找不到要儲存的樣式');
+            if (!current) throw new Error(t('errorStyleNotFoundToSave'));
             write = store.put({ ...style, id: message.id });
           }
         },
@@ -86,12 +87,13 @@ export async function manage(message: Management, changed: () => void) {
     }
     case 'restore': {
       const record = await revision(message.key);
-      if (!record) throw new Error('找不到要還原的版本');
+      if (!record) throw new Error(t('errorRevisionNotFound'));
       const { style } = record;
       await replaceStyles(
         styles => [styles.find(s => s.id === style.id)],
         (store, [current]) => {
-          if (message.deleted && current) throw new Error('樣式已還原');
+          if (message.deleted && current)
+            throw new Error(t('errorStyleAlreadyRestored'));
           store.put({ ...style, lastModified: Date.now() });
         },
       );
@@ -101,7 +103,7 @@ export async function manage(message: Management, changed: () => void) {
       await replaceStyles(
         styles => [styles.find(s => s.id === message.id)],
         (store, [style]) => {
-          if (!style) throw new Error('找不到樣式');
+          if (!style) throw new Error(t('errorStyleNotFound'));
           store.delete(style.id);
         },
       );
@@ -110,14 +112,14 @@ export async function manage(message: Management, changed: () => void) {
     case 'toggle':
       await stylesTransaction((store, styles) => {
         const style = styles.find(s => s.id === message.id);
-        if (!style) throw new Error('找不到樣式');
+        if (!style) throw new Error(t('errorStyleNotFound'));
         if (message.action === 'autoUpdate')
           store.put({ ...style, autoUpdate: message.enabled });
         else store.put({ ...style, enabled: message.enabled });
       });
       break;
     default:
-      throw new Error('不支援的操作');
+      throw new Error(t('errorUnsupportedOperation'));
   }
   changed();
 }

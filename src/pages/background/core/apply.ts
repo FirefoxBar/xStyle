@@ -12,7 +12,7 @@ export async function reconcile(
   for (const style of styles) {
     if (!style.enabled) continue;
     const css = applicableCss(style, url);
-    // 相同 CSS 也要能依樣式 ID 各自移除。
+    // 相同的 CSS 也要能按样式 ID 分别移除。
     if (css)
       desired.push({
         id: style.id,

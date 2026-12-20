@@ -39,7 +39,7 @@ export function issues(
         }
       }
       if (!type.isError) return;
-      // CodeMirror 以一般查詢解析範圍參數，交由儲存時的 @-moz-document 解析器檢查。
+      // CodeMirror 按普通查询解析范围参数，交由保存时的 @-moz-document 解析器检查。
       for (let parent = node.parent; parent; parent = parent.parent) {
         if (parent.name === 'Block') break;
         if (

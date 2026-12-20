@@ -230,5 +230,117 @@
   "editorTools": { "message": "Editor tools" },
   "noData": { "message": "No data" },
   "viewCode": { "message": "View code" },
-  "addScope": { "message": "Add matching URL" }
+  "addScope": { "message": "Add matching URL" },
+  "errorBackgroundNoResponse": {
+    "message": "xStyle: background did not respond"
+  },
+  "errorDbClosePages": {
+    "message": "xStyle: close other pages using the old database first"
+  },
+  "errorStylesChanged": {
+    "message": "Styles have changed. Refresh the page and try again"
+  },
+  "errorDbTransactionAborted": {
+    "message": "xStyle: database transaction was aborted"
+  },
+  "errorRecoveryWriteFailed": { "message": "Failed to write backup data" },
+  "errorStyleNotFoundToSave": { "message": "Style to save was not found" },
+  "errorRevisionNotFound": { "message": "Revision to restore was not found" },
+  "errorStyleAlreadyRestored": { "message": "Style has already been restored" },
+  "errorStyleNotFound": { "message": "Style not found" },
+  "errorUnsupportedOperation": { "message": "Unsupported operation" },
+  "errorUnsupportedDownloadUrl": { "message": "Unsupported download URL" },
+  "errorUnsupportedInstallSite": { "message": "Unsupported installation site" },
+  "errorUnsupportedAdvanced": {
+    "message": "Unsupported advanced option: $value$",
+    "placeholders": { "value": { "content": "$1" } }
+  },
+  "errorDownloadIsWebpage": {
+    "message": "Downloaded content is a web page and cannot be installed"
+  },
+  "errorMissingStyleName": { "message": "Missing style name" },
+  "errorMissingSitePermission": {
+    "message": "Missing site permission: $value$",
+    "placeholders": { "value": { "content": "$1" } }
+  },
+  "errorStyleChangedDuringUpdate": {
+    "message": "Style changed during update: $value$",
+    "placeholders": { "value": { "content": "$1" } }
+  },
+  "errorSenderMismatch": { "message": "Sender does not match" },
+  "errorInstallSourceMismatch": {
+    "message": "Installation source does not match"
+  },
+  "errorInvalidFreestylerPage": { "message": "Invalid Freestyler style page" },
+  "errorFreestylerOptionsFailed": {
+    "message": "Unable to get Freestyler style options"
+  },
+  "errorExtensionOnly": { "message": "Extension pages only" },
+  "errorGhostInvalidPort": {
+    "message": "GhostText: port must be between 1 and 65535"
+  },
+  "errorGhostMessageFormat": { "message": "GhostText: invalid message format" },
+  "errorGhostSelection": { "message": "GhostText: invalid selection" },
+  "errorLoopbackPermission": {
+    "message": "Allow local connections in your browser settings"
+  },
+  "errorWebSocketTimeout": { "message": "WebSocket connection timed out" },
+  "errorInvalidScope": {
+    "message": "Invalid style scope: $value$",
+    "placeholders": { "value": { "content": "$1" } }
+  },
+  "errorMissingScope": {
+    "message": "Missing style scope: $value$",
+    "placeholders": { "value": { "content": "$1" } }
+  },
+  "errorNoApplicableStyle": { "message": "No applicable style" },
+  "errorUnsupportedFormat": {
+    "message": "Unsupported format: $value$",
+    "placeholders": { "value": { "content": "$1" } }
+  },
+  "errorInvalidUserCSSVar": {
+    "message": "Invalid UserCSS variable: $value$",
+    "placeholders": { "value": { "content": "$1" } }
+  },
+  "errorUnsupportedUserCSSVar": {
+    "message": "Unsupported UserCSS variable: $value$",
+    "placeholders": { "value": { "content": "$1" } }
+  },
+  "errorInvalidAdvanced": {
+    "message": "Invalid advanced option: $value$",
+    "placeholders": { "value": { "content": "$1" } }
+  },
+  "errorMissingAdvanced": {
+    "message": "Missing advanced option: $value$",
+    "placeholders": { "value": { "content": "$1" } }
+  },
+  "errorNumericRange": {
+    "message": "Value out of range: $value$",
+    "placeholders": { "value": { "content": "$1" } }
+  },
+  "errorAdvancedCycle": {
+    "message": "Circular reference in advanced option: $value$",
+    "placeholders": { "value": { "content": "$1" } }
+  },
+  "errorUnsupportedExternalImport": {
+    "message": "External imports or scripts are not supported"
+  },
+  "errorInvalidStyleJson": { "message": "Invalid style JSON" },
+  "errorStylusRestriction": {
+    "message": "Convert the Stylus site restrictions first: $value$",
+    "placeholders": { "value": { "content": "$1" } }
+  },
+  "errorInvalidField": {
+    "message": "Invalid field: $value$",
+    "placeholders": { "value": { "content": "$1" } }
+  },
+  "errorInvalidStyleFragment": { "message": "Invalid style fragment" },
+  "errorInvalidUserStyleField": {
+    "message": "Invalid UserStyle field: $value$",
+    "placeholders": { "value": { "content": "$1" } }
+  },
+  "errorAdvancedEndMarker": {
+    "message": "Advanced option $value$ contains an EOT; end marker",
+    "placeholders": { "value": { "content": "$1" } }
+  }
 }

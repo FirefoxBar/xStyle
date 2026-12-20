@@ -21,10 +21,10 @@ import {
 } from '../src/share/core/styles';
 import type { BasicStyle, SavedStyle } from '../src/share/core/types';
 
-test('以既有資料庫格式讀取，保留 ID、偏好及排除條件；交易失敗不覆寫', async () => {
+test('以既有数据库格式读取，保留 ID、偏好及排除条件；事务失败不覆盖', async () => {
   const original = {
     id: 19,
-    name: '舊樣式',
+    name: '旧样式',
     enabled: 0,
     custom: true,
     sections: [
@@ -48,7 +48,7 @@ test('以既有資料庫格式讀取，保留 ID、偏好及排除條件；交�
   assert.deepEqual(await stylesTransaction(), [style]);
 });
 
-test('草稿可保留未完成的內容，覆寫與刪除前保存版本，清空時不影響其他樣式', async () => {
+test('草稿可保留未完成的内容，覆盖与删除前保存版本，清空时不影响其他样式', async () => {
   await stylesTransaction(store =>
     store.put({ id: 64, name: '版本', sections: [{ code: 'body{}' }] }),
   );
@@ -80,7 +80,7 @@ test('草稿可保留未完成的內容，覆寫與刪除前保存版本，清�
   );
 });
 
-test('每個樣式最多保留 20 條草稿，其他樣式不受影響', async () => {
+test('每个样式最多保留 20 条草稿，其他样式不受影响', async () => {
   const style = {} as BasicStyle;
   for (let index = 0; index < 21; index++)
     await saveDraft({
@@ -107,7 +107,7 @@ test('每個樣式最多保留 20 條草稿，其他樣式不受影響', async (
   );
 });
 
-test('開啟選項頁時清理過期草稿與回收站，保留進行中版本歷史', async () => {
+test('打开选项页时清理过期草稿与回收站，保留进行中的版本历史', async () => {
   const day = 24 * 60 * 60 * 1000;
   const now = Date.now();
   const saved = (id: number, code: string) =>
@@ -157,7 +157,7 @@ test('開啟選項頁時清理過期草稿與回收站，保留進行中版本�
   assert.equal(records.filter(record => record.style.id === 9903).length, 1);
 });
 
-test('網址、前綴、網域及正規表示式取聯集，排除條件優先', () => {
+test('网址、前缀、域名及正则表达式取并集，排除条件优先', () => {
   const section = sectionWithDefaults({
     urls: ['https://a.example/'],
     domains: ['b.example'],
@@ -192,7 +192,7 @@ test('網址、前綴、網域及正規表示式取聯集，排除條件優先',
   );
 });
 
-test('新增範圍不跨越共用後綴，也不拆分 IP 位址', () => {
+test('新增范围不跨越共用后缀，也不拆分 IP 地址', () => {
   assert.deepEqual(domainChoices('a.b.example.com.tw'), [
     'a.b.example.com.tw',
     'b.example.com.tw',
