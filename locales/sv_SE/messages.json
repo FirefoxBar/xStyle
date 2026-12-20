@@ -29,6 +29,7 @@
   "advancedName": { "message": "Namn" },
   "advancedSectionCode": { "message": "Avancerad Kod" },
   "advancedSelectFile": { "message": "Välj en fil" },
+  "advancedSelectLocalImage": { "message": "Välj lokal bild" },
   "advancedTitle": { "message": "Avancerat" },
   "advancedTypeColor": { "message": "Färg" },
   "advancedTypeDropdown": { "message": "Rullgardin" },

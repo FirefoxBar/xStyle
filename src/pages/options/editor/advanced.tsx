@@ -1,17 +1,20 @@
 import type { Extension } from '@codemirror/state';
-import { IconDelete } from '@douyinfe/semi-icons';
+import { IconDelete, IconPlus } from '@douyinfe/semi-icons';
 import {
   ArrayField,
   Button,
   Form,
+  Image,
   Input,
   Select,
   Tag,
   Typography,
+  Upload,
   useFormState,
   withField,
 } from '@douyinfe/semi-ui';
 import CodeMirror from '@uiw/react-codemirror';
+import { useEffect, useRef, useState } from 'react';
 import { ColorSwatch } from '@/share/components/color-swatch';
 import { report } from '@/share/components/semi-locale';
 import type { BasicStyle } from '@/share/core/types';
@@ -147,6 +150,122 @@ interface ValuesProps {
   id?: string;
 }
 
+const LOCAL_IMAGE_OPTION = '\u0000local-image';
+
+function isDataImage(value: string) {
+  return /^data:image\/[^,]*;base64,/i.test(value);
+}
+
+function AdvancedImageValue({
+  title,
+  option,
+  current,
+  onChange,
+}: {
+  title: string;
+  option: Record<string, { title: string; value: string }>;
+  current: string;
+  onChange: (value: string) => void;
+}) {
+  const isLocalValue = isDataImage(current);
+  const [localMode, setLocalMode] = useState(isLocalValue);
+  const optionRef = useRef(option);
+  optionRef.current = option;
+  useEffect(() => {
+    if (isDataImage(current)) setLocalMode(true);
+    else if (Object.hasOwn(optionRef.current, current)) setLocalMode(false);
+  }, [current]);
+  const local = localMode || isLocalValue;
+  const builtin = !local && Object.hasOwn(option, current);
+  const previewUrl = builtin ? option[current]!.value : current;
+  const defaultFileList = isLocalValue
+    ? [
+        {
+          uid: 'local-image',
+          name: 'image',
+          status: 'success' as const,
+          size: '',
+          url: current,
+        },
+      ]
+    : [];
+
+  return (
+    <>
+      <Select
+        aria-label={title}
+        value={local ? LOCAL_IMAGE_OPTION : builtin ? current : ''}
+        style={{ flex: '1 1 200px', minWidth: 140 }}
+        onChange={next => {
+          const selected = String(next);
+          if (selected === LOCAL_IMAGE_OPTION) {
+            setLocalMode(true);
+            return;
+          }
+          setLocalMode(false);
+          onChange(selected);
+        }}
+        optionList={[
+          ...Object.entries(option).map(([name, o]) => ({
+            value: name,
+            label: o.title,
+          })),
+          {
+            value: LOCAL_IMAGE_OPTION,
+            label: t('advancedSelectLocalImage'),
+          },
+          { value: '', label: t('advancedEnterURL') },
+        ]}
+      />
+      {local ? (
+        <div className="adv-image-upload">
+          <Upload
+            key={isLocalValue ? current : 'pending'}
+            action="#"
+            listType="picture"
+            accept="image/*"
+            defaultFileList={defaultFileList}
+            onRemove={() => onChange('')}
+            customRequest={({ fileInstance, onSuccess, onError }) => {
+              const reader = new FileReader();
+              reader.onload = () => {
+                const result = String(reader.result);
+                onSuccess({ url: result });
+                onChange(result);
+              };
+              reader.onerror = () => {
+                report(reader.error);
+                onError({});
+              };
+              reader.readAsDataURL(fileInstance);
+            }}
+            renderThumbnail={file => <Image src={file.url} />}
+          >
+            <IconPlus size="extra-large" />
+          </Upload>
+        </div>
+      ) : (
+        <>
+          {!builtin && (
+            <Input
+              aria-label={t('advancedEnterURL')}
+              required
+              value={current}
+              style={{ flex: '1 1 200px', minWidth: 140 }}
+              onChange={value => onChange(value)}
+            />
+          )}
+          {previewUrl && (
+            <div className="adv-image-preview">
+              <Image src={previewUrl} alt={title} />
+            </div>
+          )}
+        </>
+      )}
+    </>
+  );
+}
+
 export function AdvancedValues({
   advanced: { item, saved },
   change,
@@ -168,52 +287,27 @@ export function AdvancedValues({
             <span className="adv-value-label">{field.title}</span>
             <div className="adv-value-control">
               {'option' in field ? (
-                <>
+                field.type === 'image' ? (
+                  <AdvancedImageValue
+                    title={field.title}
+                    option={field.option}
+                    current={current}
+                    onChange={value => set(key, value)}
+                  />
+                ) : (
                   <Select
                     aria-label={field.title}
                     value={Object.hasOwn(field.option, current) ? current : ''}
                     style={{ flex: '1 1 200px', minWidth: 140 }}
                     onChange={value => set(key, String(value))}
-                    optionList={[
-                      ...Object.entries(field.option).map(([name, o]) => ({
+                    optionList={Object.entries(field.option).map(
+                      ([name, o]) => ({
                         value: name,
                         label: o.title,
-                      })),
-                      ...(field.type === 'image'
-                        ? [{ value: '', label: t('advancedEnterURL') }]
-                        : []),
-                    ]}
+                      }),
+                    )}
                   />
-                  {field.type === 'image' && (
-                    <>
-                      {!Object.hasOwn(field.option, current) && (
-                        <Input
-                          aria-label={t('advancedEnterURL')}
-                          required
-                          value={current}
-                          style={{ flex: '1 1 200px', minWidth: 140 }}
-                          onChange={value => set(key, value)}
-                        />
-                      )}
-                      <label className="adv-file">
-                        <span>{t('advancedSelectFile')}</span>
-                        <input
-                          type="file"
-                          accept="image/*"
-                          onChange={e => {
-                            const file = e.target.files?.[0];
-                            if (!file) return;
-                            const reader = new FileReader();
-                            reader.onload = () =>
-                              set(key, String(reader.result));
-                            reader.onerror = () => report(reader.error);
-                            reader.readAsDataURL(file);
-                          }}
-                        />
-                      </label>
-                    </>
-                  )}
-                </>
+                )
               ) : (
                 <>
                   <Input

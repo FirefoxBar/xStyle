@@ -23,6 +23,7 @@
   "advancedName": { "message": "名称" },
   "advancedSectionCode": { "message": "选项代码" },
   "advancedSelectFile": { "message": "选择文件" },
+  "advancedSelectLocalImage": { "message": "选择本地图片" },
   "advancedTitle": { "message": "高级选项" },
   "advancedTypeColor": { "message": "颜色" },
   "advancedTypeDropdown": { "message": "下拉" },

@@ -27,6 +27,7 @@
   "advancedName": { "message": "Nazwa" },
   "advancedSectionCode": { "message": "Zaawansowany kod" },
   "advancedSelectFile": { "message": "Wybierz plik" },
+  "advancedSelectLocalImage": { "message": "Wybierz lokalny obraz" },
   "advancedTitle": { "message": "Zaawansowane" },
   "advancedTypeColor": { "message": "Kolor" },
   "advancedTypeDropdown": { "message": "Lista" },

@@ -92,7 +92,7 @@ const commands = {
 
 const sheetClass = emotionCss`
   .semi-sidesheet-inner {
-    width: calc(100vw - 120px);
+    width: calc(100vw - 160px);
     max-width: none;
     .semi-collapse {
       .semi-collapse-header {
@@ -457,7 +457,7 @@ export default function Editor({
       visible
       onCancel={onClose}
       title={id ? t('editStyleHeading') : t('addStyleTitle')}
-      width="calc(100vw - 120px)"
+      width="calc(100vw - 160px)"
       keepDOM={false}
       className={sheetClass}
       footer={

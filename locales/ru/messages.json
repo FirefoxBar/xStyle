@@ -29,6 +29,7 @@
   "advancedName": { "message": "Имя" },
   "advancedSectionCode": { "message": "Расширенный код" },
   "advancedSelectFile": { "message": "Выбрать файл" },
+  "advancedSelectLocalImage": { "message": "Выбрать локальное изображение" },
   "advancedTitle": { "message": "Дополнительно" },
   "advancedTypeColor": { "message": "Цвет" },
   "advancedTypeDropdown": { "message": "Список" },

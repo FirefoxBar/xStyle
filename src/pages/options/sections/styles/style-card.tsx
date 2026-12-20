@@ -245,7 +245,7 @@ function StyleCard({
           </div>
           <Space wrap spacing={8}>
             <Button
-              theme="light"
+              theme="borderless"
               type="tertiary"
               icon={<IconEdit />}
               onClick={onEdit}
@@ -254,7 +254,7 @@ function StyleCard({
             </Button>
             {style.updateUrl && (
               <Button
-                theme="light"
+                theme="borderless"
                 type="tertiary"
                 icon={<IconRefresh />}
                 disabled={busy}
@@ -265,7 +265,7 @@ function StyleCard({
             )}
             {Object.keys(style.advanced.item).length > 0 && (
               <Button
-                theme="light"
+                theme="borderless"
                 type="tertiary"
                 icon={<IconSetting />}
                 onClick={onAdvanced}
@@ -323,7 +323,7 @@ function StyleCard({
               ]}
             >
               <Button
-                theme="light"
+                theme="borderless"
                 type="tertiary"
                 icon={<IconMore />}
                 aria-label={`${t('cloudFileAction')} · ${name}`}

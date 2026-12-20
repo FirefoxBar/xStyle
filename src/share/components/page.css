@@ -440,12 +440,38 @@ body[theme-mode="dark"] {
   gap: 8px;
   min-width: 0;
 }
-.adv-file {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 13px;
-  color: var(--semi-color-text-1);
+.adv-image-upload,
+.adv-image-preview {
+  flex: 1 1 100%;
+  min-width: 0;
+}
+.adv-image-upload .semi-upload {
+  width: 100%;
+}
+.adv-image-upload .semi-image {
+  max-width: 100%;
+  max-height: 100%;
+}
+.adv-image-upload .semi-image-img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+.adv-image-preview .semi-image {
+  display: block;
+  max-width: min(100%, 360px);
+  max-height: 200px;
+  overflow: hidden;
+  border: 1px solid var(--semi-color-border);
+  border-radius: var(--semi-border-radius-small);
+}
+.adv-image-preview .semi-image-img {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: 200px;
+  object-fit: contain;
 }
 @media screen and (max-width: 720px) {
   .adv-row {
