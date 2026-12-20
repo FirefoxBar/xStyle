@@ -75,7 +75,6 @@ function Recovery({
     return (
       <Space wrap spacing={8}>
         <Button
-          size="small"
           theme="light"
           type="tertiary"
           icon={<IconEdit />}
@@ -86,7 +85,6 @@ function Recovery({
           {t('viewCode')}
         </Button>
         <Button
-          size="small"
           theme="light"
           type="tertiary"
           disabled={busy}
@@ -103,7 +101,6 @@ function Recovery({
         </Button>
         {deleted && (
           <Button
-            size="small"
             theme="light"
             type="danger"
             icon={<IconDelete />}
@@ -128,7 +125,7 @@ function Recovery({
       className={`section-recovery ${visible ? 'visible' : 'in-visible'}`}
     >
       <div className="page-header">
-        <Typography.Title heading={2}>{t('undo')}</Typography.Title>
+        <Typography.Title heading={2}>{t('autoBackup')}</Typography.Title>
         <Button
           theme="light"
           type="tertiary"
@@ -172,7 +169,6 @@ function Recovery({
                 }
                 extra={
                   <Button
-                    size="small"
                     theme="light"
                     type="danger"
                     icon={<IconDelete />}
@@ -249,8 +245,9 @@ function Recovery({
       <Modal
         visible={!!preview}
         title={preview?.title}
-        footer={null}
+        hasCancel={false}
         width={720}
+        onOk={() => setPreview(undefined)}
         onCancel={() => setPreview(undefined)}
         closeOnEsc
       >

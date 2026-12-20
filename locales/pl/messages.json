@@ -42,6 +42,7 @@
     "message": "Wprowadź adres rozpoczynający się od http:// lub https://"
   },
   "allStyles": { "message": "Wszystkie style" },
+  "autoBackup": { "message": "Automatyczna kopia zapasowa" },
   "autoUpdateLabel": { "message": "Automatyczna aktualizacja" },
   "autoUpdateStyles": { "message": "Automatyczna aktualizacja stylów" },
   "backupStyle": { "message": "Utwórz kopię stylu" },

@@ -42,6 +42,7 @@
     "message": "Geben Sie eine Adresse ein, die mit http:// oder https:// beginnt"
   },
   "allStyles": { "message": "Alle Styles" },
+  "autoBackup": { "message": "Automatische Sicherung" },
   "autoUpdateLabel": { "message": "Automatisches Update" },
   "autoUpdateStyles": { "message": "Styles automatisch aktualisieren" },
   "backupStyle": { "message": "Stil sichern" },

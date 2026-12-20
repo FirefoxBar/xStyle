@@ -34,6 +34,7 @@
   "validationRequired": { "message": "此項必填" },
   "validationUrl": { "message": "請輸入以 http:// 或 https:// 開頭的網址" },
   "allStyles": { "message": "所有樣式" },
+  "autoBackup": { "message": "自動備份" },
   "autoUpdateLabel": { "message": "自動更新" },
   "autoUpdateStyles": { "message": "自動更新樣式" },
   "backupStyle": { "message": "備份樣式" },

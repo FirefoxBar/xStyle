@@ -8,6 +8,7 @@ import {
 import { domainChoices } from '../src/pages/popup/domains';
 import {
   archive,
+  cleanup,
   deleteDraft,
   drafts,
   purge,
@@ -18,6 +19,7 @@ import {
   sectionAppliesToUrl,
   sectionWithDefaults,
 } from '../src/share/core/styles';
+import type { BasicStyle, SavedStyle } from '../src/share/core/types';
 
 test('以既有資料庫格式讀取，保留 ID、偏好及排除條件；交易失敗不覆寫', async () => {
   const original = {
@@ -76,6 +78,83 @@ test('草稿可保留未完成的內容，覆寫與刪除前保存版本，清�
     (await versions()).map(r => r.style.id),
     [42],
   );
+});
+
+test('每個樣式最多保留 20 條草稿，其他樣式不受影響', async () => {
+  const style = {} as BasicStyle;
+  for (let index = 0; index < 21; index++)
+    await saveDraft({
+      key: `limit-${index}`,
+      id: 880,
+      time: index + 1,
+      style,
+    });
+  await saveDraft({ key: 'other-style', id: 881, time: 1, style });
+  const list = await drafts();
+  const limited = list.filter(draft => draft.id === 880);
+  assert.equal(limited.length, 20);
+  assert.equal(
+    limited.some(draft => draft.key === 'limit-0'),
+    false,
+  );
+  assert.equal(
+    limited.some(draft => draft.key === 'limit-1'),
+    true,
+  );
+  assert.equal(
+    list.some(draft => draft.key === 'other-style'),
+    true,
+  );
+});
+
+test('開啟選項頁時清理過期草稿與回收站，保留進行中版本歷史', async () => {
+  const day = 24 * 60 * 60 * 1000;
+  const now = Date.now();
+  const saved = (id: number, code: string) =>
+    ({
+      id,
+      name: `style-${id}`,
+      type: 'css',
+      enabled: true,
+      sections: [],
+      advanced: { item: {}, saved: {} },
+      code,
+      lastModified: 0,
+    }) as SavedStyle;
+  const originalNow = Date.now;
+  try {
+    Date.now = () => now - 10 * day;
+    await archive([saved(9901, 'active-old')]);
+    await archive([saved(9902, 'trash-a')]);
+    Date.now = () => now - 8 * day;
+    await archive([saved(9902, 'trash-b')]);
+    Date.now = () => now - 2 * day;
+    await archive([saved(9903, 'trash-recent')]);
+  } finally {
+    Date.now = originalNow;
+  }
+  const style = {} as BasicStyle;
+  await saveDraft({ key: 'ttl-old', id: 9904, time: now - 4 * day, style });
+  await saveDraft({ key: 'ttl-new', id: 9905, time: now - 2 * day, style });
+
+  await cleanup([9901], now);
+
+  const remainingDrafts = await drafts();
+  assert.equal(
+    remainingDrafts.some(draft => draft.key === 'ttl-old'),
+    false,
+  );
+  assert.equal(
+    remainingDrafts.some(draft => draft.key === 'ttl-new'),
+    true,
+  );
+  const records = await versions();
+  assert.equal(records.filter(record => record.style.id === 9901).length, 1);
+  assert.equal(
+    records.some(record => record.style.id === 9902),
+    false,
+  );
+  assert.equal(records.filter(record => record.style.id === 9903).length, 1);
 });
 
 test('網址、前綴、網域及正規表示式取聯集，排除條件優先', () => {

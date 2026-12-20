@@ -44,6 +44,7 @@
     "message": "Digite um endereço começando com http:// ou https://"
   },
   "allStyles": { "message": "Todos os estilos" },
+  "autoBackup": { "message": "Backup automático" },
   "autoUpdateLabel": { "message": "Atualização automática" },
   "autoUpdateStyles": { "message": "Estilos de atualização automática" },
   "backupStyle": { "message": "Fazer backup do estilo" },

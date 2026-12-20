@@ -12,7 +12,7 @@ import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import browser from 'webextension-polyfill';
 import { withErrorBoundary } from '@/share/components/error-boundary';
 import SemiLocale, { report } from '@/share/components/semi-locale';
-import { type Draft, drafts } from '@/share/core/recovery';
+import { cleanup, type Draft, drafts } from '@/share/core/recovery';
 import { matchImports, prepareInstall } from '@/share/core/styles';
 import type { BasicStyle } from '@/share/core/types';
 import {
@@ -54,6 +54,7 @@ function Manage({ data, dark }: { data: Snapshot; dark: boolean }) {
   const [page, setPage] = useState('styles');
   const [navCollapse, setNavCollapse] = useState(false);
   const responsive = useResponsive();
+  const [activeStyleIds] = useState(() => data.styles.map(style => style.id));
   const [installOpen, setInstallOpen] = useState(action === 'install');
   const [draftWork, setDraftWork] = useState<Draft | null>();
   const [step, setStep] = useState<'download' | 'confirm'>(
@@ -92,6 +93,10 @@ function Manage({ data, dark }: { data: Snapshot; dark: boolean }) {
   useEffect(() => {
     if (!responsive.lg) setNavCollapse(true);
   }, [responsive.lg]);
+
+  useEffect(() => {
+    void cleanup(activeStyleIds).catch(report);
+  }, [activeStyleIds]);
 
   useEffect(() => {
     if (action !== 'draft') return;
@@ -306,7 +311,7 @@ function Manage({ data, dark }: { data: Snapshot; dark: boolean }) {
         }}
         items={[
           { itemKey: 'styles', text: t('styles'), icon: <IconMenu /> },
-          { itemKey: 'recovery', text: t('undo'), icon: <IconHistory /> },
+          { itemKey: 'recovery', text: t('autoBackup'), icon: <IconHistory /> },
           {
             itemKey: 'options',
             text: t('optionsHeading'),

@@ -18,7 +18,6 @@ import {
   Input,
   Modal,
   Select,
-  Space,
   Switch,
   Tag,
   Tooltip,
@@ -243,7 +242,7 @@ function StyleCard({
               </Tooltip>
             )}
           </div>
-          <Space wrap spacing={8}>
+          <div className="actions">
             <Button
               theme="borderless"
               type="tertiary"
@@ -274,7 +273,7 @@ function StyleCard({
               </Button>
             )}
             <Dropdown
-              trigger="click"
+              trigger="hover"
               position="bottomRight"
               menu={[
                 ...(style.updateUrl
@@ -329,7 +328,7 @@ function StyleCard({
                 aria-label={`${t('cloudFileAction')} · ${name}`}
               />
             </Dropdown>
-          </Space>
+          </div>
         </div>
       </div>
       <Modal

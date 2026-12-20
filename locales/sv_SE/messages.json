@@ -44,6 +44,7 @@
     "message": "Ange en adress som börjar med http:// eller https://"
   },
   "allStyles": { "message": "Alla stilar" },
+  "autoBackup": { "message": "Automatisk säkerhetskopiering" },
   "autoUpdateLabel": { "message": "Automatisk uppdatering" },
   "autoUpdateStyles": { "message": "Automatisk stiluppdatering" },
   "backupStyle": { "message": "Säkerhetskopiera stil" },

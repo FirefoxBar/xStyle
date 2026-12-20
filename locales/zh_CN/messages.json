@@ -36,6 +36,7 @@
   "validationRequired": { "message": "此项必填" },
   "validationUrl": { "message": "请输入以 http:// 或 https:// 开头的地址" },
   "allStyles": { "message": "所有样式" },
+  "autoBackup": { "message": "自动备份" },
   "autoUpdateLabel": { "message": "自动更新" },
   "autoUpdateStyles": { "message": "自动更新样式" },
   "backupStyle": { "message": "备份样式" },

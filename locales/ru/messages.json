@@ -44,6 +44,7 @@
     "message": "Введите адрес, начинающийся с http:// или https://"
   },
   "allStyles": { "message": "Все стили" },
+  "autoBackup": { "message": "Автоматическое резервное копирование" },
   "autoUpdateLabel": { "message": "Автоматическое обновление" },
   "autoUpdateStyles": { "message": "Обновлять стили автоматически" },
   "backupStyle": { "message": "Сохранить резервную копию стиля" },
