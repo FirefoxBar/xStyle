@@ -20,6 +20,7 @@ import {
   issues,
   ruleChange,
 } from '../src/pages/options/editor/tools';
+import { formatColor, parseColor } from '../src/share/core/color';
 import { selectorFor } from '../src/share/core/picker';
 import { defaults } from '../src/share/core/types';
 
@@ -219,12 +220,38 @@ test('編輯器沿用舊主題，僅預設和未知值跟隨介面', () => {
     assert.ok(ids.has(id));
 });
 
+test('解析並保留 rgb/rgba 及 hex 色值寫法', () => {
+  assert.deepEqual(parseColor('#abc'), { hex: '#aabbcc', style: 'hex' });
+  assert.deepEqual(parseColor('#aabbcc80'), {
+    hex: '#aabbcc80',
+    style: 'hex',
+  });
+  assert.deepEqual(parseColor('rgb(255, 0, 0)'), {
+    hex: '#ff0000',
+    style: 'rgb',
+  });
+  assert.deepEqual(parseColor('rgba(10, 20, 30, 0.5)'), {
+    hex: '#0a141e80',
+    style: 'rgba',
+  });
+  assert.deepEqual(parseColor('rgb(100% 0% 0% / 50%)'), {
+    hex: '#ff000080',
+    style: 'rgb',
+  });
+  assert.equal(parseColor('var(--accent)'), undefined);
+  assert.equal(parseColor('rgb(1, 2)'), undefined);
+  assert.equal(formatColor('#ff0000', 'rgb'), 'rgb(255, 0, 0)');
+  assert.equal(formatColor('#ff000080', 'rgb'), 'rgba(255, 0, 0, 0.5)');
+  assert.equal(formatColor('#0a141e', 'rgba'), 'rgba(10, 20, 30, 1)');
+  assert.equal(formatColor('#aabbcc80', 'hex'), '#aabbcc80');
+});
+
 test('語法檢查略過合法的網址參數，仍回報區塊內錯誤的位置', () => {
   const check = (doc: string) =>
     issues(EditorState.create({ doc, extensions: [css()] }), '問題');
   const start = '@-moz-document domain("example.com") {\n';
-  assert.deepEqual(check(start + 'body{color:red}}'), []);
-  assert.match(check(start + 'body{color:red')[0]!.message, /2:/);
+  assert.deepEqual(check(`${start}body{color:red}}`), []);
+  assert.match(check(`${start}body{color:red`)[0]!.message, /2:/);
 });
 
 test('三種格式美化保留樣式範圍及進階選項', async () => {

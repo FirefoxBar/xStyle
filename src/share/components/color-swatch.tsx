@@ -1,10 +1,9 @@
 import { ColorPicker } from '@douyinfe/semi-ui';
 import { useRef, useState } from 'react';
+import { parseColor } from '@/share/core/color';
 
 export function normalizeColor(value: string) {
-  if (/^#[\da-f]{3,4}$/i.test(value)) return value.replace(/[\da-f]/gi, '$&$&');
-  if (/^#(?:[\da-f]{6}|[\da-f]{8})$/i.test(value)) return value;
-  return '#000000';
+  return parseColor(value)?.hex ?? '#000000';
 }
 
 function swatchTrigger(color: string, label?: string) {

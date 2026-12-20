@@ -8,15 +8,22 @@ import {
 } from '@codemirror/view';
 import { createElement } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
+import {
+  expandHex,
+  formatColor,
+  type ParsedColor,
+  parseColor,
+} from '@/share/core/color';
 
-export function expandHex(code: string) {
-  return code.length <= 5 ? code.replace(/[\da-f]/gi, '$&$&') : code;
-}
+export { expandHex };
 
 class Swatch extends WidgetType {
   private root?: Root;
   private disposed = false;
-  constructor(readonly code: string) {
+  constructor(
+    readonly code: string,
+    readonly parsed: ParsedColor,
+  ) {
     super();
   }
   override eq(other: Swatch) {
@@ -25,7 +32,6 @@ class Swatch extends WidgetType {
   toDOM(view: EditorView) {
     const dom = document.createElement('span');
     dom.className = 'cm-swatch';
-    const expanded = expandHex(this.code);
     const root = createRoot(dom);
     this.root = root;
     void import('@/share/components/color-swatch').then(
@@ -33,15 +39,17 @@ class Swatch extends WidgetType {
         if (this.disposed) return;
         root.render(
           createElement(DeferredColorSwatch, {
-            value: expanded,
+            value: this.parsed.hex,
             label: this.code,
             onCommit: hex => {
+              if (hex === this.parsed.hex) return;
+              const next = formatColor(hex, this.parsed.style);
+              if (next === this.code) return;
               const from = view.posAtDOM(dom);
               const to = from + this.code.length;
               if (view.state.sliceDoc(from, to) !== this.code) return;
-              if (hex === expanded) return;
               view.dispatch({
-                changes: { from, to, insert: hex },
+                changes: { from, to, insert: next },
               });
             },
           }),
@@ -59,20 +67,36 @@ class Swatch extends WidgetType {
 
 function swatches(view: EditorView) {
   const ranges = [];
+  const tree = syntaxTree(view.state);
   for (const { from, to } of view.visibleRanges) {
     for (const match of view.state
       .sliceDoc(from, to)
-      .matchAll(/#(?:[\da-f]{8}|[\da-f]{6}|[\da-f]{3,4})\b/gi)) {
+      .matchAll(
+        /#(?:[\da-f]{8}|[\da-f]{6}|[\da-f]{3,4})\b|\brgba?\([^()]{0,256}\)/gi,
+      )) {
+      const code = match[0];
       const start = from + match.index;
-      if (
-        syntaxTree(view.state).resolveInner(start + 1).name === 'ColorLiteral'
-      ) {
-        ranges.push(
-          Decoration.widget({ widget: new Swatch(match[0]), side: -1 }).range(
-            start,
-          ),
-        );
+      const parsed = parseColor(code);
+      if (!parsed) continue;
+      if (parsed.style === 'hex') {
+        if (tree.resolveInner(start + 1).name !== 'ColorLiteral') continue;
+      } else {
+        const callee = tree.resolveInner(start + 1);
+        const call = callee.parent;
+        if (
+          callee.name !== 'Callee' ||
+          callee.from !== start ||
+          call?.name !== 'CallExpression' ||
+          call.from !== start ||
+          call.to !== start + code.length
+        )
+          continue;
       }
+      ranges.push(
+        Decoration.widget({ widget: new Swatch(code, parsed), side: -1 }).range(
+          start,
+        ),
+      );
     }
   }
   return Decoration.set(ranges);
